@@ -10,7 +10,10 @@ with `name` ([ADR-0070](../adr/0070-sources-as-a-list.md)). The 0.9 mapping form
 through 1.x, and each block of it prints the warning PLV001. 2.0 removes it.
 
 The edit is mechanical: each group key and each table key becomes `- name: key`, and the keys
-under it stay where they are. An empty table entry (`orders:`) becomes `- name: orders`. Target
+under it stay where they are. An empty table entry (`orders:`) becomes `- name: orders`. In a
+target block a null entry removes the table for that target, so there it becomes
+`- name: orders` with `enabled: false` (since 1.4 `enabled` works in both forms, at the top level
+for every target or in a target block for that target). Target
 blocks change the same way and still merge by group name, then by table name. There is no
 rewrite command, because the YAML loader cannot write a file back with its comments, anchors and
 `${...}` text intact.

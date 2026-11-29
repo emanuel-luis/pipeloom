@@ -28,31 +28,36 @@ PROJECTS = sorted(
 CASE = ROOT / "tests" / "cases" / "PLV001.yml"
 
 
-def _to_mapping(block: list[dict[str, Any]]) -> dict[str, Any]:
+def _to_mapping(block: list[dict[str, Any]], target: bool) -> dict[str, Any]:
+    """In a target block an empty entry is `{}` (merge nothing): a null there removes the table."""
     out: dict[str, Any] = {}
     for group in block:
         g = {k: v for k, v in group.items() if k != "name"}
         if "tables" in g:
             g["tables"] = {
-                t["name"]: ({k: v for k, v in t.items() if k != "name"} or None)
+                t["name"]: ({k: v for k, v in t.items() if k != "name"} or ({} if target else None))
                 for t in g["tables"]
             }
         out[group["name"]] = g
     return out
 
 
-def _to_list(block: dict[str, Any]) -> list[dict[str, Any]]:
+def _to_list(block: dict[str, Any], target: bool) -> list[dict[str, Any]]:
+    """A null table in a target block removes the table: `enabled: false` in the list form."""
     out: list[dict[str, Any]] = []
     for name, group in block.items():
         g: dict[str, Any] = {"name": name, **(group or {})}
         if isinstance(g.get("tables"), dict):
-            g["tables"] = [{"name": t, **(v or {})} for t, v in g["tables"].items()]
+            g["tables"] = [
+                {"name": t, **(v if v is not None else ({"enabled": False} if target else {}))}
+                for t, v in g["tables"].items()
+            ]
         out.append(g)
     return out
 
 
-def _flip(block: Any) -> Any:
-    return _to_mapping(block) if isinstance(block, list) else _to_list(block)
+def _flip(block: Any, target: bool = False) -> Any:
+    return _to_mapping(block, target) if isinstance(block, list) else _to_list(block, target)
 
 
 def other_form(text: str) -> str:
@@ -62,7 +67,7 @@ def other_form(text: str) -> str:
         data["sources"] = _flip(data["sources"])
     for target in (data.get("targets") or {}).values():
         if isinstance(target, dict) and target.get("sources") is not None:
-            target["sources"] = _flip(target["sources"])
+            target["sources"] = _flip(target["sources"], target=True)
     return yaml.safe_dump(data, sort_keys=False)
 
 
@@ -105,3 +110,59 @@ def test_mapping_case_compiles_the_same_as_a_list(tmp_path: Path) -> None:
     written = make_project(tmp_path / "written", files, convert=False)
     assert isinstance(yaml.safe_load(files["pipeloom.yml"])["sources"], dict)
     _compare(written, tmp_path)
+
+
+def test_enabled_drops_sources_per_target(tmp_path: Path) -> None:
+    root = ROOT / "tests" / "fixtures" / "sources_enabled"
+    found = {}
+    for target in ("dev", "prod"):
+        outcome = Project(ProjectOptions(project_dir=root, target=target, env={})).compile()
+        assert outcome.value is not None, outcome.diagnostics
+        found[target] = sorted(s.name for s in outcome.value.sources.values())
+    assert found == {
+        "dev": ["archive.orders_2020", "raw.customers", "raw.orders"],
+        "prod": ["raw.orders"],
+    }
+
+
+OVERRIDE = """\
+config_version: 1
+name: shop
+sources:
+  - name: raw
+    format: memory
+    location: raw
+    tables:
+      - name: customers
+      - name: orders
+        location: o
+targets:
+  dev:
+    engine: {kind: memory}
+    catalog: {kind: memory}
+    sources:
+      - name: raw
+        tables:
+          - name: orders
+            %s
+"""
+
+
+@pytest.mark.parametrize(
+    ("line", "code", "pointer"),
+    [
+        ("table: x", "PLS108", "/targets/dev/sources/0/tables/0"),
+        ("locaton: y", "PLS101", "/targets/dev/sources/0/tables/0/locaton"),
+    ],
+)
+def test_list_override_errors_point_at_the_entry(
+    tmp_path: Path, line: str, code: str, pointer: str
+) -> None:
+    root = make_project(tmp_path, {"pipeloom.yml": OVERRIDE % line}, convert=False)
+    outcome = Project(ProjectOptions(project_dir=root, env={})).bind()
+    found = [
+        (d.code, d.location.json_pointer if d.location else None)
+        for d in outcome.diagnostics
+        if d.code.startswith("PLS")
+    ]
+    assert found == [(code, pointer)]

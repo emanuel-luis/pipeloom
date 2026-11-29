@@ -184,7 +184,11 @@ def _bind_sources(loaded: LoadedProject, target: str, report: Report) -> list[Bo
                 from_validation_error(err, doc, SourceGroupConfig, report, base_pointer=pointer)
                 continue
         assert group is not None
+        if not group.enabled:
+            continue
         for key, t in group.tables.items():
+            if t is not None and not t.enabled:
+                continue
             config = _table_source(key, group, t or SourceTableConfig())
             pointer = pointers.get((name, key), f"/sources/{name}/tables/{key}")
             out.append(BoundSource(name, key, config, pointer))

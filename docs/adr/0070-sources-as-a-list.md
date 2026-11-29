@@ -99,6 +99,12 @@ Architecture: [Section 4, Configuration](../architecture.md#4-configuration). Am
 - Diagnostics in a list-form project point at list indexes. Their text names the group and table.
 - 2.0 deletes the mapping branch, its models and PLV001's emitter. PLV001 keeps its catalog entry, because codes are never reused.
 
+## Amendment (decision 133, before release): `enabled` and override locations
+
+- **`enabled`.** Groups and tables gain `enabled` (bool, default true) in both forms. `enabled: false` at the top level leaves the group or table out for every target; in `targets.<t>.sources` it leaves it out for that target only. Overrides merge as in point 2 and the merged value wins, so a target may set `enabled: true` again on what the top level switched off. A disabled group drops all its tables. Point 2 gains this rule.
+- **The null entry.** In a mapping-form target block, `orders:` with a null value removes the table, as before. Its list-form equivalent is `- name: orders` with `enabled: false`; an entry with no keys merges nothing. The migration guide shows this mapping.
+- **Locations.** A list-form target override that fails validation after the merge (PLS101, PLS108) points at the entry written, `/targets/<t>/sources/<i>/tables/<j>/<key>`.
+
 ## Status
 
 Accepted

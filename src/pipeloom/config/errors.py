@@ -131,6 +131,21 @@ def from_validation_error(
             elif isinstance(seg, int) and isinstance(node, list) and seg < len(node):
                 pointer += f"/{seg}"
                 node = node[seg]
+            elif isinstance(seg, str) and isinstance(node, list):
+                # A name-keyed model field written as a list of entries with `name` (list-form
+                # source overrides, ADR-0070): the key becomes the entry's index.
+                j = next(
+                    (k for k, e in enumerate(node) if isinstance(e, dict) and e.get("name") == seg),
+                    None,
+                )
+                if j is not None:
+                    pointer += f"/{j}"
+                    node = node[j]
+                    if keyed:
+                        keyed = False
+                    elif model is not None:
+                        found, ann = _field_annotation(model, seg)
+                        model, keyed = _resolve(ann) if found else (None, False)
         kind = item["type"]
         last = loc[-1] if loc else ""
         hint: str | None

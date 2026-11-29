@@ -575,6 +575,9 @@ class SourceTableConfig(_Model):
     """Tags added to the group tags."""
     meta: dict[str, Any] | None = None
     """Free-form metadata, merged over the group meta."""
+    enabled: bool = True
+    """false leaves the table out (since 1.4). In a target block it applies to that target only;
+    the merged value wins, so a target may set true again."""
 
     @model_validator(mode="after")
     def _not_both(self) -> SourceTableConfig:
@@ -595,6 +598,9 @@ class SourceTable(SourceTableConfig):
 class _SourceGroupKeys(_Model):
     """The keys a source group has in both forms (ADR-0070)."""
 
+    enabled: bool = True
+    """false leaves the group and all its tables out (since 1.4). In a target block it applies to
+    that target only; the merged value wins, so a target may set true again."""
     description: str | None = None
     """What the group holds."""
     format: str | None = None

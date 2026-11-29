@@ -121,8 +121,8 @@ def _span(table: Any) -> tuple[int, int]:
 def _clause_end(table: Any, text: str, name_end: int) -> int:
     """Where an alias goes after the name: past a temporal clause (VERSION or TIMESTAMP AS OF)
     and a TABLESAMPLE, which Spark places before the alias."""
-    from sqlglot.dialects.dialect import Dialect
     from sqlglot import TokenType
+    from sqlglot.dialects.dialect import Dialect
 
     last = -1
     for key in ("version", "sample"):

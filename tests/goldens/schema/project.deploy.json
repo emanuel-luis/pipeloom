@@ -916,6 +916,20 @@
           "description": "What the group holds.",
           "title": "Description"
         },
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": true,
+          "description": "false leaves the group and all its tables out (since 1.4). In a target block it applies to\nthat target only; the merged value wins, so a target may set true again.",
+          "title": "Enabled"
+        },
         "format": {
           "anyOf": [
             {
@@ -1012,6 +1026,20 @@
           "default": null,
           "description": "What the group holds.",
           "title": "Description"
+        },
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": true,
+          "description": "false leaves the group and all its tables out (since 1.4). In a target block it applies to\nthat target only; the merged value wins, so a target may set true again.",
+          "title": "Enabled"
         },
         "format": {
           "anyOf": [
@@ -1134,6 +1162,20 @@
           "default": null,
           "description": "What the table holds.",
           "title": "Description"
+        },
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": true,
+          "description": "false leaves the table out (since 1.4). In a target block it applies to that target only;\nthe merged value wins, so a target may set true again.",
+          "title": "Enabled"
         },
         "format": {
           "anyOf": [
@@ -1260,6 +1302,20 @@
           "default": null,
           "description": "What the table holds.",
           "title": "Description"
+        },
+        "enabled": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": true,
+          "description": "false leaves the table out (since 1.4). In a target block it applies to that target only;\nthe merged value wins, so a target may set true again.",
+          "title": "Enabled"
         },
         "format": {
           "anyOf": [
