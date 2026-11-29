@@ -108,10 +108,10 @@ materialization. Declare it as a source:
 
 ```yaml
 sources:
-  samples:
+  - name: samples
     format: csv
     tables:
-      region:
+      - name: region
         location: ${var:region_csv}
 ```
 

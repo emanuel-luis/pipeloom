@@ -18,9 +18,9 @@ name: shop
 vars:
   k: 1
 sources:
-  raw:
+  - name: raw
     tables:
-      raw:
+      - name: raw
         location: raw
 targets:
   dev:

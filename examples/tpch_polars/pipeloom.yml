@@ -18,19 +18,19 @@ models:
     +catalog: pipeloom_gold
     +tags: [gold]
 sources:
-  tpch:
+  - name: tpch
     format: parquet
     location: ${var:tpch_dir}
     tables:
-      orders:
+      - name: orders
         location: orders.parquet
-      lineitem:
+      - name: lineitem
         location: lineitem.parquet
-      customer:
+      - name: customer
         location: customer.parquet
-      nation:
+      - name: nation
         location: nation.parquet
-      region:
+      - name: region
         location: region.parquet
 targets:
   dev:

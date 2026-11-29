@@ -28,13 +28,13 @@ targets:
       kind: json
       path: .pipeloom/state
 sources:
-  raw:
+  - name: raw
     format: csv
     location: raw
     options:
       try_parse_dates: true   # read updated_at as a timestamp, not text
     tables:
-      raw_orders:
+      - name: raw_orders
         location: orders.csv
 ```
 

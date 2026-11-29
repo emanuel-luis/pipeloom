@@ -1,6 +1,70 @@
 # Migrating within 1.x
 
-Every 1.x release keeps 1.0 projects working. This page covers the changes you can opt into.
+Every 1.x release keeps 1.0 projects working. This page covers the changes you can opt into, and the deprecated forms to move away from
+before 2.0.
+
+## Sources as a list (1.4) {#sources-as-a-list}
+
+Since 1.4 `sources` in `pipeloom.yml` is a list of groups, and `tables` a list of tables, each
+with `name` ([ADR-0070](../adr/0070-sources-as-a-list.md)). The 0.9 mapping form still works
+through 1.x, and each block of it prints the warning PLV001. 2.0 removes it.
+
+The edit is mechanical: each group key and each table key becomes `- name: key`, and the keys
+under it stay where they are. An empty table entry (`orders:`) becomes `- name: orders`. Target
+blocks change the same way and still merge by group name, then by table name. There is no
+rewrite command, because the YAML loader cannot write a file back with its comments, anchors and
+`${...}` text intact.
+
+Before:
+
+```yaml
+sources:
+  tpch:
+    format: parquet
+    location: ${var:tpch_dir}
+    tables:
+      orders:
+        location: orders.parquet
+      customer:
+targets:
+  prod:
+    sources:
+      tpch:
+        format: table
+        location: null
+        schema: samples.tpch
+        tables:
+          orders:
+            location: null
+```
+
+After:
+
+```yaml
+sources:
+  - name: tpch
+    format: parquet
+    location: ${var:tpch_dir}
+    tables:
+      - name: orders
+        location: orders.parquet
+      - name: customer
+targets:
+  prod:
+    sources:
+      - name: tpch
+        format: table
+        location: null
+        schema: samples.tpch
+        tables:
+          - name: orders
+            location: null
+```
+
+Nothing else changes: source ids, `source("tpch", "orders")`, the manifest, plan hashes and
+checksums are the same in both forms, so `state:modified` selects nothing after the edit. A
+group name repeated in one block, or a table name repeated in one group, is PLS109 in the list
+form. The top-level block and a target block may be migrated one at a time.
 
 ## From a watermark model to an interval model (1.3)
 

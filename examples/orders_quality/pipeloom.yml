@@ -8,13 +8,13 @@ vars:
 models:
   +materialized: table
 sources:
-  partner:
+  - name: partner
     format: csv
     location: data
     tables:
-      customers:
+      - name: customers
         location: customers.csv
-      orders:
+      - name: orders
         location: ${var:batch}/orders.csv
 targets:
   duckdb:

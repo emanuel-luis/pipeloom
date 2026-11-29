@@ -6,9 +6,10 @@ import types
 import typing
 from typing import Any, Union
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Tag, ValidationError
 
 from pipeloom.config.decorator import DecoratorSite
+from pipeloom.config.models import SOURCE_FORMS
 from pipeloom.config.yaml import LoadedDocument
 from pipeloom.diagnostics import Report, suggest
 
@@ -29,13 +30,25 @@ def _escape(segment: str) -> str:
     return segment.replace("~", "~0").replace("/", "~1")
 
 
-def _resolve(annotation: Any) -> tuple[type[BaseModel] | None, bool]:
-    """Find the model inside an annotation; the flag says it sits behind a dict key."""
+def _tags(annotation: Any) -> set[str]:
+    """Union tags of an annotated union branch (ADR-0070: the two forms of `sources`)."""
+    if typing.get_origin(annotation) is not typing.Annotated:
+        return set()
+    return {m.tag for m in annotation.__metadata__ if isinstance(m, Tag)}
+
+
+def _resolve(annotation: Any, tag: str | None = None) -> tuple[type[BaseModel] | None, bool]:
+    """Find the model inside an annotation; the flag says it sits behind a dict key. `tag` picks
+    the branch of a tagged union."""
     origin = typing.get_origin(annotation)
     args = typing.get_args(annotation)
     if origin is typing.Annotated:
-        return _resolve(args[0])
+        return _resolve(args[0], tag)
     if origin is Union or origin is types.UnionType:
+        if tag is not None:
+            for arg in args:
+                if tag in _tags(arg):
+                    return _resolve(arg)
         for arg in args:
             found = _resolve(arg)
             if found[0] is not None:
@@ -101,7 +114,9 @@ def from_validation_error(
         keyed = False
         before: type[BaseModel] | None = model
         loc = list(item["loc"])
-        for seg in loc:
+        for i, seg in enumerate(loc):
+            if i and isinstance(seg, str) and seg in SOURCE_FORMS and loc[i - 1] == "sources":
+                continue  # the union tag of a `sources` block is not a key of the file
             before = model
             if isinstance(seg, str) and isinstance(node, dict) and seg in node:
                 pointer += "/" + _escape(seg)
@@ -110,7 +125,9 @@ def from_validation_error(
                     keyed = False
                 elif model is not None:
                     found, ann = _field_annotation(model, seg)
-                    model, keyed = _resolve(ann) if found else (None, False)
+                    nxt = loc[i + 1] if i + 1 < len(loc) else None
+                    tag = nxt if isinstance(nxt, str) and nxt in SOURCE_FORMS else None
+                    model, keyed = _resolve(ann, tag) if found else (None, False)
             elif isinstance(seg, int) and isinstance(node, list) and seg < len(node):
                 pointer += f"/{seg}"
                 node = node[seg]

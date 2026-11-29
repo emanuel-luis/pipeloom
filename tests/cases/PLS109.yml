@@ -1,0 +1,25 @@
+files:
+  pipeloom.yml: |
+    config_version: 1
+    name: shop
+    sources:
+      - name: raw
+        location: data
+        tables:
+          - name: orders
+          - name: customers
+          - name: orders
+            location: orders_v2.parquet
+      - name: raw
+        format: csv
+    targets:
+      dev:
+        engine:
+          kind: memory
+  models/m.py: |
+    from pipeloom import model
+
+
+    @model
+    def stg(ctx):
+        return None

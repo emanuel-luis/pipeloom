@@ -283,9 +283,13 @@ Risks:
 - A model folder named like an installed package is shadowed by it; PLY005 must say why.
 - Importing a dynamic module at compile time runs user code (Airflow PROJECT mode, `docs generate` in CI). In PROJECT mode every unit task compiles, so dynamic modules are also imported on workers.
 
+## Amendment 1.4 (ADR-0070): sources as a list
+
+Point 4 changes: `sources` in `pipeloom.yml` and `targets.<t>.sources` are a list of groups with `name`, and `tables` a list of tables with `name`. The mapping form described above is deprecated: it is read with PLV001 until 2.0. Both forms normalize to the name-keyed groups this ADR describes, so source ids, the manifest and every hash are unchanged. See [ADR-0070](0070-sources-as-a-list.md).
+
 ## Status
 
-Accepted. Supersedes [ADR-0003](0003-model-authoring.md).
+Accepted. Supersedes [ADR-0003](0003-model-authoring.md). Amended in 1.4 by ADR-0070 (point 4).
 
 ## Date
 

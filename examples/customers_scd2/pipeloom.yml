@@ -7,10 +7,10 @@ vars:
 models:
   +materialized: table
 sources:
-  crm:
+  - name: crm
     format: csv
     tables:
-      customers:
+      - name: customers
         location: data/customers_${var:day}.csv
 targets:
   duckdb:

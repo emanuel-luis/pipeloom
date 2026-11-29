@@ -1,0 +1,28 @@
+[
+  {
+    "code": "PLV001",
+    "severity": "warning",
+    "message": "the mapping form of sources is deprecated; 2.0 removes it",
+    "hint": "write sources as a list of groups with name: see https://emanuel-luis.github.io/pipeloom/latest/guide/migrate-1.x/#sources-as-a-list",
+    "location": {
+      "file": "pipeloom.yml",
+      "line": 3,
+      "col": 1,
+      "json_pointer": "/sources"
+    },
+    "context": {}
+  },
+  {
+    "code": "PLV001",
+    "severity": "warning",
+    "message": "the mapping form of sources is deprecated; 2.0 removes it",
+    "hint": "write sources as a list of groups with name: see https://emanuel-luis.github.io/pipeloom/latest/guide/migrate-1.x/#sources-as-a-list",
+    "location": {
+      "file": "pipeloom.yml",
+      "line": 15,
+      "col": 5,
+      "json_pointer": "/targets/dev/sources"
+    },
+    "context": {}
+  }
+]

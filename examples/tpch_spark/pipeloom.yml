@@ -17,25 +17,25 @@ models:
     +catalog: pipeloom_gold
     +tags: [gold]
 sources:
-  tpch:
+  - name: tpch
     format: parquet
     location: ${var:tpch_dir}
     tables:
-      orders:
+      - name: orders
         location: orders.parquet
-      lineitem:
+      - name: lineitem
         location: lineitem.parquet
-      customer:
+      - name: customer
         location: customer.parquet
-      nation:
+      - name: nation
         location: nation.parquet
   # Sample data committed with the project (data/region.csv). Its group has no location, so the
   # relative path resolves against the project directory. Point region_csv at a copy on a volume
   # (/Volumes/...) to read it there.
-  samples:
+  - name: samples
     format: csv
     tables:
-      region:
+      - name: region
         location: ${var:region_csv}
 targets:
   dev:

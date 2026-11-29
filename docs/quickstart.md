@@ -79,11 +79,11 @@ The rest of this page writes a project by hand, to show each part.
 config_version: 1
 name: shop
 sources:
-  raw:
+  - name: raw
     format: csv
     location: raw
     tables:
-      orders:
+      - name: orders
         location: orders.csv
 targets:
   dev:

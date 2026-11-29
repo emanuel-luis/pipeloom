@@ -24,6 +24,7 @@ from pipeloom.config.models import (
     SourceGroupConfig,
     SourceTableConfig,
 )
+from pipeloom.config.sources import normalize, normalize_overrides
 from pipeloom.diagnostics import Report, suggest
 from pipeloom.platform import is_absolute_location
 from pipeloom.plugins import Group, PluginRegistry, PluginSpec
@@ -166,9 +167,10 @@ def _table_source(key: str, group: SourceGroupConfig, t: SourceTableConfig) -> S
 
 
 def _bind_sources(loaded: LoadedProject, target: str, report: Report) -> list[BoundSource]:
-    """Merge `targets.<t>.sources.<group>` over each group, then flatten the tables."""
-    groups = loaded.config.sources
-    overrides = loaded.config.targets[target].sources or {}
+    """Merge the target's source overrides over each group by name, then flatten the tables.
+    Either form of `sources` normalizes to name-keyed groups first (ADR-0070)."""
+    groups, pointers = normalize(loaded.config.sources)
+    overrides, override_pointers = normalize_overrides(loaded.config.targets[target].sources)
     out: list[BoundSource] = []
     for name in [*groups, *(g for g in overrides if g not in groups)]:
         group = groups.get(name)
@@ -177,14 +179,15 @@ def _bind_sources(loaded: LoadedProject, target: str, report: Report) -> list[Bo
             try:
                 group = SourceGroupConfig.model_validate(_override(base, overrides[name]))
             except ValidationError as err:
-                pointer = f"/targets/{target}/sources/{name}"
+                pointer = f"/targets/{target}/sources{override_pointers[name]}"
                 doc = loaded.project_file.doc
                 from_validation_error(err, doc, SourceGroupConfig, report, base_pointer=pointer)
                 continue
         assert group is not None
         for key, t in group.tables.items():
             config = _table_source(key, group, t or SourceTableConfig())
-            out.append(BoundSource(name, key, config, f"/sources/{name}/tables/{key}"))
+            pointer = pointers.get((name, key), f"/sources/{name}/tables/{key}")
+            out.append(BoundSource(name, key, config, pointer))
     return out
 
 

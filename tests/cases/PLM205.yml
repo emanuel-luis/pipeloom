@@ -6,9 +6,9 @@ files:
     - src
     - .
     sources:
-      raw:
+      - name: raw
         tables:
-          raw:
+          - name: raw
             table: main.raw
     targets:
       dev:

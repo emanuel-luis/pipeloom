@@ -14,8 +14,10 @@ from typing import Annotated, Any, Literal
 from pydantic import (
     BaseModel,
     ConfigDict,
+    Discriminator,
     Field,
     SerializerFunctionWrapHandler,
+    Tag,
     field_validator,
     model_serializer,
     model_validator,
@@ -107,8 +109,9 @@ class RuntimeSettings(_Model):
 class TargetConfig(RuntimeSettings):
     """One deployment target."""
 
-    sources: dict[Identifier, dict[str, Any]] | None = None
-    """Source group overrides, deep-merged over the groups; an explicit null removes a key."""
+    sources: TargetSources | None = None
+    """Source group overrides, deep-merged over the groups by name; an explicit null removes a
+    key. A list of groups with `name`, or (deprecated) a mapping of group name to group."""
 
 
 class WriteConfig(_Model):
@@ -554,7 +557,7 @@ class SourceConfig(_Model):
 
 
 class SourceTableConfig(_Model):
-    """One table of a source group. Keys it leaves out come from the group."""
+    """One table of a source group (mapping form). Keys it leaves out come from the group."""
 
     description: str | None = None
     """What the table holds."""
@@ -582,8 +585,15 @@ class SourceTableConfig(_Model):
         return self
 
 
-class SourceGroupConfig(_Model):
-    """A group of source tables that share a format, a location or a schema."""
+class SourceTable(SourceTableConfig):
+    """One table of a source group. Keys it leaves out come from the group."""
+
+    name: Identifier
+    """Table name, unique in its group."""
+
+
+class _SourceGroupKeys(_Model):
+    """The keys a source group has in both forms (ADR-0070)."""
 
     description: str | None = None
     """What the group holds."""
@@ -599,8 +609,60 @@ class SourceGroupConfig(_Model):
     """Tags used by selectors."""
     meta: dict[str, Any] = Field(default_factory=dict)
     """Free-form metadata."""
+
+
+class SourceGroupConfig(_SourceGroupKeys):
+    """A group of source tables that share a format, a location or a schema (mapping form)."""
+
     tables: dict[Identifier, SourceTableConfig | None] = Field(default_factory=dict)
     """Tables by name. An empty entry reads the table named by its key."""
+
+
+class SourceGroup(_SourceGroupKeys):
+    """A group of source tables that share a format, a location or a schema."""
+
+    name: Identifier
+    """Group name, unique in the project."""
+    tables: list[SourceTable] = Field(default_factory=list)
+    """The tables. A table with neither location nor table reads the table named by `name`."""
+
+
+class _Named(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="allow", use_attribute_docstrings=True)
+
+    name: Identifier
+    """Name of the group or table it overrides or adds."""
+
+
+class SourceTableOverride(_Named):
+    """Keys of one table, deep-merged over the table of the same name."""
+
+
+class SourceGroupOverride(_Named):
+    """Keys of one group, deep-merged over the group of the same name."""
+
+    tables: list[SourceTableOverride] = Field(default_factory=list)
+    """Table overrides by name."""
+
+
+def _source_form(value: Any) -> str:
+    """Tag of a `sources` block: its Python type picks the branch (ADR-0070 point 4)."""
+    return "list" if isinstance(value, list) else "mapping"
+
+
+SOURCE_FORMS = ("list", "mapping")
+"""Tags of the two `sources` forms; pydantic puts them in error locations."""
+
+ProjectSources = Annotated[
+    Annotated[list[SourceGroup], Tag("list")]
+    | Annotated[dict[Identifier, SourceGroupConfig], Tag("mapping")],
+    Discriminator(_source_form),
+]
+TargetSources = Annotated[
+    Annotated[list[SourceGroupOverride], Tag("list")]
+    | Annotated[dict[Identifier, dict[str, Any]], Tag("mapping")],
+    Discriminator(_source_form),
+]
 
 
 class PropertiesEntry(_Model):
@@ -657,8 +719,9 @@ class ProjectConfig(RuntimeSettings):
     models: FolderSettings = Field(default_factory=FolderSettings)
     """Model settings by folder: `+key` settings apply to every model below that folder, and
     plain keys name sub-folders of model_paths. Root `+key` settings are project defaults."""
-    sources: dict[Identifier, SourceGroupConfig] = Field(default_factory=dict)
-    """Source groups by name."""
+    sources: ProjectSources = Field(default_factory=list)
+    """Source groups: a list of groups with `name`, or (deprecated) a mapping of group name to
+    group."""
     targets: dict[Identifier, TargetConfig] = Field(min_length=1)
     """Deployment targets."""
     default_target: Identifier | None = None

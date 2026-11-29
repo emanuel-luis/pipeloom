@@ -147,14 +147,14 @@ models:                        # folder config, from 0.9
   +timeout: 30m
   marts:
     +tags: [daily]
-sources:                       # source groups, from 0.9
-  raw:
+sources:                       # source groups, from 0.9; a list since 1.4
+  - name: raw
     format: parquet
     location: data/raw
     tables:
-      orders:
+      - name: orders
         location: orders/
-      customers:
+      - name: customers
         location: customers/
 targets:
   dev:
@@ -202,7 +202,7 @@ events:
       failure_budget: 5
 ```
 
-**Sources (from 0.9).** `sources` maps a group name to `format`, `location`, `schema`, `options`, `tags`, `meta` and `tables`. A table may set the same keys plus `location` or `table`: a table `location` is joined to the group `location`, a table `table` is qualified by the group `schema`. A table entry whose merged result has no `location` and no `table` uses its key as `table`, qualified by the group `schema`; one with both is PLS108. `targets.<t>.sources.<group>` deep-merges over the group, and an explicit `null` removes a key, so a prod target can read the same tables from a catalog. Sources in properties files are rejected for now.
+**Sources (from 0.9, a list since 1.4).** `sources` is a list of groups ([ADR-0070](adr/0070-sources-as-a-list.md)). A group has `name`, `description`, `format`, `location`, `schema`, `options`, `tags`, `meta` and `tables`, a list of tables. A table has `name` and may set the same keys plus `location` or `table`: a table `location` is joined to the group `location`, a table `table` is qualified by the group `schema`. A table whose merged result has no `location` and no `table` uses its `name` as `table`, qualified by the group `schema`; one with both is PLS108. A group name repeated in one block, or a table name repeated in one group, is PLS109. `targets.<t>.sources` is a list of the same shape that deep-merges over the groups by group name, then by table name, and an explicit `null` removes a key, so a prod target can read the same tables from a catalog; a group or table the base lacks is added. The 0.9 mapping form (group name to group, table name to entry or null) is still read, each block of it with the warning PLV001, until 2.0 removes it; the top-level block and a target block may use different forms. Both forms normalize to one internal model, so source ids, the manifest and every hash are the same in either form. Sources in properties files are rejected for now.
 
 **Models (from 0.9).** A model is a function marked with `@model` in any `*.py` file under `model_paths` (a directory scanned recursively, or a glob) or inside a package named in `model_packages`. Every model file must lie under a `python_paths` root.
 

@@ -1,0 +1,4 @@
+warning PLV001 pipeloom.yml:3:1 the mapping form of sources is deprecated; 2.0 removes it
+      hint: write sources as a list of groups with name: see https://emanuel-luis.github.io/pipeloom/latest/guide/migrate-1.x/#sources-as-a-list
+warning PLV001 pipeloom.yml:15:5 the mapping form of sources is deprecated; 2.0 removes it
+      hint: write sources as a list of groups with name: see https://emanuel-luis.github.io/pipeloom/latest/guide/migrate-1.x/#sources-as-a-list

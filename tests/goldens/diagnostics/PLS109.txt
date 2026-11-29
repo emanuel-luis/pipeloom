@@ -1,0 +1,2 @@
+error PLS109 pipeloom.yml:9:15 duplicate table 'orders' in source group 'raw'; the first is on line 7
+error PLS109 pipeloom.yml:11:11 duplicate source group 'raw'; the first is on line 4

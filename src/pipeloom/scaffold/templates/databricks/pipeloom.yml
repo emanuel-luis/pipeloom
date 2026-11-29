@@ -23,10 +23,10 @@ models:
 # The TPC-H sample that every workspace has. Replace it with your own tables. A model parameter
 # named like a table binds to it.
 sources:
-  raw:
+  - name: raw
     schema: samples.tpch
     tables:
-      orders:
+      - name: orders
 targets:
   dev:
     engine:

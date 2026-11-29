@@ -53,7 +53,7 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0047 | [Run history and the webhook sink](0047-run-history-and-webhook.md) | Accepted. Amended in 0.9 (ADR-0050). | 2026-11-06 |
 | 0048 | [Airflow WATCHER mode](0048-airflow-watcher-mode.md) | Accepted | 2026-11-16 |
 | 0049 | [Artifact schemas, the unit graph and the orchestrator protocol](0049-artifact-schemas-and-orchestrator-protocol.md) | Accepted | 2026-11-15 |
-| 0050 | [Python-first model authoring](0050-python-first-authoring.md) | Accepted. Supersedes 0003. | 2026-11-15 |
+| 0050 | [Python-first model authoring](0050-python-first-authoring.md) | Accepted. Supersedes 0003. Amended in 1.4 by ADR-0070 (point 4). | 2026-11-15 |
 | 0051 | [DuckDB engine](0051-duckdb-engine.md) | Accepted | 2026-11-20 |
 | 0052 | [Split checksums and change categories](0052-split-checksums-and-change-categories.md) | Accepted (amended 1.2) | 2026-11-20 |
 | 0053 | [Table diff](0053-table-diff.md) | Accepted | 2026-11-21 |
@@ -62,3 +62,4 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0056 | [Run outcome fields](0056-run-outcome-fields.md) | Accepted | 2026-11-21 |
 | 0067 | [Conformance kit as an opt-in pytest plugin](0067-conformance-kit.md) | Accepted | 2026-11-20 |
 | 0068 | [pandas runs ctx.sql through DuckDB](0068-pandas-sql-through-duckdb.md) | Accepted | 2026-11-21 |
+| 0070 | [Sources as a list of named groups](0070-sources-as-a-list.md) | Accepted | 2026-11-29 |

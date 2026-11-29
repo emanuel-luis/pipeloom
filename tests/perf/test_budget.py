@@ -56,9 +56,9 @@ CONFIG = """\
 config_version: 1
 name: perf
 sources:
-  raw:
+  - name: raw
     tables:
-      raw:
+      - name: raw
         location: raw
 targets:
   dev:

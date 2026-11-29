@@ -24,6 +24,7 @@ class Layer(StrEnum):
     EVENTS = "Events"
     RUNTIME = "Runtime"
     RENDERER = "Renderers"
+    DEPRECATIONS = "Deprecations"
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +56,7 @@ _PREFIX_LAYER: Final[Mapping[str, Layer]] = {
     "PLQ": Layer.RUNTIME,
     "PLD": Layer.RENDERER,
     "PLA": Layer.RENDERER,
+    "PLV": Layer.DEPRECATIONS,
 }
 
 E, W = Severity.ERROR, Severity.WARNING
@@ -889,6 +891,23 @@ _ACTIVE_13: Final = (
 )
 
 
+# Active since 1.4.
+_ACTIVE_14: Final = (
+    (
+        "PLS109",
+        E,
+        "Duplicate name in a sources list",
+        "In the list form of sources (ADR-0070), a group name appears twice in one sources block, or a table name twice in one group. The location is the second entry's name, and the message gives the line of the first. The same table name in two groups is valid; binding it by bare name is PLR210. In the deprecated mapping form a repeated key is PLY002.",
+    ),
+    (
+        "PLV001",
+        W,
+        "The mapping form of sources is deprecated",
+        "A sources block in pipeloom.yml (top-level or under a target) maps group names to groups, and tables map table names to entries. Since 1.4 sources is a list of groups with name, and tables a list of tables with name (ADR-0070). The mapping form keeps working until 2.0, which removes it. Reported once per block, at its sources key. The hint links the migration guide. A warning never fails a command.",
+    ),
+)
+
+
 # Reserved: in the catalog, not emitted yet. (code, severity, title, since)
 _RESERVED: Final = (
     ("PLF701", E, "Engine unreachable", "0.2"),
@@ -922,6 +941,7 @@ def _build() -> Mapping[str, CodeInfo]:
         ("1.1", _ACTIVE_11),
         ("1.2", _ACTIVE_12),
         ("1.3", _ACTIVE_13),
+        ("1.4", _ACTIVE_14),
     ):
         for code, sev, title, expl in table:
             retired = _RETIRED.get(code)

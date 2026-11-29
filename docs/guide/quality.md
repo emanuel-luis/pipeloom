@@ -20,13 +20,13 @@ The source group in `pipeloom.yml`:
 
 ```yaml
 sources:
-  raw:
+  - name: raw
     format: csv
     location: raw
     options:
       try_parse_dates: true
     tables:
-      raw_orders:
+      - name: raw_orders
         location: orders.csv
 ```
 
