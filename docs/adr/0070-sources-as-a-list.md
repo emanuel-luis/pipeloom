@@ -102,6 +102,7 @@ Architecture: [Section 4, Configuration](../architecture.md#4-configuration). Am
 ## Amendment (decision 133, before release): `enabled` and override locations
 
 - **`enabled`.** Groups and tables gain `enabled` (bool, default true) in both forms. `enabled: false` at the top level leaves the group or table out for every target; in `targets.<t>.sources` it leaves it out for that target only. Overrides merge as in point 2 and the merged value wins, so a target may set `enabled: true` again on what the top level switched off. A disabled group drops all its tables. Point 2 gains this rule.
+- **Bare names count disabled tables** (decision 135). A parameter, an `inputs=` bare name or `ctx.read("t")` that matches tables in several groups is PLR210 in every target, even where some of them are disabled; it never binds silently to the one left enabled. An explicit `source("g", "t")` binds as usual, and naming a disabled table that way is PLR203.
 - **The null entry.** In a mapping-form target block, `orders:` with a null value removes the table, as before. Its list-form equivalent is `- name: orders` with `enabled: false`; an entry with no keys merges nothing. The migration guide shows this mapping.
 - **Locations.** A list-form target override that fails validation after the merge (PLS101, PLS108) points at the entry written, `/targets/<t>/sources/<i>/tables/<j>/<key>`.
 

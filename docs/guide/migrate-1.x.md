@@ -13,7 +13,9 @@ The edit is mechanical: each group key and each table key becomes `- name: key`,
 under it stay where they are. An empty table entry (`orders:`) becomes `- name: orders`. In a
 target block a null entry removes the table for that target, so there it becomes
 `- name: orders` with `enabled: false` (since 1.4 `enabled` works in both forms, at the top level
-for every target or in a target block for that target). Target
+for every target or in a target block for that target). A disabled table still counts for bare
+names: if `orders` exists in two groups, a parameter `orders` is PLR210 in every target, even
+one that disables one of them. Bind it with `source("group", "orders")` instead. Target
 blocks change the same way and still merge by group name, then by table name. There is no
 rewrite command, because the YAML loader cannot write a file back with its comments, anchors and
 `${...}` text intact.

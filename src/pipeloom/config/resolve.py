@@ -344,6 +344,11 @@ def resolve_project(
     tables: dict[str, list[str]] = {}
     for s in sources.values():
         tables.setdefault(s.name.rsplit(".", 1)[-1], []).append(s.name)
+    # Decision 135: a bare name counts disabled tables too, so it never binds silently to the
+    # one table a target left enabled.
+    disabled: dict[str, list[str]] = {}
+    for full in bound.disabled_sources:
+        disabled.setdefault(full.rsplit(".", 1)[-1], []).append(full)
     binding: list[Problem] = []
     for p in sorted(python, key=lambda p: (p.site.file, p.site.line, p.site.col)):
         layers = _inherited(bound, p.site.file, roots, p.module)
@@ -375,7 +380,7 @@ def resolve_project(
             pfile, ppointer, pe = props[p.name]
             data_tests, props_at = pe.data_tests, (pfile, f"{ppointer}/data_tests")
             origins["data_tests"] = Origin("properties", locate(*props_at))
-        found = _bind(p, project, known, tables, binding)
+        found = _bind(p, project, known, tables, binding, disabled)
         inputs = found.inputs
         m = ResolvedModel(
             unique_id=model_id(project, p.name),
@@ -461,6 +466,7 @@ def _bind(
     models: set[str] | frozenset[str],
     tables: Mapping[str, Sequence[str]],
     problems: list[Problem],
+    disabled: Mapping[str, Sequence[str]] | None = None,
 ) -> _Bound:
     """Bind the parameters of a Python-first model to inputs (ADR-0050 point 3), then its reads
     in the body (ADR-0069 point 3)."""
@@ -483,14 +489,16 @@ def _bind(
             out[param] = InputBinding("model", model_id(project, name))
             return True
         found = tables.get(name, ())
-        if len(found) == 1:
+        off = (disabled or {}).get(name, ())
+        if len(found) == 1 and not off:
             out[param] = InputBinding("source", source_id(project, found[0]))
             return True
-        if found:
+        if len(found) + len(off) > 1:
+            shown = sorted([*found, *(f"{n} (disabled in this target)" for n in off)])
             problem(
                 "PLR210",
                 f"input '{param}' of model '{p.name}' matches several source tables: "
-                + ", ".join(sorted(found)),
+                + ", ".join(shown),
                 sub,
                 hint=f"bind it with inputs={{'{param}': source(...)}}",
                 at=at,

@@ -805,7 +805,7 @@ _ACTIVE_09: Final = (
         "PLR210",
         E,
         "Input name matches a table in several source groups",
-        "A parameter of a Python model binds by name to a source table, and tables with that name exist in more than one source group. Bind it explicitly with inputs={'name': source('group', 'table')}.",
+        "A parameter of a Python model binds by name to a source table, and tables with that name exist in more than one source group, counting groups and tables a target disables with enabled: false. Bind it explicitly with inputs={'name': source('group', 'table')}.",
     ),
 )
 
