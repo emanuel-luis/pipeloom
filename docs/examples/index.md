@@ -54,8 +54,9 @@ below never drift from the code.
 
     ---
 
-    The same TPC-H bronze, silver and gold layers on polars, pandas, Spark and Databricks, and on DuckDB through
-    the `duckdb` target of `tpch_polars`.
+    The same TPC-H bronze, silver and gold layers on polars (as SQL, and as LazyFrame code in
+    `tpch_polars_frames`), pandas, Spark (silver with the PySpark DataFrame API, `ctx.read` and
+    `ctx.spark.sql`) and Databricks, and on DuckDB through the `duckdb` target of `tpch_polars`.
 
     [examples/README.md](https://github.com/emanuel-luis/pipeloom/blob/main/examples/README.md)
 
