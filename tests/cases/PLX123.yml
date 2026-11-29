@@ -1,0 +1,28 @@
+run: true
+files:
+  pipeloom.yml: |
+    config_version: 1
+    name: shop
+    sources:
+      - name: raw
+        format: memory
+        location: raw/orders
+        tables:
+          - name: orders
+    targets:
+      dev:
+        engine:
+          kind: memory
+        catalog:
+          kind: memory
+  models/m.py: |
+    from pipeloom import model, source
+
+
+    def load(ctx):
+        return ctx.read(source("raw", "orders"))  # a helper: compile does not see this read
+
+
+    @model
+    def enriched(ctx):
+        return load(ctx)

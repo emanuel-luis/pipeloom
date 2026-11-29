@@ -18,6 +18,7 @@ from pipeloom.discovery.model import (
     DiscoveryFailure,
     DiscoveryResult,
     Param,
+    ReadCall,
 )
 
 __all__ = [
@@ -72,6 +73,7 @@ class Discovery:
         models: list[DiscoveredModel] = []
         dynamic: list[SourceFile] = []
         sites: dict[str, dict[str, Site]] = {}
+        reads: dict[str, dict[str, tuple[ReadCall, ...]]] = {}
         skipped: set[str] = set()
         for sf in files:
             try:
@@ -99,6 +101,7 @@ class Discovery:
             elif parsed.kind == "dynamic" and not parsed.failures:
                 dynamic.append(sf)
                 sites[sf.path] = parsed.sites
+                reads[sf.path] = parsed.reads
             elif parsed.kind == "dynamic":
                 skipped.update(parsed.sites)
         self._entries = entries
@@ -116,7 +119,7 @@ class Discovery:
             }
             outside = [sf.abs.parent for sf in files if sf.path.startswith("../")]
             with ModuleLoader(self.project_dir, self.python_paths, outside) as loader:
-                found, bad = loader.import_models(dynamic, sites, known)
+                found, bad = loader.import_models(dynamic, sites, known, reads)
             models += found
             failures += bad
 

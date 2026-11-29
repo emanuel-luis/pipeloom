@@ -8,17 +8,18 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 from pipeloom.config.models import ColumnConfig, GivenConfig, UnitTestConfig
 from pipeloom.engine import portable
-from pipeloom.engine.protocols import EngineSession
-from pipeloom.engine.types import Column, Relation, Schema
+from pipeloom.engine.protocols import EngineSession, spark_handle
+from pipeloom.engine.types import Column, ReadSpec, Relation, Schema
 from pipeloom.plan.model import PlanNode
 from pipeloom.quality.rows import coerce, diff_rows, infer_dtype, read_csv_rows
 from pipeloom.runtime.context import ModelContext, RuntimeContext
+from pipeloom.runtime.reads import reader
 from pipeloom.runtime.runner import call_model
 from pipeloom.runtime.sql import SqlUnsupportedError, sql_runner
 
@@ -138,7 +139,24 @@ def _body(
             api=api,
         ),
     )
-    args = {a: portable.to_frame_api(r.native, api) for a, r in inputs.items()}
+    frames = {a: portable.to_frame_api(r.native, api) for a, r in inputs.items()}
+
+    def given(name: str) -> ReadSpec | None:
+        """`ctx.spark` names: a given input has rows, not a Spark SQL name, so
+        `ctx.spark.sql` naming one fails (PLX115) while `ctx.spark.table` reads its rows."""
+        return ReadSpec("given") if name in inputs else None
+
+    def spark() -> Any:
+        handle = spark_handle(session, given, lambda name: inputs[name])
+        if handle is None:
+            raise AttributeError(
+                "this engine has no Spark session; ctx.spark needs the spark engine"
+            )
+        return handle
+
+    ctx = replace(ctx, _read=reader(frames.__getitem__, node.inputs, rt.project), _spark=spark)
+    reads = set(node.reads or ())
+    args = {a: f for a, f in frames.items() if a not in reads}
     out = call_model(load(node.body.callable), ctx, args)
     return session.relation(portable.from_frame_api(out))
 

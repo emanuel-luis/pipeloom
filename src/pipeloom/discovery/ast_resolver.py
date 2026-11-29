@@ -24,7 +24,7 @@ from typing import Any, Literal
 
 from pipeloom import authoring
 from pipeloom.diagnostics import suggest
-from pipeloom.discovery.model import DiscoveredModel, DiscoveryFailure, Param
+from pipeloom.discovery.model import DiscoveredModel, DiscoveryFailure, Param, ReadCall
 
 HELPERS = frozenset(
     {
@@ -76,6 +76,7 @@ class StaticModel:
     site: Site
     kwargs: dict[str, Any]
     params: tuple[Param, ...]
+    reads: tuple[ReadCall, ...] = ()
 
 
 @dataclass
@@ -84,6 +85,91 @@ class ParsedFile:
     models: list[StaticModel] = field(default_factory=list)
     sites: dict[str, Site] = field(default_factory=dict)
     failures: list[DiscoveryFailure] = field(default_factory=list)
+    reads: dict[str, tuple[ReadCall, ...]] = field(default_factory=dict)
+    """Reads of every `def` of a dynamic file that has some, keyed by `def_key`."""
+
+
+def def_key(name: str, first_line: int) -> str:
+    """How an imported function finds its `def`: `__code__.co_name` and `co_firstlineno` (the
+    line of its first decorator, else of the `def`)."""
+    return f"{name}:{first_line}"
+
+
+def _first_line(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
+    return min([fn.lineno, *(d.lineno for d in fn.decorator_list)])
+
+
+_NOT_LITERAL = {
+    "read": "ctx.read needs a string literal, or source() with string literals",
+    "table": "ctx.spark.table needs a string literal",
+    "sql": "ctx.spark.sql needs a string literal query",
+}
+
+
+def scan_reads(fn: ast.FunctionDef | ast.AsyncFunctionDef, names: _Names) -> tuple[ReadCall, ...]:
+    """`ctx.read`, `ctx.spark.table` and `ctx.spark.sql` calls in the body, nested functions and
+    lambdas included, plus the first use of `ctx.spark` (ADR-0069 point 2). A function without
+    a `ctx` parameter has no reads."""
+    a = fn.args
+    if "ctx" not in {p.arg for p in [*a.posonlyargs, *a.args, *a.kwonlyargs]}:
+        return ()
+    nodes = [n for stmt in fn.body for n in ast.walk(stmt)]
+
+    def is_ctx(node: ast.expr) -> bool:
+        return isinstance(node, ast.Name) and node.id == "ctx"
+
+    def ctx_spark(node: ast.expr) -> bool:
+        return isinstance(node, ast.Attribute) and node.attr == "spark" and is_ctx(node.value)
+
+    aliases = {
+        n.targets[0].id
+        for n in nodes
+        if isinstance(n, ast.Assign)
+        and len(n.targets) == 1
+        and isinstance(n.targets[0], ast.Name)
+        and ctx_spark(n.value)
+    }
+
+    def is_spark(node: ast.expr) -> bool:
+        return ctx_spark(node) or (isinstance(node, ast.Name) and node.id in aliases)
+
+    def text(node: ast.expr | None) -> str | None:
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            return node.value
+        return None
+
+    out: list[ReadCall] = []
+    for n in nodes:
+        if isinstance(n, ast.expr) and ctx_spark(n):
+            out.append(ReadCall("spark", (), *_loc(n)))
+        if not isinstance(n, ast.Call) or not isinstance(n.func, ast.Attribute):
+            continue
+        method = n.func.attr
+        if method == "read" and is_ctx(n.func.value):
+            kind = "read"
+        elif method in ("table", "sql") and is_spark(n.func.value):
+            kind = method
+        else:
+            continue
+        first = n.args[0] if n.args else None
+        literal = text(first)
+        loc = _loc(first) if first is not None else _loc(n)
+        if literal is not None:
+            out.append(ReadCall(kind, (literal,), *loc))  # type: ignore[arg-type]
+            continue
+        if kind == "read" and isinstance(first, ast.Call) and names.qual(first.func) == "source":
+            given = {
+                **dict(zip(("group", "table"), first.args, strict=False)),
+                **{k.arg: k.value for k in first.keywords if k.arg},
+            }
+            group, table = text(given.get("group")), text(given.get("table"))
+            if group is not None and table is not None and len(given) == 2:
+                out.append(ReadCall("source", (group, table), *loc))
+                continue
+        out.append(ReadCall("invalid", (_NOT_LITERAL[kind],), *loc))
+    spark = sorted((r for r in out if r.kind == "spark"), key=lambda r: (r.line, r.col))
+    calls = [r for r in out if r.kind != "spark"] + spark[:1]
+    return tuple(sorted(calls, key=lambda r: (r.line, r.col)))
 
 
 class NotStatic(Exception):
@@ -355,11 +441,22 @@ def parse_file(source: bytes, path: str) -> ParsedFile:
         kwargs = {k: v for k, v in encoded.items() if v is not None}
         locs = {k: v for k, v in site.kwarg_locations.items() if k in kwargs}
         out.models.append(
-            StaticModel(fn.name, Site(site.line, site.col, locs), kwargs, _params(fn.args))
+            StaticModel(
+                fn.name,
+                Site(site.line, site.col, locs),
+                kwargs,
+                _params(fn.args),
+                scan_reads(fn, names),
+            )
         )
 
     if dynamic:
         out.kind, out.models = "dynamic", []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+                found = scan_reads(node, names)
+                if found:
+                    out.reads[def_key(node.name, _first_line(node))] = found
     elif out.models or out.failures:
         out.kind = "static"
     return out
@@ -404,6 +501,7 @@ def build_models(
                 kwarg_locations=m.site.kwarg_locations,
                 params=m.params,
                 dynamic=False,
+                reads=m.reads,
             )
         )
     return models, failures

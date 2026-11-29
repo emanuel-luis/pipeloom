@@ -287,9 +287,19 @@ Risks:
 
 Point 4 changes: `sources` in `pipeloom.yml` and `targets.<t>.sources` are a list of groups with `name`, and `tables` a list of tables with `name`. The mapping form described above is deprecated: it is read with PLV001 until 2.0. Both forms normalize to the name-keyed groups this ADR describes, so source ids, the manifest and every hash are unchanged. See [ADR-0070](0070-sources-as-a-list.md).
 
+## Amendment 1.4 (ADR-0069): reads in the body
+
+- Point 2: the AST resolver also records `ctx.read`, `ctx.spark.table` and `ctx.spark.sql` calls with literal arguments in each model function, and dynamic modules are matched to their `def` by `co_name` and `co_firstlineno`. The discovery cache schema becomes 2.
+- Point 3: reads bind after parameters and `inputs=`, in source order, with the same rules; PLR211 reports an unavailable read alias. An `inputs=` alias that is no parameter is allowed without `**kwargs` when the body reads it.
+- Point 8: `pipeloom.engine.sqlnames` imports sqlglot lazily, with an import-linter ignore entry.
+- Point 11: `ModelContext` gains `read` and `spark`, backed by the private fields `_read` and `_spark`.
+- Point 13: manifest nodes gain the optional field `reads`, absent when empty.
+
+See [ADR-0069](0069-ctx-read.md).
+
 ## Status
 
-Accepted. Supersedes [ADR-0003](0003-model-authoring.md). Amended in 1.4 by ADR-0070 (point 4).
+Accepted. Supersedes [ADR-0003](0003-model-authoring.md). Amended in 1.4 by ADR-0070 (point 4) and ADR-0069 (points 2, 3, 8, 11 and 13).
 
 ## Date
 

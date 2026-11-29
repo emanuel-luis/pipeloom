@@ -16,7 +16,7 @@ from pipeloom.config.models import ColumnConfig, DataTestConfig, InputConfig
 from pipeloom.diagnostics import Location
 
 if TYPE_CHECKING:
-    from pipeloom.discovery.model import Param
+    from pipeloom.discovery.model import Param, ReadCall
 
 POINTER = "/@model"
 
@@ -62,3 +62,5 @@ class PythonModel:
     """`inputs=` entries: a `ref`/`source` binding, or a bare name to resolve."""
     params: tuple[Param, ...]
     own_fields: frozenset[str]
+    reads: tuple[ReadCall, ...] = ()
+    """`ctx.read` and `ctx.spark` calls in the body (ADR-0069)."""

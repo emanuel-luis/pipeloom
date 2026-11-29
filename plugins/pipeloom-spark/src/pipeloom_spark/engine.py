@@ -10,7 +10,7 @@ import os
 import re
 import threading
 import time
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Final
@@ -31,6 +31,7 @@ from pipeloom.engine.types import (
 )
 from pipeloom_spark import errors, io, quality, sqltext
 from pipeloom_spark.catalog import DeltaPathCatalog, SparkSessionCatalog, schema_of
+from pipeloom_spark.handle import SparkHandle, sql_name
 from pipeloom_spark.session import SessionHandle, open_session
 from pipeloom_spark.spec import CAPABILITIES, SparkEngineOptions
 from pipeloom_spark.types import spark_ddl, to_spark
@@ -135,11 +136,8 @@ class SparkEngineSession:
             raise TypeError("views need the spark_catalog catalog")
         ctes = []
         for alias, spec in inputs.items():
-            if spec.format == "table" and spec.table is not None:
-                physical = self.catalog.ident(spec.table)
-            elif spec.format in ("delta", "parquet") and spec.location is not None:
-                physical = f"{spec.format}.{sqltext.quote_ident(spec.location)}"
-            else:
+            physical = sql_name(self.catalog, spec)
+            if physical is None:
                 raise ValueError(
                     f"input '{alias}' ({spec.format}) cannot back a view: use a table, delta or "
                     "parquet source"
@@ -152,6 +150,12 @@ class SparkEngineSession:
             f"{with_}SELECT * FROM (\n{body}\n)"
         )
         return WriteResult()
+
+    def spark_handle(
+        self, resolve: Callable[[str], ReadSpec | None], read: Callable[[str], Relation]
+    ) -> SparkHandle:
+        """`ctx.spark` (plugin API (1, 2), ADR-0069)."""
+        return SparkHandle(self.spark, self.catalog, resolve, read)
 
     def write_intermediate(self, rel: Relation, ref: IntermediateRef, token: str) -> WriteResult:
         return self._writer.intermediate(rel, ref.location, ref.model, token, ref.run_started_at)

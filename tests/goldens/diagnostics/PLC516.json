@@ -1,0 +1,36 @@
+[
+  {
+    "code": "PLC516",
+    "severity": "error",
+    "message": "ctx.spark.sql of model 'enriched' names input 'customers', a csv source with no Spark SQL name",
+    "hint": "read it with ctx.spark.table('customers') or ctx.read('customers') instead",
+    "location": {
+      "file": "models/m.py",
+      "line": 11,
+      "col": 26,
+      "json_pointer": null
+    },
+    "context": {
+      "model": "enriched",
+      "engine": "spark",
+      "input": "customers"
+    }
+  },
+  {
+    "code": "PLC516",
+    "severity": "error",
+    "message": "ctx.spark.sql of model 'enriched' names input 'stg_orders', an ephemeral model with no Spark SQL name",
+    "hint": "read it with ctx.spark.table('stg_orders') or ctx.read('stg_orders') instead",
+    "location": {
+      "file": "models/m.py",
+      "line": 11,
+      "col": 26,
+      "json_pointer": null
+    },
+    "context": {
+      "model": "enriched",
+      "engine": "spark",
+      "input": "stg_orders"
+    }
+  }
+]

@@ -1,0 +1,2 @@
+error PLC515 models/m.py:11:12 model 'enriched' uses ctx.spark, and engine 'memory' has no Spark session
+      hint: use the spark engine for this target, or read with ctx.read and frames

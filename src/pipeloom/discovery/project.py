@@ -114,6 +114,7 @@ def _convert(d: DiscoveredModel, vars: Mapping[str, Any], report: Report) -> Pyt
         inputs=args.inputs,
         params=d.params,
         own_fields=frozenset(data),
+        reads=d.reads,
     )
 
 

@@ -1,0 +1,4 @@
+error PLC516 models/m.py:11:26 ctx.spark.sql of model 'enriched' names input 'customers', a csv source with no Spark SQL name
+      hint: read it with ctx.spark.table('customers') or ctx.read('customers') instead
+error PLC516 models/m.py:11:26 ctx.spark.sql of model 'enriched' names input 'stg_orders', an ephemeral model with no Spark SQL name
+      hint: read it with ctx.spark.table('stg_orders') or ctx.read('stg_orders') instead

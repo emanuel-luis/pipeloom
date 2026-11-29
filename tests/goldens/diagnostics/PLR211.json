@@ -1,0 +1,19 @@
+[
+  {
+    "code": "PLR211",
+    "severity": "error",
+    "message": "ctx.read(source('tpch', 'orders')) in model 'enriched' needs the alias 'orders', which is already the alias of model 'orders'",
+    "hint": "declare it with inputs={'<name>': ...} and read that alias instead of 'orders'",
+    "location": {
+      "file": "models/m.py",
+      "line": 11,
+      "col": 20,
+      "json_pointer": null
+    },
+    "context": {
+      "model": "enriched",
+      "callable": "models.m:enriched",
+      "input": "orders"
+    }
+  }
+]

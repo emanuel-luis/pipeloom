@@ -19,9 +19,10 @@ from typing import Any
 
 from pipeloom._version import __version__
 from pipeloom.discovery.ast_resolver import ParsedFile, Site, StaticModel
-from pipeloom.discovery.model import Param
+from pipeloom.discovery.model import Param, ReadCall
 
-SCHEMA = 1
+SCHEMA = 2
+"""2 (1.4): static models and dynamic files also hold their reads (ADR-0069)."""
 CACHE_FILE = Path(".pipeloom", "cache", "discovery.json")
 
 
@@ -49,6 +50,14 @@ def _site_in(data: list[Any]) -> Site:
     return Site(line, col, {k: (v[0], v[1]) for k, v in locs.items()})
 
 
+def _reads_out(reads: tuple[ReadCall, ...]) -> list[Any]:
+    return [[r.kind, list(r.args), r.line, r.col] for r in reads]
+
+
+def _reads_in(data: list[Any]) -> tuple[ReadCall, ...]:
+    return tuple(ReadCall(k, tuple(a), int(line), int(col)) for k, a, line, col in data)
+
+
 def _entry_out(e: Entry) -> dict[str, Any]:
     p = e.parsed
     out: dict[str, Any] = {"mtime_ns": e.mtime_ns, "size": e.size, "kind": p.kind}
@@ -59,11 +68,13 @@ def _entry_out(e: Entry) -> dict[str, Any]:
                 "site": _site_out(m.site),
                 "kwargs": m.kwargs,
                 "params": [[x.name, x.kind, x.has_default] for x in m.params],
+                "reads": _reads_out(m.reads),
             }
             for m in p.models
         ]
     elif p.kind == "dynamic":
         out["sites"] = {k: _site_out(v) for k, v in p.sites.items()}
+        out["reads"] = {k: _reads_out(v) for k, v in p.reads.items()}
     return out
 
 
@@ -74,8 +85,12 @@ def _entry_in(data: dict[str, Any]) -> Entry:
     parsed = ParsedFile(kind)
     for m in data.get("models", []):
         params = tuple(Param(n, k, d) for n, k, d in m["params"])
-        parsed.models.append(StaticModel(m["attr"], _site_in(m["site"]), m["kwargs"], params))
+        reads = _reads_in(m["reads"])
+        parsed.models.append(
+            StaticModel(m["attr"], _site_in(m["site"]), m["kwargs"], params, reads)
+        )
     parsed.sites = {k: _site_in(v) for k, v in data.get("sites", {}).items()}
+    parsed.reads = {k: _reads_in(v) for k, v in data.get("reads", {}).items()}
     return Entry(int(data["mtime_ns"]), int(data["size"]), parsed)
 
 
