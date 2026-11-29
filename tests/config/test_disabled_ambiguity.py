@@ -67,3 +67,20 @@ def test_explicit_source_binds_and_a_disabled_one_is_plr203(tmp_path: Path) -> N
     )
     assert codes(raw, "dev") == []
     assert codes(raw, "prod") == ["PLR203"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    ['ctx.spark.table("orders")', 'ctx.spark.sql("select * from orders")', 'ctx.read("orders")'],
+)
+@pytest.mark.parametrize("target", ["dev", "prod"])
+def test_body_names_are_ambiguous_in_every_target(tmp_path: Path, target: str, body: str) -> None:
+    """ctx.spark names bind at compile time through the same rules as ctx.read (ADR-0069 points
+    3 and 6), so disabled tables count for them too. Validation only: no Spark session."""
+    model = f"from pipeloom import model\n\n\n@model\ndef stg(ctx):\n    return {body}\n"
+    spark = PROJECT.replace(
+        "{kind: memory}\n    catalog: {kind: memory}",
+        "{kind: spark}\n    catalog: {kind: delta_path, root: w}",
+    )
+    root = make_project(tmp_path, {"pipeloom.yml": spark, "models/m.py": model}, convert=False)
+    assert codes(root, target) == ["PLR210"]

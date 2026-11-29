@@ -566,7 +566,7 @@ def _bind(
             )
         else:
             by_name(alias, given, f"/inputs/{alias}")
-    return _bind_reads(p, project, models, tables, out, read_only, problem, by_name)
+    return _bind_reads(p, project, models, tables, out, read_only, problem, by_name, disabled)
 
 
 def _bind_reads(
@@ -578,8 +578,10 @@ def _bind_reads(
     read_only: list[str],
     problem: Any,
     by_name: Any,
+    disabled: Mapping[str, Sequence[str]] | None = None,
 ) -> _Bound:
     """Reads bind after parameters and `inputs=`, in source order (ADR-0069 point 3)."""
+    off = {n for v in (disabled or {}).values() for n in v}
     sources = sorted({n for v in tables.values() for n in v})
     spark: Location | None = None
     spark_sql: list[tuple[str, Location]] = []
@@ -641,7 +643,10 @@ def _bind_reads(
         return add(full.rsplit(".", 1)[-1], InputBinding("source", sid), what, at)
 
     def spark_name(name: str, at: Location, what: str) -> str | None:
-        found = match_spark_name(name, list(out), sorted(models), sources, p.name)
+        # Disabled tables count for ambiguity (decision 135); one alone passes through, as an
+        # unknown name does.
+        everything = sorted({*sources, *off})
+        found = match_spark_name(name, list(out), sorted(models), everything, p.name)
         if found is None:
             return None
         if found.kind == "alias":
@@ -649,11 +654,11 @@ def _bind_reads(
         if found.kind == "model":
             return add(found.value, InputBinding("model", model_id(project, found.value)), what, at)
         if found.kind == "source":
-            return read_source(found.value, at, what)
+            return None if found.value in off else read_source(found.value, at, what)
+        shown = [f"{n} (disabled in this target)" if n in off else n for n in found.options]
         problem(
             "PLR210",
-            f"{what} in model '{p.name}' matches several source tables: "
-            + ", ".join(found.options),
+            f"{what} in model '{p.name}' matches several source tables: " + ", ".join(shown),
             "",
             hint="name the table as group.table",
             at=at,
