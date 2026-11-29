@@ -371,6 +371,10 @@ class Project:
                         rt=rt,
                         upstream=upstream,
                         sql_dialect=engine.capabilities.sql_dialect,
+                        names=(
+                            [n.name for n in plan.nodes.values()],
+                            [s.name for s in plan.sources.values()],
+                        ),
                     )
                     if result.passed:
                         events.append(UnitTestPassed(model=case.model, unit_test=case.name))

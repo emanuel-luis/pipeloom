@@ -48,7 +48,7 @@ def test_sql_rewrites_input_names_and_passes_arguments() -> None:
     s = _Session()
     handle(s).sql("select * from ORDERS join nation n where x = :x", args={"x": 1})
     query, _, kwargs = s.calls[0]
-    assert "`main`.`s`.`orders` AS ORDERS" in query and "delta.`/w/nation` AS n" in query
+    assert "`main`.`s`.`orders` AS ORDERS" in query and "delta.`/w/nation` n" in query
     assert kwargs == {"args": {"x": 1}}
 
 

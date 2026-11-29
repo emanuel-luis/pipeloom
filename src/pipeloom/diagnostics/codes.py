@@ -328,7 +328,7 @@ _ACTIVE: Final = (
         "PLK602",
         E,
         "Callable parameters do not match inputs",
-        "Inputs are passed by keyword, so a model function cannot take *args or positional-only parameters, and every inputs= key must name a parameter (any key is accepted with **kwargs).",
+        "Inputs are passed by keyword, so a model function cannot take *args or positional-only parameters, and every inputs= key must name a parameter. Any key is accepted with **kwargs, and since 1.4 (ADR-0069) a key the body reads with ctx.read is accepted without a parameter: it is never passed as an argument.",
     ),
     (
         "PLK604",

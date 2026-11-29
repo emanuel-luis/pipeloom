@@ -268,8 +268,11 @@ compiles, so they order the run and show in lineage. Every other attribute (`rea
 through untouched.
 
 - The query must be a string literal; use parameter markers with `args=` instead of an f-string
-  (PLK607). sqlglot parses it in the Spark dialect: `pipeloom-spark` depends on
-  `pipeloom[sqlglot]`. Generating the query again changes its layout in Spark error messages.
+  (PLK607). sqlglot finds the table names in the Spark dialect (`pipeloom-spark` depends on
+  `pipeloom[sqlglot]`, pinned below its next major). Only the names are replaced: the rest of
+  the query, comments, hints, time travel, samples and `${var}` included, reaches Spark as
+  written. A table without an alias gets `AS <written name>`. Names inside optimizer hints are
+  not inputs, and inside a CTE only the CTEs before it are in scope.
 - An ephemeral model, or a csv, json or ndjson source, has no SQL name (PLC516): read it with
   `ctx.spark.table` or `ctx.read`. Reader options of a path source do not apply in SQL.
 - The incremental filter is never applied; filter with `ctx.lower_bound` or `ctx.interval`.

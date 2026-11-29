@@ -177,6 +177,17 @@ Risks:
 - A session temp view named like a model is rewritten to the model. A two-part name equal to a declared source wins over a real schema of that name. The docs say both.
 - Case-insensitive matching is wrong for a session with `spark.sql.caseSensitive=true`.
 
+## Amendment (decision 134, before release): splice, do not regenerate
+
+Point 6 changes in four details, after review:
+
+- **`sql` keeps the query text.** sqlglot only finds the table references and their positions. Each resolved name is replaced in the original text, and the rest stays byte for byte: layout, comments, optimizer hints, `VERSION AS OF` and `TIMESTAMP AS OF`, `TABLESAMPLE`, `PIVOT`, options, `QUALIFY` and `${var}` substitutions. A reference without an alias gets `AS <written name>` after its temporal clause and sample, where Spark expects the alias. The risk "generating the query again changes its layout" no longer applies.
+- **Hints.** A table named inside an optimizer hint (`/*+ BROADCAST(customer) */`) is not a name: it is not rewritten and declares nothing.
+- **CTE scope.** Inside CTE `i` of a WITH clause only CTEs `0..i-1` are in scope, so `with orders as (select * from orders)` reads the input `orders`. In the query body every CTE is in scope.
+- **Unit tests.** In `pipeloom test`, `ctx.spark` names resolve as the compiler resolved them (case-insensitive, `group.table` included) and reach the given rows; a name that is not an input fails the case with PLX115 instead of reaching the session.
+
+`pipeloom-spark` pins sqlglot below its next major, as the risk note asks.
+
 ## Status
 
 Accepted
