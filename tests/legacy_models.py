@@ -10,7 +10,7 @@ fixtures and case files in place. It is not a user-facing command. It converts:
 - each `sql:` model into a decorated function in a `.py` file next to its YAML file, whose body
   is `return ctx.sql(...)` and whose parameters are the input aliases;
 - each `python: module:function` model by decorating that function where it is defined;
-- flat `sources:` lists into one source group, `raw`, in `pipeloom.yml`;
+- flat `sources:` lists into one source group, `raw`, in `pipeloom.yml` (list form, ADR-0070);
 - `_defaults.yml` files and `defaults.models` into the `models:` tree with `+` keys;
 - `unit_tests` of a model entry, and a file's top-level `unit_tests` list (cases that name
   their `model`), into the model's properties entry in the same file.
@@ -363,11 +363,16 @@ def migrate(files: dict[str, str]) -> dict[str, str]:
     if tree:
         changes["models"] = _merge(tree, project.get("models") or {})
     if tables:
-        groups = dict(project.get("sources") or {})
-        if GROUP in groups:
-            raise MigrationError(f"pipeloom.yml already has a source group '{GROUP}'")
-        groups[GROUP] = {"tables": tables}
-        changes["sources"] = groups
+        given = project.get("sources") or []
+        if isinstance(given, dict):  # the deprecated mapping form stays a mapping
+            if GROUP in given:
+                raise MigrationError(f"pipeloom.yml already has a source group '{GROUP}'")
+            changes["sources"] = {**given, GROUP: {"tables": tables}}
+        else:
+            if any(g.get("name") == GROUP for g in given):
+                raise MigrationError(f"pipeloom.yml already has a source group '{GROUP}'")
+            rows = [{"name": t, **spec} for t, spec in tables.items()]
+            changes["sources"] = [*given, {"name": GROUP, "tables": rows}]
     left = [p for p, v in new.items() if v is not None and p != "pipeloom.yml"]
     # Drop a root that held files before and holds none now; a root that was empty stays.
     model_paths = [

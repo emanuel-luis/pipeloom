@@ -15,6 +15,7 @@ from pydantic import BaseModel, ValidationError
 from pipeloom.config.discover import PROJECT_FILE, find_model_files, read_file
 from pipeloom.config.errors import from_validation_error
 from pipeloom.config.models import ProjectConfig, PropertiesFile
+from pipeloom.config.sources import check_sources
 from pipeloom.config.types import CONFIG_VERSION
 from pipeloom.config.yaml import LoadedDocument, parse_yaml
 from pipeloom.diagnostics import Report
@@ -180,6 +181,7 @@ def load_project(opts: ProjectOptions, report: Report) -> LoadedProject | None:
     if project_file is None:
         return None
     config = project_file.config
+    check_sources(config, doc, report)
 
     model_files: list[LoadedFile[PropertiesFile]] = []
     for rel in find_model_files(project_dir, config.model_paths, doc, report):

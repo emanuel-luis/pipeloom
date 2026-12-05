@@ -4,9 +4,9 @@ files:
     name: shop
     python_paths: [src]
     sources:
-      raw:
+      - name: raw
         tables:
-          raw:
+          - name: raw
             format: parquet
             location: raw/x
     model_paths: []

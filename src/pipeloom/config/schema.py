@@ -126,6 +126,24 @@ def _folder_keys(schema: dict[str, Any]) -> None:
     folder["additionalProperties"] = {"$ref": "#/$defs/FolderSettings"}
 
 
+_MAPPING_FORM: Final = (
+    "Deprecated since 1.4 (PLV001), removed in 2.0: write sources as a list of groups with "
+    "name, and tables as a list of tables with name."
+)
+
+
+def _deprecate_mapping_form(schema: dict[str, Any]) -> None:
+    """`sources` is a `oneOf` with the list form first; the mapping branch is marked
+    deprecated (a draft 2020-12 annotation), so editors accept 1.x files and complete the list
+    form (ADR-0070 point 7)."""
+    target = schema["$defs"]["TargetConfig"]["properties"]["sources"]["anyOf"][0]
+    for holder in (schema["properties"]["sources"], target):
+        mapping = holder["oneOf"][1]
+        assert mapping["type"] == "object", "the mapping form is the second branch"
+        mapping["deprecated"] = True
+        mapping["description"] = _MAPPING_FORM
+
+
 def _finish(schema: dict[str, Any], file: str, title: str) -> dict[str, Any]:
     schema["$schema"] = DIALECT
     schema["$id"] = SCHEMA_BASE_URL + file
@@ -140,6 +158,7 @@ def export_schemas(
     project = _model_schema(ProjectConfig)
     _inject_plugins(project, specs)
     _folder_keys(project)
+    _deprecate_mapping_form(project)
     return {
         "project.json": _finish(project, "project.json", "pipeloom project"),
         "properties.json": _finish(

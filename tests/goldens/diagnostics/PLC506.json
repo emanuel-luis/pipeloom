@@ -8,7 +8,7 @@
       "file": "pipeloom.yml",
       "line": 8,
       "col": 17,
-      "json_pointer": "/sources/raw/tables/raw/format"
+      "json_pointer": "/sources/0/tables/0/format"
     },
     "context": {
       "source": "raw.raw",

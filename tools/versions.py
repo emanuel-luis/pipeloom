@@ -6,7 +6,7 @@
 A version is `X.Y.Z` or a PEP 440 prerelease `X.Y.Z(a|b|rc)N` such as `1.0.0rc1`.
 
 `check` verifies that every plugin under `plugins/` has the root version, depends on the
-core pin, and is pinned `==<version>` by a root extra (an extra on the name, as in
+core pin (extras on it are accepted, as in `pipeloom[sqlglot]~=X.Y.0`), and is pinned `==<version>` by a root extra (an extra on the name, as in
 `pipeloom-spark[local]==X.Y.Z`, is accepted). The core pin is `pipeloom~=X.Y.0` for a final
 version and `pipeloom~=X.Y.ZrcN` for a prerelease (`~=1.0.0rc1` means `>=1.0.0rc1, ==1.0.*`,
 so it accepts 1.0.0rc1 and 1.0.0, while `~=1.0.0` rejects the rc). A member that pins another
@@ -38,7 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VERSION = re.compile(r"\d+\.\d+\.\d+(?:(?:a|b|rc)\d+)?")
 _FORMAT = "X.Y.Z or X.Y.Z(a|b|rc)N"
 _VERSION_LINE = re.compile(r'^version = "[^"]*"$', re.MULTILINE)
-_CORE_PIN = re.compile(r'"(pipeloom(?:-[a-z0-9-]+)?)~=[^"]*"')
+_CORE_PIN = re.compile(r'"(pipeloom(?:-[a-z0-9-]+)?(?:\[[a-z0-9,-]+\])?)~=[^"]*"')
 _MEMBER_PIN = re.compile(r"(pipeloom-[a-z0-9-]+)~=(.+)")
 _EXTRA_PIN = re.compile(r'"(pipeloom-[a-z0-9-]+(?:\[[a-z0-9,-]+\])?)==[^"]*"')
 _PINNED = re.compile(r"(pipeloom-[a-z0-9-]+)(?:\[[a-z0-9,-]+\])?==(.+)")
@@ -165,7 +165,9 @@ def check(root: Path, tag: str | None = None) -> list[str]:
             errors.append(f"{name} is {project['version']}, the root is {version}")
         core = f"pipeloom~={pin}"
         deps = [d.replace(" ", "") for d in project.get("dependencies", [])]
-        if core not in deps:
+        # The core may be pinned with extras (pipeloom-spark needs pipeloom[sqlglot]).
+        core_pin = re.compile(r"pipeloom(?:\[[a-z0-9,-]+\])?~=" + re.escape(pin))
+        if not any(core_pin.fullmatch(d) for d in deps):
             errors.append(f"{name} must depend on {core}")
         # A member may pin another member (pipeloom-databricks needs pipeloom-spark).
         for dep in deps:

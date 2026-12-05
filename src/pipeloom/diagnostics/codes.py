@@ -24,6 +24,7 @@ class Layer(StrEnum):
     EVENTS = "Events"
     RUNTIME = "Runtime"
     RENDERER = "Renderers"
+    DEPRECATIONS = "Deprecations"
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +56,7 @@ _PREFIX_LAYER: Final[Mapping[str, Layer]] = {
     "PLQ": Layer.RUNTIME,
     "PLD": Layer.RENDERER,
     "PLA": Layer.RENDERER,
+    "PLV": Layer.DEPRECATIONS,
 }
 
 E, W = Severity.ERROR, Severity.WARNING
@@ -326,7 +328,7 @@ _ACTIVE: Final = (
         "PLK602",
         E,
         "Callable parameters do not match inputs",
-        "Inputs are passed by keyword, so a model function cannot take *args or positional-only parameters, and every inputs= key must name a parameter (any key is accepted with **kwargs).",
+        "Inputs are passed by keyword, so a model function cannot take *args or positional-only parameters, and every inputs= key must name a parameter. Any key is accepted with **kwargs, and since 1.4 (ADR-0069) a key the body reads with ctx.read is accepted without a parameter: it is never passed as an argument.",
     ),
     (
         "PLK604",
@@ -803,7 +805,7 @@ _ACTIVE_09: Final = (
         "PLR210",
         E,
         "Input name matches a table in several source groups",
-        "A parameter of a Python model binds by name to a source table, and tables with that name exist in more than one source group. Bind it explicitly with inputs={'name': source('group', 'table')}.",
+        "A parameter of a Python model binds by name to a source table, and tables with that name exist in more than one source group, counting groups and tables a target disables with enabled: false. Bind it explicitly with inputs={'name': source('group', 'table')}.",
     ),
 )
 
@@ -889,6 +891,53 @@ _ACTIVE_13: Final = (
 )
 
 
+# Active since 1.4.
+_ACTIVE_14: Final = (
+    (
+        "PLS109",
+        E,
+        "Duplicate name in a sources list",
+        "In the list form of sources (ADR-0070), a group name appears twice in one sources block, or a table name twice in one group. The location is the second entry's name, and the message gives the line of the first. The same table name in two groups is valid; binding it by bare name is PLR210. In the deprecated mapping form a repeated key is PLY002.",
+    ),
+    (
+        "PLV001",
+        W,
+        "The mapping form of sources is deprecated",
+        "A sources block in pipeloom.yml (top-level or under a target) maps group names to groups, and tables map table names to entries. Since 1.4 sources is a list of groups with name, and tables a list of tables with name (ADR-0070). The mapping form keeps working until 2.0, which removes it. Reported once per block, at its sources key. The hint links the migration guide. A warning never fails a command.",
+    ),
+    (
+        "PLR211",
+        E,
+        "Read alias unavailable",
+        "A read in a model's body (ctx.read or a ctx.spark name, ADR-0069) would create an input whose alias is taken by another input of the model, bound to something else, or is not a valid alias (ctx or a Python keyword). For example a parameter orders bound to a model, plus ctx.read(source('tpch', 'orders')). Declare the input under another alias with inputs={'tpch_orders': source('tpch', 'orders')} and read that alias.",
+    ),
+    (
+        "PLK607",
+        E,
+        "Read cannot be resolved at compile time",
+        "A read in a model's body cannot become an input when the project compiles (ADR-0069): the first argument of ctx.read, ctx.spark.table or ctx.spark.sql is not a string literal (a variable, an f-string, a concatenation, or source() with a non-literal argument), sqlglot cannot parse a ctx.spark.sql literal, or sqlglot is not installed on a target whose engine has a Spark session. Declare the input in the decorator (inputs=) and read it by alias, use parameter markers with args= instead of an f-string, or use ctx.sql or ctx.read with DataFrame code.",
+    ),
+    (
+        "PLC515",
+        E,
+        "ctx.spark on an engine without a Spark session",
+        "A model's function uses ctx.spark, and the target's engine does not declare the spark_session capability (ADR-0069). Run the target on the spark engine, or read the inputs with ctx.read and frames.",
+    ),
+    (
+        "PLC516",
+        E,
+        "ctx.spark.sql names an input with no Spark SQL name",
+        "A ctx.spark.sql query names an input that Spark SQL cannot read by name: an ephemeral model, or a csv, json or ndjson source (ADR-0069). ctx.spark.table and ctx.read still read it.",
+    ),
+    (
+        "PLX123",
+        E,
+        "Read of something that is not an input",
+        "At run time, ctx.read or a ctx.spark name named a model or source of the project that is not an input of the model, or an alias it does not have (ADR-0069). Reads are found when the project compiles only as literal calls in the model function, so a read inside a helper function or with a computed name is missed. Read with a literal name in the model function, or declare the input with inputs= and read its alias. Permanent.",
+    ),
+)
+
+
 # Reserved: in the catalog, not emitted yet. (code, severity, title, since)
 _RESERVED: Final = (
     ("PLF701", E, "Engine unreachable", "0.2"),
@@ -922,6 +971,7 @@ def _build() -> Mapping[str, CodeInfo]:
         ("1.1", _ACTIVE_11),
         ("1.2", _ACTIVE_12),
         ("1.3", _ACTIVE_13),
+        ("1.4", _ACTIVE_14),
     ):
         for code, sev, title, expl in table:
             retired = _RETIRED.get(code)

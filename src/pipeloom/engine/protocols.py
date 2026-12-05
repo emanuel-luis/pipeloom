@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
@@ -211,6 +211,31 @@ def filter_cursor(
         rel.native, column, lower, inclusive=inclusive, keep_nulls=keep_nulls
     )
     return Relation(native, rel.engine, rel.lazy)
+
+
+@runtime_checkable
+class SupportsSparkHandle(Protocol):
+    """Optional session member, plugin API (1, 2) (ADR-0069). Reach it through `spark_handle`."""
+
+    def spark_handle(
+        self, resolve: Callable[[str], ReadSpec | None], read: Callable[[str], Relation]
+    ) -> Any:
+        """The object a model gets as `ctx.spark`: a thin wrapper around the native session.
+        `resolve(name)` gives the `ReadSpec` of the input a table name resolves to, None to
+        pass the name through, or raises for a name of the project that is not an input.
+        `read(name)` gives that input's relation, unfiltered, through the runner's read path."""
+        ...
+
+
+def spark_handle(
+    session: EngineSession,
+    resolve: Callable[[str], ReadSpec | None],
+    read: Callable[[str], Relation],
+) -> Any:
+    """The session's `ctx.spark` handle, or None when the session has no Spark session."""
+    if isinstance(session, SupportsSparkHandle):
+        return session.spark_handle(resolve, read)
+    return None
 
 
 @runtime_checkable

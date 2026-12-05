@@ -77,6 +77,9 @@ class PlanNode(_Frozen):
     sql: PlanSql | None = None
     """Absent unless the model's function passes a string literal to `ctx.sql`. Never part of
     the plan hash."""
+    reads: tuple[str, ...] | None = None
+    """Since 1.4 (ADR-0069): sorted aliases bound only by reads in the body, never passed as
+    arguments. Absent when empty; hashed when present."""
 
 
 class PlanSource(_Frozen):

@@ -68,7 +68,7 @@ _UNHASHED = ("checksums", "checksum_version", "sql")
 
 def _node(node: PlanNode, *, hashed: bool = False) -> dict[str, Any]:
     out = node.model_dump(mode="json", by_alias=True)
-    for key in ("columns", "data_tests", *_UNHASHED):  # additive fields: absent when not set
+    for key in ("columns", "data_tests", "reads", *_UNHASHED):  # additive: absent when not set
         if out[key] is None or (hashed and key in _UNHASHED):
             del out[key]
     drop_unset(out["config"])

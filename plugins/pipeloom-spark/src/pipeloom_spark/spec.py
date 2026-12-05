@@ -27,6 +27,7 @@ CAPABILITIES = EngineCapabilities(
     quality=True,
     sql_dialect="spark",
     interval_writes=True,
+    spark_session=True,
 )
 
 

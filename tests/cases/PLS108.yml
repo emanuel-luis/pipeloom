@@ -3,10 +3,10 @@ files:
     config_version: 1
     name: shop
     sources:
-      raw:
+      - name: raw
         location: data
         tables:
-          orders:
+          - name: orders
             location: orders.parquet
             table: orders
     targets:

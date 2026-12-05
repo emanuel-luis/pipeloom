@@ -6,9 +6,9 @@
     "hint": null,
     "location": {
       "file": "pipeloom.yml",
-      "line": 8,
+      "line": 7,
       "col": 9,
-      "json_pointer": "/sources/raw/tables/orders"
+      "json_pointer": "/sources/0/tables/0"
     },
     "context": {
       "pydantic_type": "pipeloom_exclusive"

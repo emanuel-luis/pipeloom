@@ -215,13 +215,13 @@ After, in `pipeloom.yml`:
 
 ```yaml
 sources:
-  tpch:
+  - name: tpch
     format: parquet
     location: data/tpch
     tables:
-      orders:
+      - name: orders
         location: orders.parquet
-      customer:
+      - name: customer
         location: customer.parquet
 ```
 

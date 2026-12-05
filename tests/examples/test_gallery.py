@@ -12,8 +12,8 @@ GALLERY = ROOT / "docs" / "examples" / "index.md"
 # The sdist ships tests/ without examples/ or docs/.
 if not EXAMPLES.is_dir() or not GALLERY.is_file():
     pytest.skip("examples/ or docs/ is not in this source tree", allow_module_level=True)
-# The four TPC-H engine variants share one card, which links examples/README.md.
-SHARED_CARD = {"tpch_polars", "tpch_pandas", "tpch_spark"}
+# The TPC-H engine variants share one card, which links examples/README.md.
+SHARED_CARD = {"tpch_polars", "tpch_polars_frames", "tpch_pandas", "tpch_spark"}
 
 
 def projects() -> list[str]:

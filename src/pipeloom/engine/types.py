@@ -53,6 +53,9 @@ class EngineCapabilities:
     interval_writes: bool = False
     """Materializers honor `WriteConfig.replace_range` with the append strategy; L5 rejects
     interval models otherwise (PLC514). Plugin API (1, 1), ADR-0054."""
+    spark_session: bool = False
+    """The session implements `SupportsSparkHandle`, so models get `ctx.spark`; L5 rejects a
+    model that uses it otherwise (PLC515). Plugin API (1, 2), ADR-0069."""
 
 
 @dataclass(frozen=True)

@@ -3,9 +3,9 @@ files:
     config_version: 1
     name: shop
     sources:
-      raw:
+      - name: raw
         tables:
-          raw:
+          - name: raw
             location: raw
     targets:
       dev:

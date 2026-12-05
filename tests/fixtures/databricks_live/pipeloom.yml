@@ -20,10 +20,10 @@ model_paths:
 - src
 sources:
   # tools/databricks_live.py uploads examples/tpch_spark/data/region.csv to the volume.
-  samples:
+  - name: samples
     format: csv
     tables:
-      region:
+      - name: region
         location: ${var:sample_csv}
 targets:
   live:

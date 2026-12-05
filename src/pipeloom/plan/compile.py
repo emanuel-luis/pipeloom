@@ -158,6 +158,7 @@ def compile_plan(
             checksums=parts[uid],
             checksum_version=CHECKSUM_VERSION,
             sql=sql[m.site.file][m.entry.python],
+            reads=tuple(sorted(m.reads)) or None,
         )
     sources = {
         uid: PlanSource(

@@ -4,15 +4,15 @@ name: tested_models
 models:
   +materialized: table
 sources:
-  shop:
+  - name: shop
     format: csv
     location: data
     tables:
-      orders:
+      - name: orders
         location: orders.csv
-      refunds:
+      - name: refunds
         location: refunds.csv
-      fx_rates:
+      - name: fx_rates
         location: fx_rates.csv
 targets:
   duckdb:

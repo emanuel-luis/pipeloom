@@ -1,0 +1,45 @@
+# yaml-language-server: $schema=https://emanuel-luis.github.io/pipeloom/latest/schema/v1/project.json
+# The tpch_polars project with silver and gold written as polars LazyFrame code instead of SQL.
+config_version: 1
+name: tpch_polars_frames
+vars:
+  tpch_dir: ../data/tpch
+models:
+  +materialized: table
+  bronze:
+    +catalog: pipeloom_bronze
+    +tags: [bronze]
+  silver:
+    +catalog: pipeloom_silver
+    +tags: [silver]
+  gold:
+    +catalog: pipeloom_gold
+    +tags: [gold]
+sources:
+  - name: tpch
+    format: parquet
+    location: ${var:tpch_dir}
+    tables:
+      - name: orders
+        location: orders.parquet
+      - name: lineitem
+        location: lineitem.parquet
+      - name: customer
+        location: customer.parquet
+      - name: nation
+        location: nation.parquet
+      - name: region
+        location: region.parquet
+targets:
+  dev:
+    engine:
+      kind: polars
+    catalog:
+      kind: filesystem
+      root: target/warehouse
+    naming:
+      kind: none
+      schema: tpch
+    state:
+      kind: json
+      path: .pipeloom/state

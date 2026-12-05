@@ -123,6 +123,62 @@ def _check_model(
             "frame_api",
             "use frame_api: native",
         )
+    _check_spark(project, m, engine, caps, report, ctx)
+
+
+_NO_SQL_NAME = frozenset({"csv", "json", "ndjson"})
+
+
+def _check_spark(
+    project: ResolvedProject,
+    m: ResolvedModel,
+    engine: BoundPlugin,
+    caps: EngineCapabilities,
+    report: Report,
+    ctx: dict[str, JsonValue],
+) -> None:
+    """PLC515, PLC516, and PLK607 for a `ctx.spark.sql` literal sqlglot was missing to read
+    (ADR-0069 point 7)."""
+    if m.spark is not None and not caps.spark_session:
+        report.add(
+            "PLC515",
+            f"model '{m.name}' uses ctx.spark, and engine '{engine.kind}' has no Spark session",
+            location=m.spark,
+            hint="use the spark engine for this target, or read with ctx.read and frames",
+            context=ctx,
+        )
+        return
+    if m.spark_sql_unparsed is not None:
+        report.add(
+            "PLK607",
+            f"model '{m.name}': the ctx.spark.sql query cannot be read because sqlglot is not "
+            "installed",
+            location=m.spark_sql_unparsed,
+            hint="install pipeloom[sqlglot] (pipeloom-spark depends on it)",
+            context=ctx,
+        )
+    for alias, at in dict(m.spark_sql).items():
+        binding = m.inputs[alias]
+        if binding.kind == "model":
+            upstream = project.models.get(binding.unique_id)
+            why = (
+                "an ephemeral model"
+                if upstream and upstream.config.materialized == "ephemeral"
+                else None
+            )
+        else:
+            src = project.sources.get(binding.unique_id)
+            fmt = None if src is None or src.config.table is not None else src.config.format
+            why = f"a {fmt} source" if fmt in _NO_SQL_NAME else None
+        if why is not None:
+            report.add(
+                "PLC516",
+                f"ctx.spark.sql of model '{m.name}' names input '{alias}', {why} with no Spark "
+                "SQL name",
+                location=at,
+                hint=f"read it with ctx.spark.table('{alias}') or ctx.read('{alias}') instead",
+                context={**ctx, "input": alias},
+            )
 
 
 def _check_state(bound: BoundProject, report: Report) -> None:

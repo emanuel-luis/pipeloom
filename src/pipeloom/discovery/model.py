@@ -34,6 +34,22 @@ class Param:
     has_default: bool = False
 
 
+ReadKind = Literal["read", "source", "table", "sql", "spark", "invalid"]
+
+
+@dataclass(frozen=True, slots=True)
+class ReadCall:
+    """A read in a model's body, found statically (ADR-0069 point 2). `args` by kind: `read`
+    (name), `source` (group, table), `table` (name) for `ctx.spark.table`, `sql` (query) for
+    `ctx.spark.sql`, `spark` () for the first use of `ctx.spark`, and `invalid` (message) for a
+    read whose argument is not a literal (PLK607). Lines and columns are 1-based."""
+
+    kind: ReadKind
+    args: tuple[str, ...]
+    line: int
+    col: int
+
+
 @dataclass(frozen=True, slots=True)
 class DiscoveredModel:
     """One function marked with `@model`.
@@ -55,6 +71,8 @@ class DiscoveredModel:
     kwarg_locations: Mapping[str, tuple[int, int]]
     params: tuple[Param, ...]
     dynamic: bool
+    reads: tuple[ReadCall, ...] = ()
+    """Reads in the function's body, in source order (ADR-0069)."""
 
     @property
     def callable_ref(self) -> str:

@@ -24,6 +24,7 @@ from pipeloom.config.models import (
     SourceGroupConfig,
     SourceTableConfig,
 )
+from pipeloom.config.sources import normalize, normalize_overrides
 from pipeloom.diagnostics import Report, suggest
 from pipeloom.platform import is_absolute_location
 from pipeloom.plugins import Group, PluginRegistry, PluginSpec
@@ -124,6 +125,9 @@ class BoundProject:
     sinks: tuple[BoundPlugin, ...]
     sources: tuple[BoundSource, ...] = ()
     """Tables of the source groups in pipeloom.yml, in file order."""
+    disabled_sources: tuple[str, ...] = ()
+    """`group.table` names that `enabled: false` leaves out of this target. Bare names still
+    count them, so a name they share with another table stays ambiguous (PLR210)."""
 
 
 def _override(low: Mapping[str, Any], high: Mapping[str, Any]) -> dict[str, Any]:
@@ -165,11 +169,15 @@ def _table_source(key: str, group: SourceGroupConfig, t: SourceTableConfig) -> S
     )
 
 
-def _bind_sources(loaded: LoadedProject, target: str, report: Report) -> list[BoundSource]:
-    """Merge `targets.<t>.sources.<group>` over each group, then flatten the tables."""
-    groups = loaded.config.sources
-    overrides = loaded.config.targets[target].sources or {}
+def _bind_sources(
+    loaded: LoadedProject, target: str, report: Report
+) -> tuple[list[BoundSource], list[str]]:
+    """Merge the target's source overrides over each group by name, then flatten the tables.
+    Either form of `sources` normalizes to name-keyed groups first (ADR-0070)."""
+    groups, pointers = normalize(loaded.config.sources)
+    overrides, override_pointers = normalize_overrides(loaded.config.targets[target].sources)
     out: list[BoundSource] = []
+    disabled: list[str] = []
     for name in [*groups, *(g for g in overrides if g not in groups)]:
         group = groups.get(name)
         if name in overrides:
@@ -177,15 +185,19 @@ def _bind_sources(loaded: LoadedProject, target: str, report: Report) -> list[Bo
             try:
                 group = SourceGroupConfig.model_validate(_override(base, overrides[name]))
             except ValidationError as err:
-                pointer = f"/targets/{target}/sources/{name}"
+                pointer = f"/targets/{target}/sources{override_pointers[name]}"
                 doc = loaded.project_file.doc
                 from_validation_error(err, doc, SourceGroupConfig, report, base_pointer=pointer)
                 continue
         assert group is not None
         for key, t in group.tables.items():
+            if not group.enabled or (t is not None and not t.enabled):
+                disabled.append(f"{name}.{key}")
+                continue
             config = _table_source(key, group, t or SourceTableConfig())
-            out.append(BoundSource(name, key, config, f"/sources/{name}/tables/{key}"))
-    return out
+            pointer = pointers.get((name, key), f"/sources/{name}/tables/{key}")
+            out.append(BoundSource(name, key, config, pointer))
+    return out, disabled
 
 
 def _select_target(
@@ -303,7 +315,7 @@ def bind_project(
         return None
     runtime = _resolve_runtime(loaded, target, opts)
     before = report.error_count
-    sources = _bind_sources(loaded, target, report)
+    sources, disabled = _bind_sources(loaded, target, report)
     plugins: dict[Group, BoundPlugin] = {}
     for key, group in _BLOCK_GROUPS.items():
         block: PluginBlock | None = getattr(runtime, key)
@@ -320,7 +332,9 @@ def bind_project(
             sinks.append(bound)
     if report.error_count > before:
         return None
-    return BoundProject(loaded, target, runtime, plugins, tuple(sinks), tuple(sources))
+    return BoundProject(
+        loaded, target, runtime, plugins, tuple(sinks), tuple(sources), tuple(disabled)
+    )
 
 
 __all__ = ["BoundPlugin", "BoundProject", "BoundSource", "RuntimeSettingsResolved", "bind_project"]

@@ -14,6 +14,7 @@ from pipeloom.engine.types import TargetRef
 from pipeloom.platform import Clock, Identity
 
 if TYPE_CHECKING:
+    from pipeloom.authoring import SourceRef
     from pipeloom.runtime.intervals import Backfill
 
 
@@ -69,6 +70,26 @@ class ModelContext:
     interval: tuple[datetime, datetime] | None = None
     """Since 1.3: the UTC window `[start, end)` an interval model is running, else None. The
     incremental input is already filtered to it (ADR-0054)."""
+    _read: Callable[[str | SourceRef], Any] | None = field(default=None, repr=False, compare=False)
+    """Private: set by the runner; backs `read` (since 1.4)."""
+    _spark: Callable[[], Any] | None = field(default=None, repr=False, compare=False)
+    """Private: set by the runner; backs `spark` (since 1.4)."""
+
+    def read(self, name: str | SourceRef) -> Any:
+        """The input `name` names, as a parameter would receive it (ADR-0069): a model or an
+        alias by name, or a source table as `source(group, table)`. The compiler finds literal
+        reads in the body and makes them inputs. The incremental input comes filtered."""
+        if self._read is None:
+            raise RuntimeError("ctx.read works only while pipeloom runs the model")
+        return self._read(name)
+
+    @property
+    def spark(self) -> Any:
+        """A thin wrapper around the Spark session (ADR-0069): `table` and `sql` resolve model
+        and source names to physical names; every other attribute is the session's own."""
+        if self._spark is None:
+            raise RuntimeError("ctx.spark works only while pipeloom runs the model")
+        return self._spark()
 
     def sql(
         self, query: str, *, dialect: str | None = None, inputs: Mapping[str, Any] | None = None

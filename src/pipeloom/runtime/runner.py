@@ -27,6 +27,7 @@ from pipeloom.engine.protocols import (
     count_nulls,
     filter_between,
     filter_cursor,
+    spark_handle,
 )
 from pipeloom.engine.types import (
     ROW_CHECKS,
@@ -76,6 +77,7 @@ from pipeloom.runtime.executors import UnitCompletion, UnitHandle
 from pipeloom.runtime.incremental import IncrementalError, IncrementalState, WatermarkConflict
 from pipeloom.runtime.intervals import IntervalError, Window
 from pipeloom.runtime.memo import EphemeralMemo
+from pipeloom.runtime.reads import UndeclaredReadError, reader, spark_alias
 from pipeloom.runtime.retry import NO_POLICY, UnitPolicy
 from pipeloom.runtime.schema_policy import (
     ContractViolation,
@@ -1036,10 +1038,36 @@ class ModelRunner:
         )
         if inc is not None and inc.window is not None:
             ctx = replace(ctx, is_incremental=True, interval=(inc.window.start, inc.window.end))
+        framed: dict[str, Any] = {}
+
+        def frame(alias: str) -> Any:
+            """Repeated reads of one alias return the same frame."""
+            if alias not in framed:
+                framed[alias] = portable.to_frame_api(inputs[alias].native, api)
+            return framed[alias]
+
+        def unfiltered(alias: str) -> Relation:
+            if inc is not None and alias == inc.alias:
+                uid = node.inputs[alias]
+                return self._input(alias, uid, node, unit_id, attempt, started, local)
+            return inputs[alias]
+
+        ctx = replace(
+            ctx,
+            _read=reader(frame, node.inputs, self._rt.project),
+            _spark=self._spark_for(node, unfiltered),
+        )
+        reads = set(node.reads or ())
         failed = f"model '{node.name}' raised"
         try:
-            out = self._call(
-                node.body, ctx, {a: portable.to_frame_api(r.native, api) for a, r in inputs.items()}
+            out = self._call(node.body, ctx, {a: frame(a) for a in inputs if a not in reads})
+        except UndeclaredReadError as exc:
+            self._fail(
+                "PLX123",
+                "body",
+                exc,
+                f"model '{node.name}': {exc}",
+                "read inputs with literal names in the model function, so compile finds them",
             )
         except SqlUnsupportedError as exc:
             self._fail(
@@ -1182,6 +1210,50 @@ class ModelRunner:
         it is left out when the function has no such parameter."""
         return call_model(self._loader.load(body.callable), ctx, args)
 
+    def _spark_for(
+        self, node: PlanNode, unfiltered: Callable[[str], Relation]
+    ) -> Callable[[], Any]:
+        """The `ModelContext._spark` callback: the engine's Spark handle, built on first use, whose
+        names resolve as the compiler resolved them (ADR-0069 point 6)."""
+        plan = self._plan
+        models = [n.name for n in plan.nodes.values()]
+        sources = [s.name for s in plan.sources.values()]
+        built: list[Any] = []
+
+        def alias(name: str) -> str | None:
+            return spark_alias(name, node.inputs, models, sources, node.name)
+
+        def resolve(name: str) -> ReadSpec | None:
+            found = alias(name)
+            if found is None:
+                return None
+            uid = node.inputs[found]
+            if uid in plan.sources:
+                return self._source_spec(plan.sources[uid])
+            upstream = plan.nodes[uid]
+            if upstream.materialized == "ephemeral":
+                return ReadSpec("ephemeral")  # no Spark SQL name (PLC516)
+            return self._read_spec(upstream)
+
+        def read(name: str) -> Relation:
+            found = alias(name)
+            if found is None:
+                raise UndeclaredReadError(f"'{name}' is not an input of the model")
+            return unfiltered(found)
+
+        def get() -> Any:
+            if not built:
+                handle = spark_handle(self._session, resolve, read)
+                if handle is None:
+                    raise AttributeError(
+                        f"engine '{self._engine.name}' has no Spark session; ctx.spark needs "
+                        "the spark engine"
+                    )
+                built.append(handle)
+            return built[0]
+
+        return get
+
     def _python_view(
         self, node: PlanNode, unit_id: str, attempt: int, started: datetime
     ) -> ViewQuery:
@@ -1197,10 +1269,22 @@ class ModelRunner:
             engine = self._engine.capabilities.sql_dialect
             return ViewQuery(translate(query, dialect or node.config.sql_dialect, engine), specs)
 
-        ctx = self._context(node, unit_id, attempt, started, run_sql=view_sql)
+        def no_spark() -> Any:
+            raise ViewModeError("used ctx.spark; a view names its inputs in ctx.sql only")
+
+        ctx = replace(
+            self._context(node, unit_id, attempt, started, run_sql=view_sql),
+            _read=reader(ViewInput, node.inputs, self._rt.project),
+            _spark=no_spark,
+        )
         hint = "return ctx.sql(...) over the input aliases, or materialize the model as a table"
+        reads = set(node.reads or ())
         try:
-            out = self._call(node.body, ctx, {a: ViewInput(a) for a in node.inputs})
+            out = self._call(
+                node.body, ctx, {a: ViewInput(a) for a in node.inputs if a not in reads}
+            )
+        except UndeclaredReadError as exc:
+            self._fail("PLX123", "body", exc, f"model '{node.name}': {exc}")
         except ViewModeError as exc:
             self._fail("PLX120", "body", exc, f"view model '{node.name}' {exc}", hint)
         except Exception as exc:  # noqa: BLE001 - the body is user code
