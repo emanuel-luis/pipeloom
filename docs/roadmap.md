@@ -1,7 +1,7 @@
 # Roadmap
 
-Status: plan as of 2026-11-21, written against 1.3.0. Versions 0.8 to 1.3 are delivered; this page now plans 1.4 to
-1.9 and lists the breaking changes the stability policy holds back. Section 16 of [architecture.md](architecture.md#16-roadmap) keeps the record of what each
+Status: plan as of 2026-12-05, written against 1.4.0. Versions 0.8 to 1.4 are delivered; this page now plans 1.5 to
+1.10 and lists the breaking changes the stability policy holds back. Section 16 of [architecture.md](architecture.md#16-roadmap) keeps the record of what each
 delivered version contains. The market research behind the plan is in [Market landscape](landscape.md). Items that
 change a decision name the ADR they need: ADRs up to 0050 exist and are accepted, and new ones continue from 0051.
 
@@ -68,24 +68,24 @@ Evidence for each row is in [Market landscape](landscape.md). The pipeloom 1.0 c
 | First run | `init` | no demo with sample data and a docs site in one command | 1.1 |
 | Change safety | one `checksum` per node, covering config, body, columns and tests | no split checksums, no plan diff, no table diff | 1.2 |
 | Backfills | watermark plus lookback | no interval windows, no interval ledger, no backfill command | 1.3 |
-| Partitions in orchestrators | assets per unit | no partition keys in artifacts, no partitioned Airflow assets | 1.4 |
-| History-based checks | `list_runs`, expectations with warn, drop or fail | no freshness, no volume change, no anomaly score, no reconciliation | 1.5 |
-| Column lineage | none | `nodes[].column_lineage` not computed | 1.6 |
-| Agent and UI surface | docs site | no generated agent skills, no read layer, no MCP server, no `pipeloom ui` | 1.2, 1.7 |
-| Open table formats | Delta through Spark | no Delta without a cluster, no Iceberg | 1.8 |
-| Editor support | JSON Schema and modeline | no language server | 1.9 |
+| Partitions in orchestrators | assets per unit | no partition keys in artifacts, no partitioned Airflow assets | 1.5 |
+| History-based checks | `list_runs`, expectations with warn, drop or fail | no freshness, no volume change, no anomaly score, no reconciliation | 1.6 |
+| Column lineage | none | `nodes[].column_lineage` not computed | 1.7 |
+| Agent and UI surface | docs site | no generated agent skills, no read layer, no MCP server, no `pipeloom ui` | 1.2, 1.8 |
+| Open table formats | Delta through Spark | no Delta without a cluster, no Iceberg | 1.9 |
+| Editor support | JSON Schema and modeline | no language server | 1.10 |
 
 ## 3. Themes
 
-- Engines and the first hour (1.1, 1.8). DuckDB, a conformance kit that third parties can run, and a one-command
+- Engines and the first hour (1.1, 1.9). DuckDB, a conformance kit that third parties can run, and a one-command
   demo. Delta without a cluster and Iceberg come later.
-- Change intelligence (1.2, 1.6). Split checksums, then plan diff and table diff, then column lineage. This delivers
+- Change intelligence (1.2, 1.7). Split checksums, then plan diff and table diff, then column lineage. This delivers
   the main value of SQLMesh plans without virtual environments.
-- Intervals and orchestrators (1.3, 1.4). A ledger of processed windows, a backfill command, then partitions
+- Intervals and orchestrators (1.3, 1.5). A ledger of processed windows, a backfill command, then partitions
   reaching Airflow and Databricks.
-- Trust from run history (1.5). Freshness, volume, anomaly and reconciliation checks, schema contracts, and opt-in
+- Trust from run history (1.6). Freshness, volume, anomaly and reconciliation checks, schema contracts, and opt-in
   skipping of unchanged units.
-- Agents and people (1.2, 1.7, 1.9). Machine-readable output and generated skills, a shared read layer, MCP, the UI
+- Agents and people (1.2, 1.8, 1.10). Machine-readable output and generated skills, a shared read layer, MCP, the UI
   and the language server.
 
 Rules that hold for every 1.x release:
@@ -121,12 +121,13 @@ Summary by version:
 | 1.1 | DuckDB and a one-command demo | Run a project and a demo on a laptop with DuckDB | Delivered |
 | 1.2 | Know what a change does before it merges | See the effect of a change with plan diff and table diff before merging | Delivered |
 | 1.3 | Intervals and backfills | Backfill a date range and rerun only the missing windows | Delivered |
-| 1.4 | Orchestrators run partitions | Run one partition from Airflow, Databricks or Dagster | Planned |
-| 1.5 | Run history does the work | Catch stale or unusual data from run history | Planned |
-| 1.6 | Lineage and telemetry from the manifest | Read column lineage and follow a run as a trace | Planned |
-| 1.7 | One read layer for people and agents | Browse runs in a local viewer and query them from an agent (the UI ships as 1.7.x) | Planned |
-| 1.8 | Open table formats without a cluster | Write Delta without Spark and Iceberg on Spark | Planned |
-| 1.9 | The editor knows your project | Get diagnostics and completion in the editor | Planned |
+| 1.4 | Read inputs in the model body, sources as a list | Read a model or source inside the body, and name it in Spark SQL | Delivered |
+| 1.5 | Orchestrators run partitions | Run one partition from Airflow, Databricks or Dagster | Planned |
+| 1.6 | Run history does the work | Catch stale or unusual data from run history | Planned |
+| 1.7 | Lineage and telemetry from the manifest | Read column lineage and follow a run as a trace | Planned |
+| 1.8 | One read layer for people and agents | Browse runs in a local viewer and query them from an agent (the UI ships as 1.8.x) | Planned |
+| 1.9 | Open table formats without a cluster | Write Delta without Spark and Iceberg on Spark | Planned |
+| 1.10 | The editor knows your project | Get diagnostics and completion in the editor | Planned |
 
 ### Delivered
 
@@ -139,13 +140,14 @@ Summary by version:
 | 1.1 | Delivered in 1.1.0: DuckDB engine ([ADR-0051](adr/0051-duckdb-engine.md)), conformance kit ([ADR-0067](adr/0067-conformance-kit.md)), portable models guide and cross-engine matrix, `pipeloom demo`, `init --engine duckdb`, experimental tier in the stability policy. The stretch items Sail CI recipe and `show --limit` did not ship and are dropped |
 | 1.2 | Delivered in 1.2.0: split checksums and `state:modified.<part>` ([ADR-0052](adr/0052-split-checksums-and-change-categories.md)), `plan --diff`, `pipeloom diff` ([ADR-0053](adr/0053-table-diff.md)), canonical dataset identity ([ADR-0055](adr/0055-canonical-dataset-identity.md)), machine-readable output and generated `AGENTS.md`, `ctx.sql` on pandas through DuckDB ([ADR-0068](adr/0068-pandas-sql-through-duckdb.md)), performance budget, docs overhaul. The stretch items Slim CI recipe on DuckDB, `validate --dry-run`, `llms.txt` and the Coming from dbt guide did not ship and stay stretch for a later minor |
 | 1.3 | Delivered in 1.3.0: interval incrementals, interval ledger and `replace_range` writes ([ADR-0054](adr/0054-interval-incrementals.md)), Spark/Delta windows ([ADR-0032](adr/0032-delta-writes-and-idempotency.md) amendment), `pipeloom backfill` and the Migrating within 1.x guide, run outcome fields ([ADR-0056](adr/0056-run-outcome-fields.md)), `on_cursor_value_missing` ([ADR-0027](adr/0027-incremental-models.md) amendment), plugin API (1, 1). The stretch items `sequence_by` and ignore-null updates, an EL-then-T recipe with dlt and SIGTERM process-group signaling did not ship and stay stretch for a later minor |
+| 1.4 | Delivered in 1.4.0: `ctx.read`, `ctx.spark.table` and `ctx.spark.sql` with physical-name resolution ([ADR-0069](adr/0069-ctx-read.md)), sources as a list with `enabled` ([ADR-0070](adr/0070-sources-as-a-list.md)), native DataFrame examples, plugin API (1, 2). This work was added to the plan on 2026-11-29; the partition work planned for 1.4 moves to 1.5 and every later version moves up by one |
 
 The full list per version is in the CHANGELOG and in section 16 of the architecture.
 
 Stretch (not shipped in 1.2 or 1.3, kept for a later minor): Slim CI recipe on DuckDB with a step summary and Azure DevOps, `validate --dry-run`, `llms.txt`
 from `docs generate`, a "Coming from dbt" concept-mapping guide, `sequence_by` and ignore-null updates, an EL-then-T recipe with dlt, SIGTERM process-group signaling.
 
-### 1.4: Orchestrators run partitions
+### 1.5: Orchestrators run partitions
 
 - Typed partition spec derived from the interval. `partition_keys` in run_results, events and the OpenLineage run facet. Anchored-regex formats checked at validation. A completeness gate returns (satisfied, unreachable, reason). ADR: 0056. Done when: A bad format fails at validate. A missing upstream interval settles with `upstream_incomplete`. An up_to_date skip still emits the orchestrator signal (or a documented no-op) and counts as non-failing.
 - Airflow work: opt-in experimental partitioned assets, templated `emit_assets`, WATCHER with bounded XCom and upstream-failed consumers that settle on attempt 1, select and exclude evaluated on the full graph, task ids derived only from unit ids, a 3.2 to 3.4 matrix, and the stable parse-time budget tests. pipeloom-airflow already requires `apache-airflow>=3.2,<4`, so partitions need no floor change. Done when: The matrix is green. On the Astro example, an asset event with key 2026-11-01 runs exactly that window. A 200-unit WATCHER run with one failure leaves bounded XCom.
@@ -159,7 +161,7 @@ orchestrator conformance kit, and a Prefect recipe over `graph --units --output 
 (openlineage-sql has no Windows wheel); that stays a documented limit and Airflow development happens on Linux,
 WSL or CI.
 
-### 1.5: Run history does the work
+### 1.6: Run history does the work
 
 - `sources freshness`, `row_count.change_vs_last`, and a z-score over comparable runs (window 14, sigma 3, warmup 7). Backfill, full-refresh and retry runs stay out of the baseline, and it resets on a config hash change. Statistics in Python from `list_runs`. ADR: 0057. Done when: With a FakeClock history, only the injected outlier warns. Fewer than 2 points gives no score.
 - `reconcile` data test: group_by, filters on both sides, abs or rel tolerance, and groups missing on either side. ADR: 0057. Done when: One missing group and one drifted group are reported on DuckDB and polars.
@@ -173,9 +175,9 @@ Stretch: ODCS import, unit-test upgrades (partial rows, subset mode, tolerance, 
 run by default, with a retention floor of at least the largest anomaly window), Unity Catalog metadata push as a diff
 (an optional `Catalog.apply_metadata` takes the next API bump).
 
-### 1.6: Lineage and telemetry from the manifest
+### 1.7: Lineage and telemetry from the manifest
 
-- `nodes[].column_lineage` outside the plan hash, with completeness per column, an indirect pass (filter, join, group, window), a cache keyed by SQL, dialect and schema hash, and `lineage --column`. sqlglot stays in a tested range bounded by major version, with a weekly job against the latest release and golden lineage tests. ADR: 0060. Done when: TPC-H goldens. The plan hash equals 1.5's. Unqualifiable SQL is marked incomplete and compile exits 0. The performance budget from 1.2 is rechecked.
+- `nodes[].column_lineage` outside the plan hash, with completeness per column, an indirect pass (filter, join, group, window), a cache keyed by SQL, dialect and schema hash, and `lineage --column`. sqlglot stays in a tested range bounded by major version, with a weekly job against the latest release and golden lineage tests. ADR: 0060. Done when: TPC-H goldens. The plan hash equals 1.6's. Unqualifiable SQL is marked incomplete and compile exits 0. The performance budget from 1.2 is rechecked.
 - OpenLineage facet pass: columnLineage, dataQualityAssertions, SQL, job type, parent and root run, naming from the 1.2 identity function, and `lineage export --run`. Done when: Facets validate against the pinned facet schemas. A throwing sink never changes the exit code. Check the spec docs first for whether the 1.53 explicit lineage facets supersede the column facet.
 - `pipeloom-otel`: the run is the root span, attempts are child spans, and the trace id is derived from run_id. ADR: 0061 (`pipeloom.*` plus the CI/CD semantic conventions). Done when: A 3-unit process-executor run gives one trace with 3 child spans in an in-memory exporter.
 
@@ -184,21 +186,21 @@ Plugin API: unchanged.
 Stretch: UC external lineage push with dry run (verify GA first), Query annotations plus a cost recipe that
 joins system tables through orchestrator_ids (the optional hook takes the next API bump).
 
-### 1.7: One read layer for people and agents
+### 1.8: One read layer for people and agents
 
-The read layer and MCP ship first. The UI follows as 1.7.x with its own cut date, so the largest item cannot hold
+The read layer and MCP ship first. The UI follows as 1.8.x with its own cut date, so the largest item cannot hold
 the release.
 
 - A read layer over manifest, run_results, events by offset, runs and catalog, placed in `pipeloom.artifacts` (below docs in the layer contract) and re-exported from `pipeloom.api`. Docs, UI and MCP all use it. Done when: `docs generate` output is byte-identical before and after the refactor, and `lint-imports` passes.
 - `group_by` in unit_graph (additive /1). File and line already exist on plan nodes. Done when: Goldens updated, and the old goldens still validate.
 - `pipeloom-mcp`: read-only tools (models, runs, node, explain, plan diff, lineage). No tool runs SQL. Artifact text is wrapped as data, the threat is described in SECURITY.md, and the distribution is separate with an import-linter rule that keeps it out of core. No row data unless the user opts in. ADR: 0062. Done when: An MCP client test lists the tools and asserts none mutates.
-- `pipeloom-ui` (1.7.x, moved from 1.1): GET only, 127.0.0.1, run picker, DAG colored by the last run, event tail, `ui export`, path-traversal guard, never imports user code. Host and Origin allowlist, a random session token in the URL, no CORS. ADR: 0062 (server choice). Done when: A test asserts no non-GET route. A foreign Host is rejected. The traversal fuzz test returns 404, with a Windows corpus (drive letters, backslashes, UNC paths, reserved names, case-insensitive matching). Diffs, partitions, anomalies and lineage for TPC-H are viewable.
+- `pipeloom-ui` (1.8.x, moved from 1.1): GET only, 127.0.0.1, run picker, DAG colored by the last run, event tail, `ui export`, path-traversal guard, never imports user code. Host and Origin allowlist, a random session token in the URL, no CORS. ADR: 0062 (server choice). Done when: A test asserts no non-GET route. A foreign Host is rejected. The traversal fuzz test returns 404, with a Windows corpus (drive letters, backslashes, UNC paths, reserved names, case-insensitive matching). Diffs, partitions, anomalies and lineage for TPC-H are viewable.
 
 Plugin API: unchanged.
 
 Stretch: `profile` and `test scaffold`.
 
-### 1.8: Open table formats without a cluster
+### 1.9: Open table formats without a cluster
 
 - Delta targets and a Delta state store through delta-rs for polars, pandas and DuckDB. ADR: 0063. Done when: The Delta contract cells pass on polars and DuckDB. A table written by polars reads in Spark with the same schema.
 - `iceberg` format in pipeloom-spark against UC or REST catalogs, all strategies. ADR: 0064. Done when: Engine contract cells pass on local Spark with a containerized REST catalog.
@@ -208,7 +210,7 @@ Plugin API: unchanged.
 Stretch: pyiceberg append and overwrite (current release 0.12.0; verify write support in its docs before writing
 acceptance criteria), DuckDB attach of DuckLake or Iceberg (DuckLake 1.0 was released on 2026-04-13).
 
-### 1.9: The editor knows your project
+### 1.10: The editor knows your project
 
 - `pipeloom-lsp`: diagnostics on save, go-to-definition from a parameter to its model, hover, completion. Works with Windows drive-letter file URIs. ADR: 0065. Done when: A pygls test client drives all four on `fixtures/shop`.
 - VS Code extension that wraps the LSP and registers the JSON Schemas. A separate repository, or deferred in favor of the schema settings `init` already writes, because it brings an npm toolchain and publisher tokens outside the current release path. Done when: The extension test opens a project and gets diagnostics.
@@ -218,8 +220,8 @@ Plugin API: unchanged.
 Stretch: `@model.parameterize` with literal arguments only, access, groups and deprecation_date.
 
 Parallel work on disjoint files is possible in 1.1 (DuckDB with the kit and the matrix), 1.2 (table diff with the
-checksums and plan diff), 1.4 (the Airflow work with the Databricks work), 1.6 (OpenTelemetry with column lineage and
-the facet pass) and 1.8 (delta-rs with Iceberg on Spark).
+checksums and plan diff), 1.5 (the Airflow work with the Databricks work), 1.7 (OpenTelemetry with column lineage and
+the facet pass) and 1.9 (delta-rs with Iceberg on Spark).
 
 ### Breaking changes held back
 
@@ -228,7 +230,7 @@ designs leave room for them. None of them needs a new major today, and no major 
 
 - New run statuses (`cached`, `partial`, `warn`). Adding a value to a closed enum is breaking, so through 1.x the
   open `skip_reason` values carry the same information.
-- Removing deprecated items: `on_schema_change` (deprecated in 1.5) and the single legacy `checksum`. Both keep
+- Removing deprecated items: `on_schema_change` (deprecated in 1.6) and the single legacy `checksum`. Both keep
   working for the whole major.
 - `state:modified` switching to the split checksums from 1.2.
 - Making optional plugin members required (`filter_between`, `from_rows`, `to_rows`, `apply_metadata`), which would
@@ -258,7 +260,7 @@ list through the stability ADR amendment in 1.1:
 
 Rejected or deferred, with the reason:
 
-- Cost fields in run_results: contradicts the decision to keep cost in system tables. 1.6 gets a recipe instead.
+- Cost fields in run_results: contradicts the decision to keep cost in system tables. 1.7 gets a recipe instead.
 - Snowflake engine: very large effort and no test account.
 - dbt import: L effort and Jinja semantics through the back door. Left as research with no version.
 - Bounded streaming reads (Spark's AvailableNow trigger): a second source of state, and per-batch writes under Spark Connect are unverified.
@@ -271,8 +273,8 @@ Rejected or deferred, with the reason:
 - A unit hook, state sync and a pandera bridge: one consumer each, left to the community.
 - The extra check idea folded into the anomaly checks.
 
-Changed from the earlier plan: the Lakeflow export is research with no version, `pipeloom-dagster` is placed in 1.4,
-and the two 1.0 follow-ups (parse-time budget tests, the Windows Airflow group) are placed in 1.4.
+Changed from the earlier plan: the Lakeflow export is research with no version, `pipeloom-dagster` is placed in 1.5,
+and the two 1.0 follow-ups (parse-time budget tests, the Windows Airflow group) are placed in 1.5.
 
 Risks:
 
@@ -293,7 +295,7 @@ Risks:
   and tokens, and the MCP SDK pulls a web stack. Each is isolated in its own distribution or job.
 - Data leaks through samples in PR comments, CI summaries and agent context. Defaults show counts only.
 - Prompt injection through artifact text in MCP, and DNS rebinding against the local UI. Both have the mitigations
-  listed in 1.7.
+  listed in 1.8.
 - External claims to verify first: the OpenLineage column facet status, UC external lineage GA, and PyIceberg write
   support. Each gets a verify-first task.
 - Duplicate OpenLineage events under Airflow. The rule (the provider emits inside Airflow, the sink everywhere
@@ -307,13 +309,13 @@ Risks:
 
 Ordered by impact. All were decided on 2026-11-20; each item names the alternative it replaced.
 
-1. Dagster. Decided 2026-11-20: `pipeloom-dagster` ships as a plugin in 1.4, as the 1.0 roadmap promised. The
+1. Dagster. Decided 2026-11-20: `pipeloom-dagster` ships as a plugin in 1.5, as the 1.0 roadmap promised. The
    alternative was a recipe over `graph --units --output json` and a plugin only with a co-maintainer.
-2. `pipeloom ui`. Decided 2026-11-20: it moves from 1.1 to 1.7.x and is built on the read layer. The alternatives
+2. `pipeloom ui`. Decided 2026-11-20: it moves from 1.1 to 1.8.x and is built on the read layer. The alternatives
    were 1.2, or keeping 1.1.
 3. Version order. Decided 2026-11-20: DuckDB and the kit in 1.1, change intelligence in 1.2, intervals in 1.3. The
    alternatives put intervals or change intelligence first.
-4. `on_schema_change`. Decided 2026-11-20: deprecated in 1.5 in favor of `schema_contract`. It keeps working through
+4. `on_schema_change`. Decided 2026-11-20: deprecated in 1.6 in favor of `schema_contract`. It keeps working through
    1.x and can be removed only in a new major. The alternative was keeping both.
 5. Interval ledger. Decided 2026-11-20: a reserved state key with document type `pipeloom.intervals/1`. The
    alternative was new optional StateStore methods, which stay the fallback named in 1.3.

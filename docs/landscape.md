@@ -57,22 +57,22 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 
 | Tool | What it does | Relevance to pipeloom |
 |---|---|---|
-| dbt Core and the v2 runtime | SQL models, microbatch, unit tests, state-aware runs | The reference for developer experience. Interval design (1.3) and skip-unchanged (1.5) follow its public behavior. |
+| dbt Core and the v2 runtime | SQL models, microbatch, unit tests, state-aware runs | The reference for developer experience. Interval design (1.3) and skip-unchanged (1.6) follow its public behavior. |
 | SQLMesh | Plans with change categories, intervals, table diff | Source of plan diff and table diff behavior (1.2) and the interval ledger (1.3). |
 | Apache Hamilton | Function-first dataflow, caching | Same authoring idea as `@model`. Informs fingerprints for caching. |
 | Bruin | Assets with partitioned backfills | Per-interval run protocol (1.3). |
-| Kedro | Pipelines, Kedro-Viz | Read-only viewer design for the UI (1.7). |
+| Kedro | Pipelines, Kedro-Viz | Read-only viewer design for the UI (1.8). |
 | Spark Declarative Pipelines | Declarative pipelines in open Spark | Dry run and full-refresh behavior. Export is research with no version. |
 
 ### Orchestrators
 
 | Tool | What it does | Relevance to pipeloom |
 |---|---|---|
-| Apache Airflow 3.2 to 3.4 | Scheduling, asset partitions, Dag Importer | The main target of the Airflow work (1.4). |
+| Apache Airflow 3.2 to 3.4 | Scheduling, asset partitions, Dag Importer | The main target of the Airflow work (1.5). |
 | Astronomer Cosmos | Runs dbt as Airflow tasks, WATCHER mode | Model for the WATCHER hardening and for asset identity. |
-| Dagster | Assets, partitions, dbt integration | `pipeloom-dagster` plugin in 1.4. |
+| Dagster | Assets, partitions, dbt integration | `pipeloom-dagster` plugin in 1.5. |
 | Prefect | Flows and tasks, dbt runner | Recipe over the unit graph. |
-| Databricks bundles and jobs | Declarative deploy of jobs | Window parameters and CLI range check (1.0.x patch, 1.4). |
+| Databricks bundles and jobs | Declarative deploy of jobs | Window parameters and CLI range check (1.0.x patch, 1.5). |
 
 ### Engines, formats and catalogs
 
@@ -81,23 +81,23 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 | DuckDB and DuckLake | Local SQL engine, MERGE, Iceberg writes, lakehouse format | `pipeloom-duckdb` and the demo (1.1). |
 | Polars 2.0 | DataFrame engine | CI against 2.0 now (1.0.x patch). |
 | Narwhals | Frame API over many backends | The portable layer. Cross-engine matrix (1.1). |
-| delta-rs | Delta without Spark | Delta targets and state store (1.8). |
-| PyIceberg 0.12.0 | Iceberg catalogs and tables | Stretch in 1.8. Write support is unverified. |
+| delta-rs | Delta without Spark | Delta targets and state store (1.9). |
+| PyIceberg 0.12.0 | Iceberg catalogs and tables | Stretch in 1.9. Write support is unverified. |
 | Sail | Spark Connect compatible engine | CI recipe (1.1 stretch). |
 
 ### Quality, contracts and lineage
 
 | Tool | What it does | Relevance to pipeloom |
 |---|---|---|
-| Elementary | Anomaly checks from stored metrics | Z-score design for 1.5. Behavior only. |
-| DQX | Checks on Spark | Reconciliation test idea (1.5). Behavior only, no source reading (Databricks License, not OSI). |
+| Elementary | Anomaly checks from stored metrics | Z-score design for 1.6. Behavior only. |
+| DQX | Checks on Spark | Reconciliation test idea (1.6). Behavior only, no source reading (Databricks License, not OSI). |
 | Soda Core | Data quality checks | Behavior only (Elastic License 2.0). |
 | Great Expectations (GX Core) | Expectations | Context only. Fivetran is its steward. |
-| datacontract-cli and ODCS | Contract import, export, breaking checks | ODCS export (1.5). |
+| datacontract-cli and ODCS | Contract import, export, breaking checks | ODCS export (1.6). |
 | pandera | DataFrame schema checks | Left to the community (bridge plugin rejected). |
-| OpenLineage | Lineage events and facets | Facet pass (1.6). |
-| OpenTelemetry CI/CD conventions | Tracing, release-candidate conventions | `pipeloom-otel` (1.6). |
-| sqlglot | SQL parsing and column lineage | Column lineage (1.6). Pinned to a tested range. |
+| OpenLineage | Lineage events and facets | Facet pass (1.7). |
+| OpenTelemetry CI/CD conventions | Tracing, release-candidate conventions | `pipeloom-otel` (1.7). |
+| sqlglot | SQL parsing and column lineage | Column lineage (1.7). Pinned to a tested range. |
 
 ### EL, agents and UI
 
@@ -106,7 +106,7 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 | dlt | Python EL library | EL-then-T recipe (1.3 stretch). |
 | Lakeflow Connect | Managed lakehouse ingestion | Freshness checks cover it. |
 | Sling | EL tool | Subprocess use only, if ever. |
-| dbt-mcp, dagster-io/skills | MCP server and agent skills | `pipeloom-mcp` and generated skills (1.2, 1.7). |
+| dbt-mcp, dagster-io/skills | MCP server and agent skills | `pipeloom-mcp` and generated skills (1.2, 1.8). |
 | Pathway | Streaming | Out of scope. Behavior only (BSL). |
 
 ## What pipeloom has and lacks
@@ -139,12 +139,12 @@ This table maps findings to [roadmap](roadmap.md) releases.
 | 1.1 | DuckDB, conformance kit, Narwhals guide and matrix, demo. Stretch: Sail CI recipe, `show --limit` |
 | 1.2 | Split checksums, plan diff, table diff, dataset identity, agent surface. Stretch: Slim CI recipe, `validate --dry-run` |
 | 1.3 | Intervals, ledger and backfill, outcome fields, cursor options. Stretch: `sequence_by`, EL-then-T recipe, retry resume set |
-| 1.4 | Partitions, Airflow and Databricks work, `pipeloom-dagster`. Stretch: orchestrator conformance kit, Prefect recipe |
-| 1.5 | Freshness and anomaly checks, reconcile, skip-unchanged, schema contracts, ODCS export. Stretch: ODCS import, unit-test upgrades, prune |
-| 1.6 | Column lineage, OpenLineage facets, OpenTelemetry. Stretch: UC external lineage push, query annotations |
-| 1.7 | Read layer, grouping, MCP server, UI. Stretch: `profile` |
-| 1.8 | Delta without a cluster, Iceberg on Spark |
-| 1.9 | Language server and VS Code extension. Stretch: model parameterization, access and deprecation_date |
+| 1.5 | Partitions, Airflow and Databricks work, `pipeloom-dagster`. Stretch: orchestrator conformance kit, Prefect recipe |
+| 1.6 | Freshness and anomaly checks, reconcile, skip-unchanged, schema contracts, ODCS export. Stretch: ODCS import, unit-test upgrades, prune |
+| 1.7 | Column lineage, OpenLineage facets, OpenTelemetry. Stretch: UC external lineage push, query annotations |
+| 1.8 | Read layer, grouping, MCP server, UI. Stretch: `profile` |
+| 1.9 | Delta without a cluster, Iceberg on Spark |
+| 1.10 | Language server and VS Code extension. Stretch: model parameterization, access and deprecation_date |
 | Rejected or deferred | See the rejected list in the roadmap |
 | Not placed | Delta change data feed |
 
