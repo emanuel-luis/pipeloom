@@ -29,7 +29,7 @@ classifiers = [
 dependencies = ["pipeloom[sqlglot]~=1.4.0", "sqlglot>=26,<31"]
 
 [project.optional-dependencies]
-local = ["pyspark[connect]>=4.0.1,<4.4", "delta-spark>=4.1,<4.5"]
+local = ["pyspark[connect]>=4.0.1,<4.3", "delta-spark>=4.1,<4.5"]
 
 [project.urls]
 Repository = "https://github.com/emanuel-luis/pipeloom"
