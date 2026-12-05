@@ -2694,7 +2694,7 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 <tr>
 <td>dbt Core and the v2 runtime</td>
 <td>SQL models, microbatch, unit tests, state-aware runs</td>
-<td>The reference for developer experience. Interval design (1.3) and skip-unchanged (1.5) follow its public behavior.</td>
+<td>The reference for developer experience. Interval design (1.3) and skip-unchanged (1.6) follow its public behavior.</td>
 </tr>
 <tr>
 <td>SQLMesh</td>
@@ -2714,7 +2714,7 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 <tr>
 <td>Kedro</td>
 <td>Pipelines, Kedro-Viz</td>
-<td>Read-only viewer design for the UI (1.7).</td>
+<td>Read-only viewer design for the UI (1.8).</td>
 </tr>
 <tr>
 <td>Spark Declarative Pipelines</td>
@@ -2736,7 +2736,7 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 <tr>
 <td>Apache Airflow 3.2 to 3.4</td>
 <td>Scheduling, asset partitions, Dag Importer</td>
-<td>The main target of the Airflow work (1.4).</td>
+<td>The main target of the Airflow work (1.5).</td>
 </tr>
 <tr>
 <td>Astronomer Cosmos</td>
@@ -2746,7 +2746,7 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 <tr>
 <td>Dagster</td>
 <td>Assets, partitions, dbt integration</td>
-<td><code>pipeloom-dagster</code> plugin in 1.4.</td>
+<td><code>pipeloom-dagster</code> plugin in 1.5.</td>
 </tr>
 <tr>
 <td>Prefect</td>
@@ -2756,7 +2756,7 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 <tr>
 <td>Databricks bundles and jobs</td>
 <td>Declarative deploy of jobs</td>
-<td>Window parameters and CLI range check (1.0.x patch, 1.4).</td>
+<td>Window parameters and CLI range check (1.0.x patch, 1.5).</td>
 </tr>
 </tbody>
 </table>
@@ -2788,12 +2788,12 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 <tr>
 <td>delta-rs</td>
 <td>Delta without Spark</td>
-<td>Delta targets and state store (1.8).</td>
+<td>Delta targets and state store (1.9).</td>
 </tr>
 <tr>
 <td>PyIceberg 0.12.0</td>
 <td>Iceberg catalogs and tables</td>
-<td>Stretch in 1.8. Write support is unverified.</td>
+<td>Stretch in 1.9. Write support is unverified.</td>
 </tr>
 <tr>
 <td>Sail</td>
@@ -2815,12 +2815,12 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 <tr>
 <td>Elementary</td>
 <td>Anomaly checks from stored metrics</td>
-<td>Z-score design for 1.5. Behavior only.</td>
+<td>Z-score design for 1.6. Behavior only.</td>
 </tr>
 <tr>
 <td>DQX</td>
 <td>Checks on Spark</td>
-<td>Reconciliation test idea (1.5). Behavior only, no source reading (Databricks License, not OSI).</td>
+<td>Reconciliation test idea (1.6). Behavior only, no source reading (Databricks License, not OSI).</td>
 </tr>
 <tr>
 <td>Soda Core</td>
@@ -2835,7 +2835,7 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 <tr>
 <td>datacontract-cli and ODCS</td>
 <td>Contract import, export, breaking checks</td>
-<td>ODCS export (1.5).</td>
+<td>ODCS export (1.6).</td>
 </tr>
 <tr>
 <td>pandera</td>
@@ -2845,17 +2845,17 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 <tr>
 <td>OpenLineage</td>
 <td>Lineage events and facets</td>
-<td>Facet pass (1.6).</td>
+<td>Facet pass (1.7).</td>
 </tr>
 <tr>
 <td>OpenTelemetry CI/CD conventions</td>
 <td>Tracing, release-candidate conventions</td>
-<td><code>pipeloom-otel</code> (1.6).</td>
+<td><code>pipeloom-otel</code> (1.7).</td>
 </tr>
 <tr>
 <td>sqlglot</td>
 <td>SQL parsing and column lineage</td>
-<td>Column lineage (1.6). Pinned to a tested range.</td>
+<td>Column lineage (1.7). Pinned to a tested range.</td>
 </tr>
 </tbody>
 </table>
@@ -2887,7 +2887,7 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 <tr>
 <td>dbt-mcp, dagster-io/skills</td>
 <td>MCP server and agent skills</td>
-<td><code>pipeloom-mcp</code> and generated skills (1.2, 1.7).</td>
+<td><code>pipeloom-mcp</code> and generated skills (1.2, 1.8).</td>
 </tr>
 <tr>
 <td>Pathway</td>
@@ -2941,27 +2941,27 @@ is new). The node checksum does cover config, body, columns and data tests toget
 <td>Intervals, ledger and backfill, outcome fields, cursor options. Stretch: <code>sequence_by</code>, EL-then-T recipe, retry resume set</td>
 </tr>
 <tr>
-<td>1.4</td>
+<td>1.5</td>
 <td>Partitions, Airflow and Databricks work, <code>pipeloom-dagster</code>. Stretch: orchestrator conformance kit, Prefect recipe</td>
 </tr>
 <tr>
-<td>1.5</td>
+<td>1.6</td>
 <td>Freshness and anomaly checks, reconcile, skip-unchanged, schema contracts, ODCS export. Stretch: ODCS import, unit-test upgrades, prune</td>
 </tr>
 <tr>
-<td>1.6</td>
+<td>1.7</td>
 <td>Column lineage, OpenLineage facets, OpenTelemetry. Stretch: UC external lineage push, query annotations</td>
 </tr>
 <tr>
-<td>1.7</td>
+<td>1.8</td>
 <td>Read layer, grouping, MCP server, UI. Stretch: <code>profile</code></td>
 </tr>
 <tr>
-<td>1.8</td>
+<td>1.9</td>
 <td>Delta without a cluster, Iceberg on Spark</td>
 </tr>
 <tr>
-<td>1.9</td>
+<td>1.10</td>
 <td>Language server and VS Code extension. Stretch: model parameterization, access and deprecation_date</td>
 </tr>
 <tr>
