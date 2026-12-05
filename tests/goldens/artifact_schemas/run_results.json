@@ -181,6 +181,10 @@
               "interval_id": {
                 "type": "string"
               },
+              "partition_key": {
+                "description": "Since 1.5 (ADR-0071): the window's partition key, such as 2026-11-01 for a day. Absent on rows of earlier runs.",
+                "type": "string"
+              },
               "rows_written": {
                 "type": [
                   "integer",
@@ -225,6 +229,13 @@
             "pattern": "^[a-z][a-z0-9_]{0,63}$"
           },
           "type": "object"
+        },
+        "partition_keys": {
+          "description": "Interval models only (since 1.5, ADR-0071): the partition keys of the windows the unit was asked to run, first to last. Empty for an up_to_date skip. Absent on other rows.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         },
         "queue_wait_ms": {
           "type": [
@@ -308,7 +319,7 @@
           ]
         },
         "skip_reason": {
-          "description": "An open set (ADR-0056). Failing: upstream_failed, fail_fast. Non-failing: not_run, not_selected, up_to_date, not_due, upstream_incomplete, an orchestrator's own reason, and any value a reader does not know.",
+          "description": "An open set (ADR-0056). Failing: upstream_failed, fail_fast. Non-failing: not_run, not_selected, up_to_date, not_due, upstream_incomplete (since 1.5), an orchestrator's own reason, and any value a reader does not know.",
           "type": [
             "string",
             "null"

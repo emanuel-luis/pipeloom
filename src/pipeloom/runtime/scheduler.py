@@ -311,6 +311,14 @@ class Scheduler:
             self._set(u, UnitState.SUCCEEDED)
             self._release(u)
             return None
+        if comp.status == "skipped":  # the unit settled itself (ADR-0071); it does not fail
+            self._set(u, UnitState.SKIPPED)
+            reason = None if comp.result is None else comp.result.row.get("skip_reason")
+            if reason == "upstream_incomplete":  # its partitions are missing: so are the children's
+                self._skip_descendants(u, None, "upstream_incomplete")
+            else:  # up_to_date, or a reason of the unit's own: the data is as current as it gets
+                self._release(u)
+            return None
         if comp.status == "cancelled":
             self._set(u, UnitState.CANCELLED)
             if not self._executor.has_terminal_event(comp.handle):
@@ -449,7 +457,9 @@ class Scheduler:
         self._skipped[unit_id] = (reason, cause or upstream)
         self._emit(unit_id, UnitSkipped(reason=reason, upstream=upstream))
 
-    def _skip_descendants(self, failed: str, cause: str | None = None) -> None:
+    def _skip_descendants(
+        self, failed: str, cause: str | None = None, reason: SkipReason = "upstream_failed"
+    ) -> None:
         seen: set[str] = set()
         todo = [failed]
         while todo:
@@ -459,7 +469,7 @@ class Scheduler:
                     todo.append(c)
         for u in sorted(seen, key=self._index.__getitem__):
             if self._states[u] in (UnitState.PENDING, UnitState.QUEUED):
-                self._skip(u, "upstream_failed", failed, cause)
+                self._skip(u, reason, failed, cause)
 
     def _skip_rest(self) -> None:
         for u in self._open():

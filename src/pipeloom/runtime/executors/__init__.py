@@ -24,7 +24,7 @@ class UnitHandle:
 @dataclass(frozen=True)
 class UnitCompletion:
     handle: UnitHandle
-    status: Literal["succeeded", "failed", "timed_out", "cancelled"]
+    status: Literal["succeeded", "failed", "timed_out", "cancelled", "skipped"]
     attempt: int
     category: Category | None = None
     result: ModelResult | None = None

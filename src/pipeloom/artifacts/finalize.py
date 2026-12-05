@@ -158,7 +158,7 @@ def finalize(
         rows[unit_id] = result_row(
             unique_id=unit_nodes[unit_id], unit_id=unit_id, status="skipped", skip_reason=reason
         )
-        if upstream is not None:  # ADR-0056: absent on other rows
+        if upstream is not None and reason == "upstream_failed":  # ADR-0056: absent on other rows
             rows[unit_id]["failed_upstream"] = upstream
     for unit_id in (*cancelled, *unfinished):
         rows[unit_id] = result_row(

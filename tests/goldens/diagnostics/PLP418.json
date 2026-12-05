@@ -1,0 +1,33 @@
+[
+  {
+    "code": "PLC514",
+    "severity": "error",
+    "message": "engine 'memory' has no interval writes (model 'daily')",
+    "hint": "use an engine with the interval_writes capability, or remove incremental.interval",
+    "location": {
+      "file": "src/m.py",
+      "line": 6,
+      "col": 5,
+      "json_pointer": "/@model/incremental/interval"
+    },
+    "context": {
+      "model": "daily",
+      "engine": "memory"
+    }
+  },
+  {
+    "code": "PLP418",
+    "severity": "error",
+    "message": "partition_format of model 'daily' is invalid: %d is missing, and grain day needs it",
+    "hint": "write the key with %Y, %m, %d and %H tokens, each needed one once and none finer than the grain, for example %Y-%m-%d for a day",
+    "location": {
+      "file": "src/m.py",
+      "line": 6,
+      "col": 5,
+      "json_pointer": "/@model/incremental/interval/partition_format"
+    },
+    "context": {
+      "model": "daily"
+    }
+  }
+]

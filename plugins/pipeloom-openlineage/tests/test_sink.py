@@ -287,6 +287,40 @@ def test_unit_lineage_replays_a_unit_or_falls_back_to_the_manifest() -> None:
     assert [o.name for o in static.outputs] == ["main.m"]
 
 
+def test_partition_keys_become_a_run_facet() -> None:
+    recording = RecordingSink()
+    with EventBus([(recording, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:
+        bus.emit(
+            UnitStarted(materialization="table", executor="t", queue_wait_ms=0),
+            unit_id="m",
+            attempt=1,
+        )
+        bus.emit(
+            UnitSucceeded(
+                materialization="table",
+                strategy="append",
+                relation="main.m",
+                rows_written=2,
+                rows_inserted=2,
+                bytes_written=10,
+                duration_ms=0,
+                partition_keys=["2026-11-01", "2026-11-02"],
+            ),
+            unit_id="m",
+            attempt=1,
+        )
+    done = unit_lineage(MANIFEST, Path("/p"), "m", recording.events)
+    got = facet(done.run.facets, "pipeloom_partitions")
+    assert got.partition_keys == ["2026-11-01", "2026-11-02"]
+    assert '"partition_keys"' in Serde.to_json(done)
+    plain = RecordingSink()
+    with EventBus([(plain, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:
+        emit_unit(bus)
+    assert "pipeloom_partitions" not in (
+        unit_lineage(MANIFEST, Path("/p"), "m", plain.events).run.facets or {}
+    )
+
+
 def test_a_replayed_finalize_reports_nothing() -> None:
     sink, transport = make_sink()
     with EventBus([(sink, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:

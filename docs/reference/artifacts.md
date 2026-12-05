@@ -68,6 +68,7 @@ Every row in `results` has every key. Ephemeral models have no row: they appear 
 | `status` | `succeeded`, `failed`, `skipped` or `cancelled`. |
 | `skip_reason` | Why a unit was skipped; null on other rows. An open set: see [skip reasons](#skip-reasons). |
 | `failed_upstream` | Since 1.3, `upstream_failed` rows only: the unit whose failure skipped this one, or `<unit_id>.<data_test>` when a blocking data test failed. Absent on other rows. |
+| `partition_keys` | Since 1.5, interval models only ([ADR-0071](../adr/0071-partition-spec-and-completeness-gate.md)): the partition keys of the windows the unit was asked to run, first to last, such as `2026-11-01` for a day. Empty for an `up_to_date` skip. Absent on other rows. |
 | `attempt`, `retries_used` | Attempt number; retries are 0 in 0.2. |
 | `started_at`, `ended_at`, `duration_ms`, `queue_wait_ms` | Timing. Timestamps are RFC 3339 UTC. |
 | `rows_read` | Rows read per input alias; null where the engine is lazy (polars). |
@@ -100,13 +101,13 @@ makes the run fail; a non-failing one counts for nothing.
 | null | failing | A skipped row without a reason. |
 | `not_run` | non-failing | `pipeloom finalize` found no result and no orchestrator state. |
 | `not_selected` | non-failing | Reserved; nothing emits it yet. |
-| `up_to_date` | non-failing | Reserved for skipping unchanged units; nothing emits it yet. |
+| `up_to_date` | non-failing | Since 1.5, interval models: the ledger already covers every window. Children run as after a success. Reserved for `--skip-unchanged` too. |
 | `not_due` | non-failing | Reserved for schedules; nothing emits it yet. |
-| `upstream_incomplete` | non-failing | Reserved for partitions whose upstream is not complete; nothing emits it yet. |
+| `upstream_incomplete` | non-failing | Since 1.5, interval models: an upstream interval model has not processed a window this unit would run. The unit runs no window and its descendants are skipped with the same reason. |
 | anything else | non-failing | An orchestrator's own reason, or a reason a later 1.x release adds. |
 
 Readers must treat a value they do not know as non-failing. The `reason` of the `unit.skipped`
-event takes the same values; its `upstream` names the failed unit.
+event takes the same values; its `upstream` names the failed unit, or the upstream that is incomplete.
 
 ## JSON Schemas
 

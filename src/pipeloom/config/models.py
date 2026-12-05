@@ -24,6 +24,7 @@ from pydantic import (
 )
 from pydantic_core import PydanticCustomError
 
+from pipeloom.config.partitions import DEFAULT_FORMATS, PartitionSpec
 from pipeloom.config.types import Duration, Identifier, RelativePosixPath
 from pipeloom.engine.types import LOGICAL_TYPE_PATTERN
 
@@ -153,6 +154,13 @@ class IntervalConfig(_Model):
     """ISO date or date-time; the first window is the one that holds it. Naive means UTC."""
     lookback: int = Field(default=0, ge=0)
     """Windows before the first missing one that run again."""
+    partition_format: str | None = None
+    """How a window is named as a partition key (ADR-0071): `%Y`, `%m`, `%d` and `%H` tokens and
+    literal text. Unset uses the default of the grain, such as `%Y-%m-%d` for a day (since 1.5)."""
+
+    def partition_spec(self) -> PartitionSpec:
+        """The spec of this interval; ValueError when `partition_format` is invalid (PLP418)."""
+        return PartitionSpec(self.grain, self.partition_format or DEFAULT_FORMATS[self.grain])
 
     @field_validator("begin")
     @classmethod

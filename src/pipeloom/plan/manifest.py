@@ -50,7 +50,7 @@ def node_checksum(
 
 def drop_unset(dumped: dict[str, Any]) -> dict[str, Any]:
     """Additive settings: `sql_dialect`, `incremental.interval` and
-    `incremental.on_cursor_value_missing` are absent while unset, so plans without them keep
+    `incremental.on_cursor_value_missing` and `incremental.interval.partition_format` are absent while unset, so plans without them keep
     their hash."""
     if dumped.get("sql_dialect") is None:
         dumped.pop("sql_dialect", None)
@@ -59,6 +59,9 @@ def drop_unset(dumped: dict[str, Any]) -> dict[str, Any]:
         for key in ("interval", "on_cursor_value_missing"):
             if inc.get(key) is None:
                 inc.pop(key, None)
+        interval = inc.get("interval")
+        if isinstance(interval, dict) and interval.get("partition_format") is None:
+            interval.pop("partition_format", None)
     return dumped
 
 
