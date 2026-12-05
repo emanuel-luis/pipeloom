@@ -223,9 +223,8 @@ Which windows run:
 - A later run runs the windows the ledger does not cover yet, plus `lookback` windows before the
   first of them. The partial window of the previous run counts as covered only up to that run's
   start, so the next run processes it again in full.
-- When nothing is missing, nothing runs. Since 1.5 the unit settles as skipped with the reason
-  `up_to_date` (after its data tests passed), which does not fail the run, and its children
-  run as after a success. Before 1.5 the row said succeeded with zero rows.
+- When nothing is missing, nothing runs. The unit still succeeds, as in 1.4, and since 1.5 its row
+  has `outcome: up_to_date` and an empty `partition_keys`.
 
 The windows run first to last inside one execution unit, so the DAG and the orchestrator
 renderers do not change. If a window fails, the unit stops there and the earlier windows stay
@@ -251,7 +250,7 @@ Since 1.5 each window has a partition key ([ADR-0071](../adr/0071-partition-spec
 the window start written in a format that fits the grain: `2026-11-01` for a day or a week
 (the Monday), `2026-11` for a month, `2026` for a year, `2026-11-01T13` for an hour. Orchestrator
 integrations use the key to name one partition. The row has `partition_keys` (the windows the unit
-was asked to run), each `intervals` entry has `partition_key`, and the events `unit.succeeded`,
+ran), each `intervals` entry has `partition_key`, and the events `unit.succeeded`,
 `unit.failed` and `unit.skipped` carry `partition_keys` too. The OpenLineage sink adds them as the
 run facet `pipeloom_partitions`.
 
@@ -270,13 +269,16 @@ incremental:
 Every token the grain needs must appear once, and none finer than the grain may. A bad format is
 PLP418 at validate time.
 
-When an interval model reads another interval model, a completeness gate checks each window
-before the unit runs: the upstream ledger must cover it up to the run start. If any window is
-missing, the unit runs none of them and settles as skipped with `upstream_incomplete`; its
-descendants are skipped the same way, and the run does not fail. The warning on the row says
-which upstream and range are missing. Run the upstream (or backfill it), then run again. A window
-that starts before the upstream's `begin` can never be complete; the message says so, and moving a
-`begin` fixes it.
+When an interval model reads another interval model, a completeness gate judges each window
+before the unit runs. A complete window is ready when the upstream ledger covers all of it. The
+current, partial window is ready when the upstream has recorded some of it, so an upstream that
+ran an hour ago does not block a downstream that runs now; the downstream records its own ledger
+only up to what the upstream had, and the next run redoes the rest. The unit runs every ready
+window. Windows that are not ready are listed in `held_back` and in a warning, and a later run
+takes them. Only when no window is ready does the unit settle as skipped with
+`upstream_incomplete`; its descendants are skipped the same way, and the run does not fail. A
+window that starts before the upstream's `begin` can never be ready; the message says so, and
+moving a `begin` fixes it.
 
 ## Backfilling a range
 

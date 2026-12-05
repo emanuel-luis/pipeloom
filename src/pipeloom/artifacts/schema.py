@@ -227,7 +227,7 @@ def event_schema() -> dict[str, Any]:
     # Skip reasons are an open set, as in the run_results row `skip_reason`.
     defs["UnitSkipped"]["properties"]["reason"] = {
         "type": "string",
-        "description": "upstream_failed, fail_fast, not_run, upstream_incomplete, up_to_date, or a "
+        "description": "upstream_failed, fail_fast, not_run, upstream_incomplete, or a "
         "reason added later (ADR-0056, ADR-0071).",
     }
     body = {
@@ -324,8 +324,18 @@ def _row() -> dict[str, Any]:
         "partition_keys": {
             **_STRINGS,
             "description": "Interval models only (since 1.5, ADR-0071): the partition keys of the "
-            "windows the unit was asked to run, first to last. Empty for an up_to_date skip. "
-            "Absent on other rows.",
+            "windows the unit ran, first to last. Empty when nothing ran. Absent on other rows.",
+        },
+        "held_back": {
+            **_STRINGS,
+            "description": "Interval models only (since 1.5, ADR-0071): the partition keys of "
+            "windows the unit was due to run and did not, because an upstream interval model has "
+            "not processed them yet. Absent when none was held back.",
+        },
+        "outcome": {
+            **_STRING,
+            "description": "Since 1.5 (ADR-0071): up_to_date on an interval unit that had "
+            "nothing to run (its status stays succeeded). An open set. Absent otherwise.",
         },
         "failed_upstream": {
             **_STRING,

@@ -93,16 +93,22 @@ def test_every_default_format_is_valid() -> None:
 
 def test_the_gate_answers_satisfied_waiting_or_unreachable() -> None:
     now = utc(2026, 1, 3, 6)
-    window = Window(utc(2026, 1, 3), utc(2026, 1, 4))
+    window = Window(utc(2026, 1, 3), utc(2026, 1, 4))  # the partial window
     covered = Upstream("up", "day", utc(2026, 1, 1), [(utc(2026, 1, 1), now)])
-    assert completeness(window, now, [covered]) == (True, False, None, None)
+    ok = completeness(window, now, [covered])
+    assert (ok.satisfied, ok.unreachable, ok.reason, ok.through) == (True, False, None, now)
+    ran_earlier = Upstream("up", "day", utc(2026, 1, 1), [(utc(2026, 1, 1), utc(2026, 1, 3, 5))])
+    assert completeness(window, now, [ran_earlier]).through == utc(2026, 1, 3, 5)
     behind = Upstream("up", "day", utc(2026, 1, 1), [(utc(2026, 1, 1), utc(2026, 1, 3))])
     waiting = completeness(window, now, [covered, behind])
     assert (waiting.satisfied, waiting.unreachable, waiting.upstream) == (False, False, "up")
     assert waiting.reason is not None and "has not processed" in waiting.reason
+    full = Window(utc(2026, 1, 2), utc(2026, 1, 3))  # a complete window needs all of it
+    short = Upstream("up", "day", utc(2026, 1, 1), [(utc(2026, 1, 1), utc(2026, 1, 2, 12))])
+    assert not completeness(full, now, [short]).satisfied
+    assert completeness(full, now, [covered]).through == utc(2026, 1, 3)
     late = Upstream("up", "day", utc(2026, 1, 3), [])
-    early = Window(utc(2026, 1, 2), utc(2026, 1, 3))
-    got = completeness(early, now, [late])
+    got = completeness(full, now, [late])
     assert (got.satisfied, got.unreachable) == (False, True)
     assert completeness(window, now, []).satisfied
 

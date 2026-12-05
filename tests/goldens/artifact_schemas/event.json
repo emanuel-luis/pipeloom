@@ -1000,7 +1000,7 @@
           "title": "Partition Keys"
         },
         "reason": {
-          "description": "upstream_failed, fail_fast, not_run, upstream_incomplete, up_to_date, or a reason added later (ADR-0056, ADR-0071).",
+          "description": "upstream_failed, fail_fast, not_run, upstream_incomplete, or a reason added later (ADR-0056, ADR-0071).",
           "type": "string"
         },
         "upstream": {
@@ -1065,6 +1065,18 @@
         "materialization": {
           "title": "Materialization",
           "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outcome"
         },
         "partition_keys": {
           "anyOf": [

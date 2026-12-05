@@ -169,7 +169,8 @@ class UnitSkipped(EventPayload):
     """The unit that caused the skip: the failed one, or the one whose partitions are incomplete;
     None for `fail_fast` and `up_to_date`."""
     partition_keys: list[str] | None = None
-    """Interval models only (since 1.5, ADR-0071): the partitions the unit was asked to run."""
+    """Interval models only (since 1.5, ADR-0071): the partitions the unit was asked to run and
+    did not (upstream_incomplete)."""
 
 
 class UnitCancelled(EventPayload):
@@ -288,7 +289,7 @@ class UnitStarted(EventPayload):
 
 class UnitSucceeded(EventPayload):
     TYPE = "unit.succeeded"
-    OPTIONAL = ("partition_keys",)
+    OPTIONAL = ("partition_keys", "outcome")
 
     materialization: str
     strategy: str | None
@@ -299,6 +300,8 @@ class UnitSucceeded(EventPayload):
     duration_ms: int
     partition_keys: list[str] | None = None
     """Interval models only (since 1.5, ADR-0071): the partitions the unit ran."""
+    outcome: str | None = None
+    """Since 1.5 (ADR-0071): `up_to_date` when an interval unit had nothing to run."""
 
 
 class UnitFailed(EventPayload):

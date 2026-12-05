@@ -14,6 +14,7 @@ from typing import Any, Literal, NoReturn
 from pipeloom.artifacts.io import write_json_once
 from pipeloom.artifacts.layout import RunPaths
 from pipeloom.artifacts.results import listed, result_row, schema_hash
+from pipeloom.config.partitions import PartitionSpec
 from pipeloom.config.resolve import model_id, source_id
 from pipeloom.diagnostics import JsonValue, Location
 from pipeloom.diagnostics.codes import DOCS_BASE_URL
@@ -449,7 +450,7 @@ class ModelRunner:
                 UnitSkipped(
                     reason=skip.reason,
                     upstream=skip.upstream,
-                    partition_keys=row.get("partition_keys"),
+                    partition_keys=row.get("held_back"),
                 ),
                 unit_id=unit_id,
                 model=node.name,
@@ -466,6 +467,7 @@ class ModelRunner:
                     bytes_written=row["bytes_written"],
                     duration_ms=duration_ms,
                     partition_keys=row.get("partition_keys"),
+                    outcome=row.get("outcome"),
                 ),
                 unit_id=unit_id,
                 model=node.name,
@@ -782,8 +784,9 @@ class ModelRunner:
         )
         row["is_incremental"] = bool(ledger) and not rt.full_refresh
         spec = iv.partition_spec()
-        row["partition_keys"] = [spec.key(w.start) for w in todo]
-        self._gate(unit_id, node, todo, now)
+        ready = self._gate(unit_id, node, todo, now, row, spec)
+        through = {w.id: t for w, t in ready}
+        todo = [w for w, _ in ready]
         totals: dict[str, int] = {}
         rows_read: dict[str, int | None] = {}
         row["rows_read"] = rows_read
@@ -813,7 +816,7 @@ class ModelRunner:
                         entries,
                         totals,
                         quality,
-                        now,
+                        through[window.id],
                         key,
                     )
                 except _Fail as fail:
@@ -836,16 +839,24 @@ class ModelRunner:
             )
         if not todo:
             row["rows_written"] = 0
+            if not row.get("held_back"):  # nothing was missing: still succeeded (ADR-0071)
+                row["outcome"] = "up_to_date"
         self._data_tests(unit_id, node, attempt, row)
-        if not todo:  # nothing to run, and the data tests passed (ADR-0071)
-            raise _Skip("up_to_date", "every window is already in the interval ledger")
 
-    def _gate(self, unit_id: str, node: PlanNode, todo: list[Window], now: datetime) -> None:
-        """The completeness gate (ADR-0071): a window runs only when every upstream interval
-        model has processed it. Otherwise the unit settles as skipped, upstream_incomplete, and
-        runs no window, so a later run or a backfill of the upstream can complete it."""
-        if not todo:
-            return
+    def _gate(
+        self,
+        unit_id: str,
+        node: PlanNode,
+        todo: list[Window],
+        now: datetime,
+        row: dict[str, Any],
+        spec: PartitionSpec,
+    ) -> list[tuple[Window, datetime]]:
+        """The completeness gate (ADR-0071), judged per window: a window is ready when every
+        upstream interval model has processed it. Returns the ready windows, each with the time
+        its data is complete up to. Held-back windows are listed in `held_back` and recorded
+        nowhere, so a later run takes them. With no ready window the unit settles as skipped,
+        upstream_incomplete."""
         plan = self._plan
         ups: list[partitions.Upstream] = []
         try:
@@ -866,18 +877,39 @@ class ModelRunner:
                 )
         except IntervalError as exc:
             self._interval_fail(node, exc, str(exc))
-        waiting = [
-            (w, c) for w in todo if not (c := partitions.completeness(w, now, ups)).satisfied
-        ]
-        if not waiting:
-            return
-        first = waiting[0][1]
+        ready: list[tuple[Window, datetime]] = []
+        held: list[tuple[Window, partitions.Completeness]] = []
+        for w in todo:
+            c = partitions.completeness(w, now, ups)
+            if c.satisfied:
+                ready.append((w, c.through or min(w.end, now)))
+            else:
+                held.append((w, c))
+        row["partition_keys"] = [spec.key(w.start) for w, _ in ready]
+        if not held:
+            return ready
+        row["held_back"] = [spec.key(w.start) for w, _ in held]
+        first = held[0][1]
         tail = "; move its begin or the upstream's" if first.unreachable else ""
-        raise _Skip(
-            "upstream_incomplete",
-            f"{len(waiting)} of {len(todo)} windows are not ready: {first.reason}{tail}",
-            first.upstream,
-        )
+        message = f"{len(held)} of {len(todo)} windows are not ready: {first.reason}{tail}"
+        if self._rt.full_refresh:  # the table is rebuilt: the ledger must not claim these
+            try:
+                for w, _ in held:
+                    intervals.record(
+                        self._state,
+                        self._key(node),
+                        w.start,
+                        w.end,
+                        run_id=self._rt.run_id,
+                        clock=self._rt.clock,
+                        forget=True,
+                    )
+            except IntervalError as exc:
+                self._interval_fail(node, exc, str(exc))
+        if not ready:
+            raise _Skip("upstream_incomplete", message, first.upstream)
+        row["warnings"].append(f"upstream_incomplete: {message}")
+        return ready
 
     def _interval_step(
         self,
@@ -892,7 +924,7 @@ class ModelRunner:
         entries: list[dict[str, JsonValue]],
         totals: dict[str, int],
         quality: _QualitySum,
-        now: datetime,
+        through: datetime,
         key: StateKey,
     ) -> None:
         """One window: replay or run it, add its counts, then record it in the ledger."""
@@ -934,7 +966,7 @@ class ModelRunner:
                 self._state,
                 key,
                 window.start,
-                min(window.end, now),
+                through,
                 run_id=rt.run_id,
                 clock=rt.clock,
             )

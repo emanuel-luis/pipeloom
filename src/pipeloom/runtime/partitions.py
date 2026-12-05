@@ -25,6 +25,9 @@ class Completeness(NamedTuple):
     """Why the gate is not satisfied; None when it is. Names the first upstream that falls short."""
     upstream: str | None = None
     """The model the reason is about."""
+    through: datetime | None = None
+    """When satisfied: the time the window's data is complete up to, which is what the unit
+    records in its own ledger (the window end, or less for the current partial window)."""
 
 
 @dataclass(frozen=True)
@@ -42,10 +45,14 @@ def _show(value: datetime) -> str:
 
 
 def completeness(window: Window, now: datetime, upstreams: Iterable[Upstream]) -> Completeness:
-    """Whether every upstream has processed `window` up to `now` (a partial window needs only
-    the time that has passed, as the ledger records it). The first shortfall wins."""
+    """Whether every upstream has processed `window` (ADR-0071). A complete window needs the
+    upstream ledger to cover all of it. The current, partial window needs the upstream to have
+    recorded some of it, and counts as complete only up to the earliest end the upstreams
+    recorded, so an upstream that ran an hour ago does not block a downstream that runs now.
+    The first shortfall wins."""
     now = intervals.to_utc(now)
-    need = (window.start, min(window.end, now))
+    partial = window.end > now
+    through = min(window.end, now)
     for up in upstreams:
         first = intervals.truncate(up.begin, up.grain)
         if window.start < first:
@@ -56,11 +63,11 @@ def completeness(window: Window, now: datetime, upstreams: Iterable[Upstream]) -
                 f"({_show(first)}), so it can never be complete",
                 up.name,
             )
-        if not any(s <= need[0] and need[1] <= e for s, e in up.ledger):
+        end = next((e for s, e in up.ledger if s <= window.start < e), None)
+        if end is None or (not partial and end < window.end):
+            need = f"{_show(window.start)} to {_show(through)}"
             return Completeness(
-                False,
-                False,
-                f"upstream '{up.name}' has not processed {_show(need[0])} to {_show(need[1])}",
-                up.name,
+                False, False, f"upstream '{up.name}' has not processed {need}", up.name
             )
-    return Completeness(True, False, None)
+        through = min(through, end)
+    return Completeness(True, False, None, None, through)

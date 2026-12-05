@@ -53,7 +53,9 @@ _UNIT_END: Final = {
     "unit.failed": RunState.FAIL,
     "unit.timed_out": RunState.FAIL,
     "unit.cancelled": RunState.ABORT,
+    "unit.skipped": RunState.COMPLETE,  # only one that follows unit.started: a gate skip (ADR-0071)
 }
+_FAILING_SKIPS: Final = frozenset({"upstream_failed", "fail_fast"})
 _RUN_END: Final = {
     "succeeded": RunState.COMPLETE,
     "failed": RunState.FAIL,
@@ -177,7 +179,10 @@ class OpenLineageSink:
         elif event.type in _UNIT_END and event.unit_id:
             attempt = self._open.pop(event.unit_id, None)
             attempt = event.attempt if event.attempt is not None else attempt
-            if attempt is not None:  # a unit cancelled before it started has no OpenLineage run
+            failing = event.type == "unit.skipped" and event.data.get("reason") in _FAILING_SKIPS
+            if (
+                attempt is not None and not failing
+            ):  # a unit cancelled before it started has no OpenLineage run
                 self._send(self._unit_event(event, _UNIT_END[event.type], attempt))
 
     def flush(self) -> None:

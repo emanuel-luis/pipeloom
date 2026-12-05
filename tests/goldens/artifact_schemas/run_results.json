@@ -157,6 +157,13 @@
         "full_refresh": {
           "type": "boolean"
         },
+        "held_back": {
+          "description": "Interval models only (since 1.5, ADR-0071): the partition keys of windows the unit was due to run and did not, because an upstream interval model has not processed them yet. Absent when none was held back.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "idempotency_token": {
           "type": [
             "string",
@@ -230,8 +237,12 @@
           },
           "type": "object"
         },
+        "outcome": {
+          "description": "Since 1.5 (ADR-0071): up_to_date on an interval unit that had nothing to run (its status stays succeeded). An open set. Absent otherwise.",
+          "type": "string"
+        },
         "partition_keys": {
-          "description": "Interval models only (since 1.5, ADR-0071): the partition keys of the windows the unit was asked to run, first to last. Empty for an up_to_date skip. Absent on other rows.",
+          "description": "Interval models only (since 1.5, ADR-0071): the partition keys of the windows the unit ran, first to last. Empty when nothing ran. Absent on other rows.",
           "items": {
             "type": "string"
           },
