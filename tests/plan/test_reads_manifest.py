@@ -9,6 +9,7 @@ from pathlib import Path
 from pipeloom.api import Project, ProjectOptions
 from pipeloom.plan.manifest import manifest_bytes
 from tests.conftest import make_project
+from tests.plan.test_plan import normalize
 
 FILES = {
     "pipeloom.yml": (
@@ -45,4 +46,4 @@ def test_reads_are_inputs_and_listed(tmp_path: Path, golden: Callable[[str, str]
     }
     assert enriched["reads"] == ["c", "orders"]
     assert "reads" not in nodes["model.shop.stg"]
-    golden("manifest/reads.json", text)
+    golden("manifest/reads.json", normalize(text))

@@ -6,6 +6,38 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-05
+
+pipeloom 1.4.0 lets a model read its inputs where it uses them and gives sources the list shape that properties files already use. `ctx.read("name")` reads an input inside the model body, and on Spark `ctx.spark.table` and `ctx.spark.sql` resolve model and source names to the physical names of the current target, three-part names on Unity Catalog included. Literal names become inputs at compile time, so they order the run and show in lineage. `ctx.spark.sql` only swaps the names and keeps the rest of the query text as written. `sources` is now a list of named groups with a list of named tables, with `enabled` to drop a group or table for every target or for one; the mapping form still works until 2.0 and warns with PLV001. The plugin API moves to (1, 2), and (1, 0) and (1, 1) plugins still load. Source ids, manifests, plan hashes and checksums are the same in both source forms. The partition work planned for 1.4 moves to 1.5.
+
+### Added
+
+- `sources` in `pipeloom.yml` and `targets.<t>.sources` take a list of groups with `name`, whose `tables` is a list of tables with `name`, the shape properties entries already use ([ADR-0070](docs/adr/0070-sources-as-a-list.md)). A target list merges over the groups by group name, then by table name. Source ids, manifests, plan hashes and checksums are the same in both forms.
+- PLS109: a group name repeated in one sources list, or a table name repeated in one group.
+- `enabled` on source groups and tables, in both forms: `false` leaves them out for every target, or in `targets.<t>.sources` for that target only.
+- The diagnostic layer Deprecations and its prefix PLV.
+- `ctx.read("name")` and `ctx.read(source("group", "table"))` read an input inside the model body. The compiler finds literal reads and makes them inputs, so they order the run and show in lineage; aliases bound only by reads are listed in the optional manifest node field `reads` ([ADR-0069](docs/adr/0069-ctx-read.md), [guide](docs/guide/reading-inputs.md)).
+- `ctx.spark` on the Spark engine: `ctx.spark.table` reads inputs, and `ctx.spark.sql` replaces model and source names with their physical names on the current target, leaving the rest of the query text as written. `pipeloom-spark` now depends on `pipeloom[sqlglot]` and `sqlglot<31`.
+- Plugin API (1, 2): the capability `spark_session` and the optional protocol `SupportsSparkHandle` with the core helper `spark_handle`.
+- Diagnostics PLR211 (read alias unavailable), PLK607 (read cannot be resolved at compile time), PLC515 (`ctx.spark` without a Spark session), PLC516 (`ctx.spark.sql` names an input with no Spark SQL name) and PLX123 (read of something that is not an input). PLK603 counts read aliases as declared.
+
+### Changed
+
+- The discovery cache schema is 2; the first compile after the upgrade parses every model file again.
+- An `inputs=` alias that is not a parameter no longer needs `**kwargs` when the body reads it with `ctx.read`.
+
+### Deprecated
+
+- `sources` as a mapping of group name to group (and `tables` as a mapping). It keeps working until 2.0 and each block of it warns with PLV001. The JSON Schema marks the mapping branch `deprecated`. See [Sources as a list](docs/guide/migrate-1.x.md#sources-as-a-list).
+
+### Fixed
+
+- The Delta state store treats a concurrent-modification conflict that outlives its retries on a watermark or interval ledger compare-and-set as a lost race, so the caller reads again. Concurrent interval ledger writers on Delta no longer fail with `ConcurrentAppendException`.
+
+### Documentation
+
+- `init` templates, the examples, the guides and the reference fixture use the list form. The 1.x migration guide shows the edit.
+
 ## [1.3.0] - 2026-11-21
 
 pipeloom 1.3.0 adds intervals and backfills. Interval incrementals run a model in half-open UTC windows, each replacing its own range of the target with its own idempotency token, on polars, pandas, DuckDB and Spark/Delta (`replace_range` writes), and an interval ledger in the state store records the windows already processed. `pipeloom backfill` runs a range with `--rerun missing` or `all`, restates it, seeds the ledger with `--mark-done` and continues past failures with `--on-failure continue`; a new Migrating within 1.x guide converts a watermark model. Run outcomes get more precise: `failed_upstream` on skipped rows, non-blocking data tests and documented skip reason classes. Watermark models can also set `on_cursor_value_missing` for rows with a null cursor. The plugin API moves to (1, 1), and a (1, 0) plugin still loads because the new members are optional. 1.3.0 needs no config change, and the new manifest, config and artifact fields are optional and absent while unset, so 1.2 manifests, checksums and plan hashes are unchanged.
@@ -439,7 +471,8 @@ once used it.
 - CI, release and docs workflows.
 - Apache-2.0 license, contributing guide, code of conduct, security policy and governance.
 
-[Unreleased]: https://github.com/emanuel-luis/pipeloom/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/emanuel-luis/pipeloom/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.0.0...v1.1.0
