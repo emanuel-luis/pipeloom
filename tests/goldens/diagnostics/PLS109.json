@@ -1,0 +1,28 @@
+[
+  {
+    "code": "PLS109",
+    "severity": "error",
+    "message": "duplicate table 'orders' in source group 'raw'; the first is on line 7",
+    "hint": null,
+    "location": {
+      "file": "pipeloom.yml",
+      "line": 9,
+      "col": 15,
+      "json_pointer": "/sources/0/tables/2/name"
+    },
+    "context": {}
+  },
+  {
+    "code": "PLS109",
+    "severity": "error",
+    "message": "duplicate source group 'raw'; the first is on line 4",
+    "hint": null,
+    "location": {
+      "file": "pipeloom.yml",
+      "line": 11,
+      "col": 11,
+      "json_pointer": "/sources/1/name"
+    },
+    "context": {}
+  }
+]

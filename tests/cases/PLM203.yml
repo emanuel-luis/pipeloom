@@ -4,9 +4,9 @@ files:
     name: shop
     python_paths: [src]
     sources:
-      raw:
+      - name: raw
         tables:
-          raw:
+          - name: raw
             table: main.raw
     model_paths:
     - src

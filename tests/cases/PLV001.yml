@@ -1,0 +1,31 @@
+# The one case project that keeps the deprecated mapping form of sources (ADR-0070), in the
+# top-level block and in a target block. tests/config/test_sources_forms.py compiles it in both
+# forms.
+files:
+  pipeloom.yml: |
+    config_version: 1
+    name: shop
+    sources:
+      raw:
+        format: memory
+        location: raw
+        tables:
+          orders:
+          customers:
+            location: people
+    targets:
+      dev:
+        engine:
+          kind: memory
+        sources:
+          raw:
+            tables:
+              orders:
+                location: orders_dev
+  models/m.py: |
+    from pipeloom import model
+
+
+    @model
+    def stg_orders(ctx, orders):
+        return orders

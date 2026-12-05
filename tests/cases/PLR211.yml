@@ -1,0 +1,29 @@
+files:
+  pipeloom.yml: |
+    config_version: 1
+    name: shop
+    sources:
+      - name: tpch
+        format: memory
+        location: raw
+        tables:
+          - name: orders
+    targets:
+      dev:
+        engine:
+          kind: memory
+        catalog:
+          kind: memory
+  models/m.py: |
+    from pipeloom import model, source
+
+
+    @model
+    def orders(ctx):
+        return ctx.sql("select 1 as id")
+
+
+    @model
+    def enriched(ctx, orders):
+        raw = ctx.read(source("tpch", "orders"))
+        return raw

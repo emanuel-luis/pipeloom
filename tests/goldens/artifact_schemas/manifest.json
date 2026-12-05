@@ -661,6 +661,21 @@
           "title": "Name",
           "type": "string"
         },
+        "reads": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reads"
+        },
         "relation": {
           "anyOf": [
             {

@@ -1,0 +1,18 @@
+[
+  {
+    "code": "PLC515",
+    "severity": "error",
+    "message": "model 'enriched' uses ctx.spark, and engine 'memory' has no Spark session",
+    "hint": "use the spark engine for this target, or read with ctx.read and frames",
+    "location": {
+      "file": "models/m.py",
+      "line": 11,
+      "col": 12,
+      "json_pointer": null
+    },
+    "context": {
+      "model": "enriched",
+      "engine": "memory"
+    }
+  }
+]

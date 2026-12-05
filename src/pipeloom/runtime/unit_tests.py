@@ -8,17 +8,18 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 from pipeloom.config.models import ColumnConfig, GivenConfig, UnitTestConfig
 from pipeloom.engine import portable
-from pipeloom.engine.protocols import EngineSession
-from pipeloom.engine.types import Column, Relation, Schema
+from pipeloom.engine.protocols import EngineSession, spark_handle
+from pipeloom.engine.types import Column, ReadSpec, Relation, Schema
 from pipeloom.plan.model import PlanNode
 from pipeloom.quality.rows import coerce, diff_rows, infer_dtype, read_csv_rows
 from pipeloom.runtime.context import ModelContext, RuntimeContext
+from pipeloom.runtime.reads import reader, spark_alias
 from pipeloom.runtime.runner import call_model
 from pipeloom.runtime.sql import SqlUnsupportedError, sql_runner
 
@@ -114,6 +115,7 @@ def _body(
     load: Callable[[str], Callable[..., Any]],
     rt: RuntimeContext,
     sql_dialect: str | None,
+    names: tuple[Sequence[str], Sequence[str]] = ((), ()),
 ) -> Relation:
     api = node.config.frame_api
     ctx = ModelContext(
@@ -138,7 +140,37 @@ def _body(
             api=api,
         ),
     )
-    args = {a: portable.to_frame_api(r.native, api) for a, r in inputs.items()}
+    frames = {a: portable.to_frame_api(r.native, api) for a, r in inputs.items()}
+
+    models, sources = names
+
+    def alias(name: str) -> str:
+        """The input a `ctx.spark` name resolves to, as the compiler resolved it. A unit test reads
+        only given rows, so any other name fails the case (PLX115), never the real session."""
+        found = spark_alias(name, node.inputs, models, sources, node.name)
+        if found is None:
+            raise ValueError(
+                f"'{name}' is not an input of the model; a unit test reads only given rows"
+            )
+        return found
+
+    def given(name: str) -> ReadSpec | None:
+        """A given input has rows, not a Spark SQL name, so `ctx.spark.sql` naming one fails
+        (PLX115) while `ctx.spark.table` reads its rows."""
+        alias(name)
+        return ReadSpec("given")
+
+    def spark() -> Any:
+        handle = spark_handle(session, given, lambda name: inputs[alias(name)])
+        if handle is None:
+            raise AttributeError(
+                "this engine has no Spark session; ctx.spark needs the spark engine"
+            )
+        return handle
+
+    ctx = replace(ctx, _read=reader(frames.__getitem__, node.inputs, rt.project), _spark=spark)
+    reads = set(node.reads or ())
+    args = {a: f for a, f in frames.items() if a not in reads}
     out = call_model(load(node.body.callable), ctx, args)
     return session.relation(portable.from_frame_api(out))
 
@@ -152,10 +184,13 @@ def run_unit_test(
     rt: RuntimeContext,
     upstream: Mapping[str, Sequence[ColumnConfig] | None] | None = None,
     sql_dialect: str | None = None,
+    names: tuple[Sequence[str], Sequence[str]] = ((), ()),
 ) -> TestOutcome:
     """Run `case` against `node`'s body. `upstream` maps an input alias to the contract columns
     of the model it reads, which type the given rows. `load` turns `module:function` into the
-    callable. `sql_dialect` is the engine's (`capabilities.sql_dialect`); None means no SQL."""
+    callable. `sql_dialect` is the engine's (`capabilities.sql_dialect`); None means no SQL.
+    `names` holds the model and source names of the plan, so `ctx.spark` names resolve as the
+    compiler resolved them (ADR-0069)."""
     label = f"unit test '{case.name}' of model '{node.name}'"
     if not (hasattr(session, "from_rows") and hasattr(session, "to_rows")):
         return TestOutcome(
@@ -168,7 +203,7 @@ def run_unit_test(
             rows, schema = _rows(f"given '{alias}'", case.given[alias], rt.project_dir, contract)
             inputs[alias] = session.from_rows(rows, schema)
         try:
-            out = _body(session, node, inputs, load, rt, sql_dialect)
+            out = _body(session, node, inputs, load, rt, sql_dialect, names)
             actual = session.to_rows(out)
             out_types = {c.name: c.dtype for c in session.schema(out)}
         except SqlUnsupportedError as exc:

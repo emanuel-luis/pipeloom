@@ -16,15 +16,16 @@ polars, and each has a test in `tests/examples/` that runs the walkthrough in CI
 
 ## TPC-H on four engines
 
-One TPC-H transformation, written four times: on polars, pandas, Spark and Databricks. Each project
+One TPC-H transformation, written for polars (as SQL and as LazyFrame code), pandas, Spark and Databricks. Each project
 reads the same five TPC-H tables and builds the same bronze, silver and gold layers, so you can
 compare how a pipeloom project looks on each engine.
 
 | Project | Engine | Models | Output |
 |---|---|---|---|
 | `tpch_polars` | polars | `ctx.sql(...)` | parquet under `target/warehouse` |
+| `tpch_polars_frames` | polars | bronze passes frames through; silver and gold are polars LazyFrame code, `orders_enriched` reads with `ctx.read` | parquet under `target/warehouse` |
 | `tpch_pandas` | pandas | pandas frame code | parquet under `target/warehouse` |
-| `tpch_spark` | Spark, local mode | `ctx.sql(...)` | Delta under `target/warehouse` |
+| `tpch_spark` | Spark, local mode | bronze and gold `ctx.sql(...)`; silver PySpark DataFrame API with `ctx.read`, and `ctx.spark.sql` | Delta under `target/warehouse` |
 | `tpch_databricks` | Spark, serverless job | `ctx.sql(...)` | Unity Catalog tables |
 
 ## Layout
@@ -81,6 +82,7 @@ script, in its own inline environment. The folder is git-ignored.
 ```console
 $ uv sync --all-packages
 $ uv run pipeloom run --project-dir examples/tpch_polars --target dev
+$ uv run pipeloom run --project-dir examples/tpch_polars_frames --target dev
 $ uv run pipeloom run --project-dir examples/tpch_pandas --target dev
 ```
 
@@ -131,13 +133,17 @@ compute, and keeps run state in `pipeloom_bronze.ops._pipeloom_state_tpch`.
 
 ## Differences between the projects
 
-- The model files of the polars, Spark and Databricks projects are the same text. Only the
-  source group in `pipeloom.yml` differs: parquet files for polars and Spark,
-  `samples.tpch.<table>` for Databricks.
+- The model files of the `tpch_polars` and Databricks projects are the same text, and the Spark
+  project shares their bronze and gold. Only the source group in `pipeloom.yml` differs: parquet
+  files for polars and Spark, `samples.tpch.<table>` for Databricks.
+- `tpch_spark` writes silver with PySpark: `orders_enriched` names its inputs with `ctx.read` and
+  joins DataFrames, and `lineitem_revenue` runs `ctx.spark.sql`, whose table name `lineitem` is
+  replaced by the bronze model's Delta path. Both reads become inputs when the project compiles
+  ([Reading inputs](../docs/guide/reading-inputs.md)).
+- `tpch_polars_frames` writes silver and gold as polars LazyFrame code instead of SQL.
 - The `tpch_pandas` models write the same logic as pandas frame code, to show the frame API. With
   `pipeloom-pandas[sql]` installed, a pandas target can also run `ctx.sql` models.
-- The tests only validate and compile the Spark and Databricks projects; the parity test below
-  runs polars and pandas.
+- The tests validate and compile every project; the parity test below runs polars and pandas.
 
 ## Tests
 

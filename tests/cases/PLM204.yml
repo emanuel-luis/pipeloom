@@ -6,9 +6,9 @@ files:
     - src
     - .
     sources:
-      raw:
+      - name: raw
         tables:
-          raw:
+          - name: raw
             format: memory
             location: raw/missing
     targets:

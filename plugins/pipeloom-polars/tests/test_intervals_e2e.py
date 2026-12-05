@@ -29,9 +29,9 @@ config_version: 1
 name: shop
 python_paths: [models]
 sources:
-  raw:
+  - name: raw
     tables:
-      events: {format: parquet, location: raw}
+      - {name: events, format: parquet, location: raw}
 targets:
   dev:
     engine: {kind: polars}

@@ -1,1 +1,1 @@
-error PLS108 pipeloom.yml:8:9 at most one of location, table is allowed
+error PLS108 pipeloom.yml:7:9 at most one of location, table is allowed

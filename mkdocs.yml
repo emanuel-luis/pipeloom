@@ -86,6 +86,7 @@ nav:
       - Testing transformation logic: examples/tested-models.md
   - Guides:
       - Running a pipeline: guide/running.md
+      - Reading inputs: guide/reading-inputs.md
       - Incremental models: guide/incremental.md
       - Merge, replace_partitions, scd2 and schema changes: guide/write-strategies.md
       - Data quality: guide/quality.md

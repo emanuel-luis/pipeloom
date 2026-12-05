@@ -1,0 +1,38 @@
+# Sources switched off per target with `enabled` (ADR-0070). tests/config/test_sources_forms.py
+# compiles it in both forms.
+config_version: 1
+name: sources_enabled
+sources:
+  - name: raw
+    format: memory
+    location: raw
+    tables:
+      - name: orders
+      - name: customers
+      - name: refunds
+        enabled: false
+  - name: archive
+    format: memory
+    location: old
+    enabled: false
+    tables:
+      - name: orders_2020
+targets:
+  dev:
+    engine:
+      kind: memory
+    catalog:
+      kind: memory
+    sources:
+      - name: archive
+        enabled: true
+  prod:
+    engine:
+      kind: memory
+    catalog:
+      kind: memory
+    sources:
+      - name: raw
+        tables:
+          - name: customers
+            enabled: false

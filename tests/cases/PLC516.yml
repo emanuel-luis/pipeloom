@@ -1,0 +1,31 @@
+plugins: ["pipeloom_spark.spec:ENGINE_SPEC", "pipeloom_spark.spec:DELTA_PATH_SPEC"]
+files:
+  pipeloom.yml: |
+    config_version: 1
+    name: shop
+    sources:
+      - name: raw
+        format: csv
+        location: raw
+        tables:
+          - name: customers
+            location: customers.csv
+    targets:
+      dev:
+        engine:
+          kind: spark
+        catalog:
+          kind: delta_path
+          root: warehouse
+  models/m.py: |
+    from pipeloom import model
+
+
+    @model(materialized="ephemeral")
+    def stg_orders(ctx):
+        return ctx.spark.range(3)
+
+
+    @model
+    def enriched(ctx):
+        return ctx.spark.sql("select * from stg_orders join customers on true")

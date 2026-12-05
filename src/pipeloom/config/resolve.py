@@ -16,6 +16,7 @@ Decorator `columns` replace the properties `columns` whole.
 
 from __future__ import annotations
 
+import keyword
 import posixpath
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -34,8 +35,10 @@ from pipeloom.config.models import (
     UnitTestConfig,
     WriteConfig,
 )
+from pipeloom.config.reads import match_spark_name
 from pipeloom.config.yaml import LoadedDocument
 from pipeloom.diagnostics import Location, suggest
+from pipeloom.engine import sqlnames
 from pipeloom.secrets.interpolation import InterpolationRecord
 
 _SETTING_FIELDS = frozenset(ModelSettings.model_fields)
@@ -103,6 +106,14 @@ class ResolvedModel:
     them or no layer does."""
     layers: tuple[SettingsLayer, ...] = ()
     """The settings layers merged into `config`, lowest precedence first."""
+    reads: tuple[str, ...] = ()
+    """Aliases bound only by reads in the body, never passed as arguments (ADR-0069)."""
+    spark: Location | None = None
+    """The first use of `ctx.spark` in the body (PLC515 on an engine without Spark)."""
+    spark_sql: tuple[tuple[str, Location], ...] = ()
+    """Input aliases that `ctx.spark.sql` literals name (PLC516 when one has no SQL name)."""
+    spark_sql_unparsed: Location | None = None
+    """A `ctx.spark.sql` literal not checked because sqlglot is missing (PLK607 on Spark)."""
 
 
 @dataclass(frozen=True)
@@ -333,6 +344,11 @@ def resolve_project(
     tables: dict[str, list[str]] = {}
     for s in sources.values():
         tables.setdefault(s.name.rsplit(".", 1)[-1], []).append(s.name)
+    # Decision 135: a bare name counts disabled tables too, so it never binds silently to the
+    # one table a target left enabled.
+    disabled: dict[str, list[str]] = {}
+    for full in bound.disabled_sources:
+        disabled.setdefault(full.rsplit(".", 1)[-1], []).append(full)
     binding: list[Problem] = []
     for p in sorted(python, key=lambda p: (p.site.file, p.site.line, p.site.col)):
         layers = _inherited(bound, p.site.file, roots, p.module)
@@ -364,7 +380,8 @@ def resolve_project(
             pfile, ppointer, pe = props[p.name]
             data_tests, props_at = pe.data_tests, (pfile, f"{ppointer}/data_tests")
             origins["data_tests"] = Origin("properties", locate(*props_at))
-        inputs = _bind(p, project, known, tables, binding)
+        found = _bind(p, project, known, tables, binding, disabled)
+        inputs = found.inputs
         m = ResolvedModel(
             unique_id=model_id(project, p.name),
             name=p.name,
@@ -394,6 +411,10 @@ def resolve_project(
             data_tests_at=props_at,
             site=p.site,
             layers=tuple(layers),
+            reads=found.reads,
+            spark=found.spark,
+            spark_sql=found.spark_sql,
+            spark_sql_unparsed=found.spark_sql_unparsed,
         )
         if p.name in props and m.unique_id not in models:
             pfile, ppointer, pe = props[p.name]
@@ -430,34 +451,57 @@ def resolve_project(
     )
 
 
+@dataclass(frozen=True)
+class _Bound:
+    inputs: dict[str, InputBinding]
+    reads: tuple[str, ...] = ()
+    spark: Location | None = None
+    spark_sql: tuple[tuple[str, Location], ...] = ()
+    spark_sql_unparsed: Location | None = None
+
+
 def _bind(
     p: PythonModel,
     project: str,
     models: set[str] | frozenset[str],
     tables: Mapping[str, Sequence[str]],
     problems: list[Problem],
-) -> dict[str, InputBinding]:
-    """Bind the parameters of a Python-first model to inputs (ADR-0050 point 3)."""
+    disabled: Mapping[str, Sequence[str]] | None = None,
+) -> _Bound:
+    """Bind the parameters of a Python-first model to inputs (ADR-0050 point 3), then its reads
+    in the body (ADR-0069 point 3)."""
     out: dict[str, InputBinding] = {}
     ctx = {"model": p.name, "callable": p.callable}
 
-    def problem(code: str, message: str, sub: str, hint: str | None = None, **more: str) -> None:
-        problems.append(Problem(code, message, p.site.locate(sub), hint, {**ctx, **more}))
+    def problem(
+        code: str,
+        message: str,
+        sub: str,
+        hint: str | None = None,
+        at: Location | None = None,
+        **more: str,
+    ) -> None:
+        location = at or p.site.locate(sub)
+        problems.append(Problem(code, message, location, hint, {**ctx, **more}))
 
-    def by_name(param: str, name: str, sub: str) -> None:
+    def by_name(param: str, name: str, sub: str, at: Location | None = None) -> bool:
         if name != p.name and name in models:
             out[param] = InputBinding("model", model_id(project, name))
-            return
+            return True
         found = tables.get(name, ())
-        if len(found) == 1:
+        off = (disabled or {}).get(name, ())
+        if len(found) == 1 and not off:
             out[param] = InputBinding("source", source_id(project, found[0]))
-        elif found:
+            return True
+        if len(found) + len(off) > 1:
+            shown = sorted([*found, *(f"{n} (disabled in this target)" for n in off)])
             problem(
                 "PLR210",
                 f"input '{param}' of model '{p.name}' matches several source tables: "
-                + ", ".join(sorted(found)),
+                + ", ".join(shown),
                 sub,
                 hint=f"bind it with inputs={{'{param}': source(...)}}",
+                at=at,
                 input=param,
             )
         else:
@@ -467,8 +511,13 @@ def _bind(
                 f"input '{param}' of model '{p.name}' names no model or source table '{name}'",
                 sub,
                 hint=suggest(name, candidates),
+                at=at,
                 input=param,
             )
+        return False
+
+    read_names = {r.args[0] for r in p.reads if r.kind == "read"}
+    read_only: list[str] = []
 
     params = {q.name: q for q in p.params}
     kwargs = any(q.kind == "VAR_KEYWORD" for q in p.params)
@@ -498,7 +547,7 @@ def _bind(
     for alias, given in p.inputs.items():
         if alias in params:
             continue
-        if not kwargs:
+        if not kwargs and alias not in read_names:
             problem(
                 "PLK602",
                 f"input '{alias}' of model '{p.name}' is not a parameter of '{p.callable}'",
@@ -506,7 +555,10 @@ def _bind(
                 hint="add the parameter, or take **kwargs",
                 input=alias,
             )
-        elif isinstance(given, InputConfig):
+            continue
+        if not kwargs:  # declared for ctx.read only: never passed as an argument
+            read_only.append(alias)
+        if isinstance(given, InputConfig):
             out[alias] = (
                 InputBinding("model", model_id(project, given.ref))
                 if given.ref is not None
@@ -514,4 +566,136 @@ def _bind(
             )
         else:
             by_name(alias, given, f"/inputs/{alias}")
-    return out
+    return _bind_reads(p, project, models, tables, out, read_only, problem, by_name, disabled)
+
+
+def _bind_reads(
+    p: PythonModel,
+    project: str,
+    models: set[str] | frozenset[str],
+    tables: Mapping[str, Sequence[str]],
+    out: dict[str, InputBinding],
+    read_only: list[str],
+    problem: Any,
+    by_name: Any,
+    disabled: Mapping[str, Sequence[str]] | None = None,
+) -> _Bound:
+    """Reads bind after parameters and `inputs=`, in source order (ADR-0069 point 3)."""
+    off = {n for v in (disabled or {}).values() for n in v}
+    sources = sorted({n for v in tables.values() for n in v})
+    spark: Location | None = None
+    spark_sql: list[tuple[str, Location]] = []
+    unparsed: Location | None = None
+
+    def valid(alias: str) -> bool:
+        return alias != "ctx" and not keyword.iskeyword(alias)
+
+    def unavailable(alias: str, what: str, at: Location, why: str) -> None:
+        problem(
+            "PLR211",
+            f"{what} in model '{p.name}' needs the alias '{alias}', which {why}",
+            "",
+            hint=f"declare it with inputs={{'<name>': ...}} and read that alias instead of '{alias}'",
+            at=at,
+            input=alias,
+        )
+
+    def add(alias: str, binding: InputBinding, what: str, at: Location) -> str | None:
+        """Bind a new read alias; PLR211 when it is taken or invalid."""
+        if not valid(alias):
+            unavailable(alias, what, at, "is not a valid alias")
+            return None
+        if alias in out and out[alias] != binding:
+            taken = out[alias]
+            unavailable(alias, what, at, f"is already the alias of {taken.kind} '{taken.name}'")
+            return None
+        if alias not in out:
+            out[alias] = binding
+            read_only.append(alias)
+        return alias
+
+    def read_name(name: str, at: Location) -> str | None:
+        if name in out:
+            return name
+        if not valid(name):
+            unavailable(name, f"ctx.read('{name}')", at, "is not a valid alias")
+            return None
+        if by_name(name, name, "", at):
+            read_only.append(name)
+            return name
+        return None
+
+    def read_source(full: str, at: Location, what: str) -> str | None:
+        sid = source_id(project, full)
+        if full not in sources:
+            problem(
+                "PLR201",
+                f"{what} in model '{p.name}' names no source table '{full}'",
+                "",
+                hint=suggest(full, sources),
+                at=at,
+                input=full,
+            )
+            return None
+        bound = next((a for a, b in out.items() if b.unique_id == sid), None)
+        if bound is not None:
+            return bound
+        return add(full.rsplit(".", 1)[-1], InputBinding("source", sid), what, at)
+
+    def spark_name(name: str, at: Location, what: str) -> str | None:
+        # Disabled tables count for ambiguity (decision 135); one alone passes through, as an
+        # unknown name does.
+        everything = sorted({*sources, *off})
+        found = match_spark_name(name, list(out), sorted(models), everything, p.name)
+        if found is None:
+            return None
+        if found.kind == "alias":
+            return found.value
+        if found.kind == "model":
+            return add(found.value, InputBinding("model", model_id(project, found.value)), what, at)
+        if found.kind == "source":
+            return None if found.value in off else read_source(found.value, at, what)
+        shown = [f"{n} (disabled in this target)" if n in off else n for n in found.options]
+        problem(
+            "PLR210",
+            f"{what} in model '{p.name}' matches several source tables: " + ", ".join(shown),
+            "",
+            hint="name the table as group.table",
+            at=at,
+            input=name,
+        )
+        return None
+
+    for r in p.reads:
+        at = Location(p.site.file, r.line, r.col)
+        if r.kind == "invalid":
+            problem("PLK607", f"model '{p.name}': {r.args[0]}", "", at=at)
+        elif r.kind == "spark":
+            spark = spark or at
+        elif r.kind == "read":
+            read_name(r.args[0], at)
+        elif r.kind == "source":
+            group, table = r.args
+            read_source(f"{group}.{table}", at, f"ctx.read(source('{group}', '{table}'))")
+        elif r.kind == "table":
+            spark_name(r.args[0], at, f"ctx.spark.table('{r.args[0]}')")
+        else:  # sql
+            try:
+                names = sqlnames.table_names(r.args[0])
+            except ImportError:
+                unparsed = unparsed or at
+                continue
+            except sqlnames.SqlNamesError as exc:
+                problem(
+                    "PLK607",
+                    f"model '{p.name}': sqlglot cannot parse the ctx.spark.sql query: {exc}",
+                    "",
+                    hint="use ctx.sql, or ctx.read with DataFrame code",
+                    at=at,
+                )
+                continue
+            for name in names:
+                alias = spark_name(name, at, f"table '{name}' of ctx.spark.sql")
+                if alias is not None:
+                    spark_sql.append((alias, at))
+    return _Bound(out, tuple(dict.fromkeys(read_only)), spark, tuple(spark_sql), unparsed)

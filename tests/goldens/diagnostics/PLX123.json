@@ -1,0 +1,18 @@
+[
+  {
+    "code": "PLX123",
+    "severity": "error",
+    "message": "model 'enriched': ctx.read(source('raw', 'orders')) is not an input of the model: pipeloom.runtime.reads.UndeclaredReadError: ctx.read(source('raw', 'orders')) is not an input of the model",
+    "hint": "read inputs with literal names in the model function, so compile finds them",
+    "location": {
+      "file": "models/m.py",
+      "line": 5,
+      "col": null,
+      "json_pointer": null
+    },
+    "context": {
+      "unit": "enriched",
+      "category": "permanent"
+    }
+  }
+]

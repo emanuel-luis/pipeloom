@@ -15,14 +15,14 @@ models:
     +catalog: pipeloom_gold
     +tags: [gold]
 sources:
-  tpch:
+  - name: tpch
     schema: samples.tpch
     tables:
-      orders:
-      lineitem:
-      customer:
-      nation:
-      region:
+      - name: orders
+      - name: lineitem
+      - name: customer
+      - name: nation
+      - name: region
 targets:
   dev:
     engine:

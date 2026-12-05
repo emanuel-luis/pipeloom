@@ -66,9 +66,12 @@ def test_migrate_converts_every_kind_of_declaration() -> None:
     project = yaml.safe_load(out["pipeloom.yml"])
     assert "defaults" not in project
     assert project["models"] == {"+materialized": "table", "staging": {"+tags": ["staging"]}}
-    assert project["sources"] == {
-        "raw": {"tables": {"raw_orders": {"format": "memory", "location": "raw/orders"}}}
-    }
+    assert project["sources"] == [
+        {
+            "name": "raw",
+            "tables": [{"name": "raw_orders", "format": "memory", "location": "raw/orders"}],
+        }
+    ]
     assert project["model_paths"] == ["models", "src"]
     assert project["python_paths"] == ["src", "."]
     assert yaml.safe_load(out["models/staging/stg.yml"]) == {

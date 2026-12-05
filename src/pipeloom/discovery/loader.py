@@ -17,9 +17,15 @@ from types import ModuleType, TracebackType
 from typing import Any, Self
 
 from pipeloom.authoring import MARKER, ModelSpec
-from pipeloom.discovery.ast_resolver import Site
+from pipeloom.discovery.ast_resolver import Site, def_key
 from pipeloom.discovery.files import SourceFile
-from pipeloom.discovery.model import DiscoveredModel, DiscoveryFailure, FailureKind, params_of
+from pipeloom.discovery.model import (
+    DiscoveredModel,
+    DiscoveryFailure,
+    FailureKind,
+    ReadCall,
+    params_of,
+)
 
 # `sys.path` and `sys.modules` are process-wide, so two loaders must never overlap. Re-entrant,
 # so a thread that holds a loader may open another one (a compile inside a run).
@@ -130,13 +136,15 @@ class ModuleLoader:
         files: Sequence[SourceFile],
         sites: Mapping[str, Mapping[str, Site]],
         known_modules: Collection[str],
+        reads: Mapping[str, Mapping[str, tuple[ReadCall, ...]]] | None = None,
     ) -> tuple[list[DiscoveredModel], list[DiscoveryFailure]]:
         """Import each file and collect its marked functions. Never stops at the first failure.
 
         `sites` holds the AST decorator sites by file path and function name. A function seen in
         several modules is kept where `fn.__module__` names the module, and is left to its own
         module when that is one of `known_modules` (it is discovered there), else kept in the
-        first module in path order.
+        first module in path order. `reads` holds the reads of each `def` by file path and
+        `def_key`; a marked function finds its own by its code object (ADR-0069 point 2).
         """
         failures: list[DiscoveryFailure] = []
         found: dict[int, DiscoveredModel] = {}
@@ -155,7 +163,13 @@ class ModuleLoader:
                 if prev is not None and (prev.module == owner or owner != module.__name__):
                     continue
                 found[id(obj)] = _model(
-                    sf, module.__name__, attr, obj, spec, sites.get(sf.path, {})
+                    sf,
+                    module.__name__,
+                    attr,
+                    obj,
+                    spec,
+                    sites.get(sf.path, {}),
+                    (reads or {}).get(sf.path, {}),
                 )
         return list(found.values()), failures
 
@@ -216,6 +230,7 @@ def _model(
     fn: Any,
     spec: ModelSpec,
     sites: Mapping[str, Site],
+    reads: Mapping[str, tuple[ReadCall, ...]],
 ) -> DiscoveredModel:
     kwargs = dict(spec.kwargs)
     code = getattr(fn, "__code__", None)
@@ -230,6 +245,9 @@ def _model(
         params = params_of(fn)
     except (TypeError, ValueError):
         params = ()
+    found_reads: tuple[ReadCall, ...] = ()
+    if code is not None and _same(code.co_filename, sf.abs):
+        found_reads = reads.get(def_key(code.co_name, code.co_firstlineno), ())
     name = kwargs.get("name")
     return DiscoveredModel(
         name=name if isinstance(name, str) else fn_name,
@@ -242,6 +260,7 @@ def _model(
         kwarg_locations=locs,
         params=params,
         dynamic=True,
+        reads=found_reads,
     )
 
 

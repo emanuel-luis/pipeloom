@@ -1,0 +1,18 @@
+[
+  {
+    "code": "PLK607",
+    "severity": "error",
+    "message": "model 'enriched': ctx.read needs a string literal, or source() with string literals",
+    "hint": null,
+    "location": {
+      "file": "models/m.py",
+      "line": 13,
+      "col": 21,
+      "json_pointer": null
+    },
+    "context": {
+      "model": "enriched",
+      "callable": "models.m:enriched"
+    }
+  }
+]

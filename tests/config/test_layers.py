@@ -430,5 +430,9 @@ def test_target_override_leaving_both_is_pls108(project_factory: Factory) -> Non
     root = project_factory({"pipeloom.yml": text, "models/m.py": SOURCE_MODEL})
     outcome = Project(ProjectOptions(project_dir=root, env={}, target="prod")).bind()
     assert outcome.value is None
-    found = [(d.code, d.location.json_pointer if d.location else None) for d in outcome.diagnostics]
+    found = [
+        (d.code, d.location.json_pointer if d.location else None)
+        for d in outcome.diagnostics
+        if d.code != "PLV001"  # SOURCES keeps the deprecated mapping form on purpose
+    ]
     assert found == [("PLS108", "/targets/prod/sources/tpch/tables/orders")]

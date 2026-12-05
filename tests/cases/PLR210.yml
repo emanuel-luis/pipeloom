@@ -5,19 +5,19 @@ files:
     model_paths: [models]
     python_paths: [models]
     sources:
-      raw:
+      - name: raw
         format: parquet
         location: data
         tables:
-          orders:
+          - name: orders
             location: orders.parquet
-      archive:
+      - name: archive
         format: parquet
         location: old
         tables:
-          orders:
+          - name: orders
             location: orders.parquet
-          customers:
+          - name: customers
             location: customers.parquet
     targets:
       dev:

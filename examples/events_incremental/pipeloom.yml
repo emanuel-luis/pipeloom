@@ -11,12 +11,12 @@ models:
     +materialized: table
     +tags: [gold]
 sources:
-  raw:
+  - name: raw
     format: csv
     # Every daily file that has landed in this folder.
     location: raw/events
     tables:
-      events:
+      - name: events
         location: "*.csv"
 targets:
   duckdb:

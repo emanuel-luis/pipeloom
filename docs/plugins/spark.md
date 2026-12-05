@@ -88,6 +88,7 @@ fails and tells you to use mode `active`. Classic and Connect cannot share one P
 | Cancel | yes, through Spark job tags |
 | Portable frames (`frame_api: narwhals`) | yes |
 | Interval writes (`incremental.interval`) | yes, one `replaceWhere` commit per window |
+| Spark session (`ctx.spark`) | yes, since 1.4 |
 
 Interval models ([guide](../guide/incremental.md#interval-models)) write each window with one Delta
 `replaceWhere` commit over `event_time >= start AND event_time < end`: the window's old rows go,
@@ -108,10 +109,10 @@ materialization. Declare it as a source:
 
 ```yaml
 sources:
-  samples:
+  - name: samples
     format: csv
     tables:
-      region:
+      - name: region
         location: ${var:region_csv}
 ```
 
@@ -253,6 +254,31 @@ object-store URI. See [Running a pipeline](../guide/running.md) for the TTL.
 A SQL model's inputs are bound without session temp views: each alias becomes a common table
 expression over a DataFrame passed to `spark.sql`, so two units can use the same alias at the
 same time and an alias shadows a catalog table of the same name.
+
+## ctx.spark
+
+Since 1.4 a model can use the session directly through `ctx.spark`
+([ADR-0069](../adr/0069-ctx-read.md), [guide](../guide/reading-inputs.md)). `ctx.spark.table("orders")`
+reads the input `orders`, and `ctx.spark.sql("select ... from orders join tpch.nation n ...")`
+runs the query with each model or source name replaced by its physical name: the catalog
+identifier of a table (three-part on Unity Catalog), ``delta.`path``` or ``parquet.`path``` for a
+path, the Delta path of an `intermediate` model. Those names become inputs when the project
+compiles, so they order the run and show in lineage. Every other attribute (`read`,
+`createDataFrame`, `conf`, `catalog`) is the session's own, and every other table name passes
+through untouched.
+
+- The query must be a string literal; use parameter markers with `args=` instead of an f-string
+  (PLK607). sqlglot finds the table names in the Spark dialect (`pipeloom-spark` depends on
+  `pipeloom[sqlglot]`, pinned below its next major). Only the names are replaced: the rest of
+  the query, comments, hints, time travel, samples and `${var}` included, reaches Spark as
+  written. A table without an alias gets `AS <written name>`. Names inside optimizer hints are
+  not inputs, and inside a CTE only the CTEs before it are in scope.
+- An ephemeral model, or a csv, json or ndjson source, has no SQL name (PLC516): read it with
+  `ctx.spark.table` or `ctx.read`. Reader options of a path source do not apply in SQL.
+- The incremental filter is never applied; filter with `ctx.lower_bound` or `ctx.interval`.
+- Names compare case-insensitively, as Spark does by default, so this is wrong for a session with
+  `spark.sql.caseSensitive=true`. A session temp view named like a model is rewritten to the
+  model, and a two-part name equal to a declared source wins over a real schema of that name.
 
 ## Cancellation
 

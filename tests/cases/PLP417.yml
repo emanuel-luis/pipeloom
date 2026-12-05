@@ -6,9 +6,9 @@ files:
     model_paths:
     - src
     sources:
-      raw:
+      - name: raw
         tables:
-          raw:
+          - name: raw
             table: main.raw
     targets:
       dev:
