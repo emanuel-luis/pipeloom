@@ -166,6 +166,7 @@ def _table_source(key: str, group: SourceGroupConfig, t: SourceTableConfig) -> S
         options=_override(group.options, t.options or {}),
         tags=list(dict.fromkeys([*group.tags, *(t.tags or ())])),
         meta=_override(group.meta, t.meta or {}),
+        freshness=t.freshness,
     )
 
 
