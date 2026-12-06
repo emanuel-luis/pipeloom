@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipeloom-duckdb"
-version = "1.4.0"
+version = "1.4.1"
 description = "DuckDB engine for pipeloom: SQL pushdown, a database file catalog, Parquet, CSV and Delta reads."
 readme = "README.md"
 requires-python = ">=3.11"

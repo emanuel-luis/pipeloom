@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-05
+
+pipeloom 1.4.1 fixes the local Spark extra of `pipeloom-spark`. Nothing else changed.
+
+### Fixed
+
+- `pipeloom-spark[local]` installs a working Spark and Delta pair again: `pyspark<4.3` and `delta-spark>=4.4,<4.5` (delta-spark 4.4 caps pyspark at 4.2.0). 1.4.0 accepted pyspark 4.3 and delta-spark 4.1, a pair with no Delta build (`module not found: io.delta#delta-spark_4.3_2.13`), so a local Spark session with Delta failed to start with `JAVA_GATEWAY_EXITED`.
+
 ## [1.4.0] - 2026-12-05
 
 pipeloom 1.4.0 lets a model read its inputs where it uses them and gives sources the list shape that properties files already use. `ctx.read("name")` reads an input inside the model body, and on Spark `ctx.spark.table` and `ctx.spark.sql` resolve model and source names to the physical names of the current target, three-part names on Unity Catalog included. Literal names become inputs at compile time, so they order the run and show in lineage. `ctx.spark.sql` only swaps the names and keeps the rest of the query text as written. `sources` is now a list of named groups with a list of named tables, with `enabled` to drop a group or table for every target or for one; the mapping form still works until 2.0 and warns with PLV001. The plugin API moves to (1, 2), and (1, 0) and (1, 1) plugins still load. Source ids, manifests, plan hashes and checksums are the same in both source forms. The partition work planned for 1.4 moves to 1.5.
@@ -471,7 +479,8 @@ once used it.
 - CI, release and docs workflows.
 - Apache-2.0 license, contributing guide, code of conduct, security policy and governance.
 
-[Unreleased]: https://github.com/emanuel-luis/pipeloom/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/emanuel-luis/pipeloom/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/emanuel-luis/pipeloom/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.1.0...v1.2.0
