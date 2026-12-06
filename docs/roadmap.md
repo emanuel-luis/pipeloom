@@ -195,7 +195,7 @@ the release.
 - A read layer over manifest, run_results, events by offset, runs and catalog, placed in `pipeloom.artifacts` (below docs in the layer contract) and re-exported from `pipeloom.api`. Docs, UI and MCP all use it. Done when: `docs generate` output is byte-identical before and after the refactor, and `lint-imports` passes.
 - `group_by` in unit_graph (additive /1). File and line already exist on plan nodes. Done when: Goldens updated, and the old goldens still validate.
 - `pipeloom-mcp`: read-only tools (models, runs, node, explain, plan diff, lineage). No tool runs SQL. Artifact text is wrapped as data, the threat is described in SECURITY.md, and the distribution is separate with an import-linter rule that keeps it out of core. No row data unless the user opts in. ADR: 0062. Done when: An MCP client test lists the tools and asserts none mutates.
-- `pipeloom-ui` (1.8.x, moved from 1.1): GET only, 127.0.0.1, run picker, DAG colored by the last run, event tail, `ui export`, path-traversal guard, never imports user code. Host and Origin allowlist, a random session token in the URL, no CORS. ADR: 0062 (server choice). Done when: A test asserts no non-GET route. A foreign Host is rejected. The traversal fuzz test returns 404, with a Windows corpus (drive letters, backslashes, UNC paths, reserved names, case-insensitive matching). Diffs, partitions, anomalies and lineage for TPC-H are viewable.
+- `pipeloom-ui` (1.8.x, moved from 1.1): GET only, 127.0.0.1, run picker, DAG colored by the last run, event tail, `ui export`, path-traversal guard, never imports user code. Host and Origin allowlist, a random session token in the URL, no CORS. ADR: 0076. Done when: A test asserts no non-GET route. A foreign Host is rejected. The traversal fuzz test returns 404, with a Windows corpus (drive letters, backslashes, UNC paths, reserved names, case-insensitive matching). Diffs, partitions, anomalies and lineage for TPC-H are viewable.
 
 Plugin API: unchanged.
 
@@ -312,7 +312,7 @@ Ordered by impact. All were decided on 2026-11-20; each item names the alternati
 
 1. Dagster. Decided 2026-11-20: `pipeloom-dagster` ships as a plugin in 1.5, as the 1.0 roadmap promised. The
    alternative was a recipe over `graph --units --output json` and a plugin only with a co-maintainer.
-2. `pipeloom ui`. Decided 2026-11-20: it moves from 1.1 to 1.8.x and is built on the read layer. The alternatives
+2. `pipeloom ui`. Decided 2026-11-20: it moves from 1.1 to 1.8.x and ships as its own distribution that reads the artifact files (ADR-0076). The alternatives
    were 1.2, or keeping 1.1.
 3. Version order. Decided 2026-11-20: DuckDB and the kit in 1.1, change intelligence in 1.2, intervals in 1.3. The
    alternatives put intervals or change intelligence first.
