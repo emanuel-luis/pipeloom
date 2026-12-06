@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -84,3 +85,21 @@ class TestPolarsEngineStreamingShuffled(EngineContract):
     @pytest.fixture
     def engine_factory(self) -> Callable[[Path], EngineHarness]:
         return lambda tmp_path: harness(tmp_path, shuffle=True)
+
+
+def _delta_harness(tmp_path: Path) -> EngineHarness:
+    return dataclasses.replace(
+        harness(tmp_path), catalog=FilesystemCatalog(tmp_path / "wh", format="delta")
+    )
+
+
+class TestPolarsDelta(EngineContract):
+    """The same cells on Delta tables (ADR-0063)."""
+
+    @pytest.fixture(autouse=True)
+    def _deltalake(self) -> None:
+        pytest.importorskip("deltalake")
+
+    @pytest.fixture
+    def engine_factory(self) -> Callable[[Path], EngineHarness]:
+        return _delta_harness

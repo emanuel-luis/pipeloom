@@ -7,6 +7,7 @@ from typing import Any, Literal
 
 from pydantic import Field
 
+from pipeloom.builtins.delta_table import DeltaFsTable
 from pipeloom.builtins.fs_table import FsTable
 from pipeloom.config.types import ProjectPath
 from pipeloom.engine.protocols import Catalog
@@ -18,8 +19,9 @@ from pipeloom.plugins import API_VERSION, OptionsModel, PluginSpec
 class FilesystemOptions(OptionsModel):
     root: ProjectPath = Field(".", validate_default=True)
     """Directory under which schemas and tables are laid out."""
-    format: Literal["parquet", "csv", "ndjson"] = "parquet"
-    """File format of the part files engines write."""
+    format: Literal["parquet", "csv", "ndjson", "delta"] = "parquet"
+    """File format of the part files engines write. `delta` writes Parquet parts and a Delta log
+    (needs the `deltalake` package, ADR-0063)."""
 
 
 def _segment(value: str) -> str:
@@ -40,7 +42,8 @@ class FilesystemCatalog:
 
     def __init__(self, root: Path, *, format: str = "parquet", clock: Clock | None = None) -> None:
         self.root = root
-        self.format = format
+        self.delta = format == "delta"
+        self.format = "parquet" if self.delta else format
         self._clock = clock or SystemClock()
 
     def _dir(self, catalog: str | None, schema: str) -> Path:
@@ -49,6 +52,8 @@ class FilesystemCatalog:
 
     def table(self, target: TargetRef) -> FsTable:
         path = self._dir(target.catalog, target.schema) / _segment(target.name)
+        if self.delta:
+            return DeltaFsTable(path, clock=self._clock)
         return FsTable(path, clock=self._clock)
 
     def exists(self, target: TargetRef) -> bool:
