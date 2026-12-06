@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal, NamedTuple
 
-from pipeloom.config.partitions import Grain
+from pipeloom.config.partitions import Grain, PartitionSpec
 from pipeloom.platform import Clock
 from pipeloom.runtime.incremental import family
 from pipeloom.state.types import StateKey, StateStore, Watermark
@@ -138,19 +138,33 @@ class Backfill:
     on_failure: Literal["stop", "continue"] = "stop"
     mark_done: bool = False
     """Record `[start, end)` in the ledger and run nothing."""
+    partition_key: str | None = None
+    """`run --partition-key` (ADR-0072): the range is the one window this key names under each
+    model's own partition spec, and `start` and `end` are placeholders."""
 
     def __post_init__(self) -> None:
-        if to_utc(self.start) >= to_utc(self.end):
+        if self.partition_key is None and to_utc(self.start) >= to_utc(self.end):
             raise ValueError("the backfill start must be before its end")
 
+    def range_for(self, spec: PartitionSpec) -> tuple[datetime, datetime]:
+        """The range one interval model runs: the given one, or the window of the key. ValueError
+        when the key names no window of the model's spec."""
+        if self.partition_key is None:
+            return self.start, self.end
+        first = spec.window_start(self.partition_key)
+        return first, advance(first, spec.grain)
+
     def to_json(self) -> dict[str, Any]:
-        return {
+        doc: dict[str, Any] = {
             "start": to_utc(self.start).isoformat(),
             "end": to_utc(self.end).isoformat(),
             "rerun": self.rerun,
             "on_failure": self.on_failure,
             "mark_done": self.mark_done,
         }
+        if self.partition_key is not None:
+            doc["partition_key"] = self.partition_key
+        return doc
 
     @classmethod
     def from_json(cls, doc: dict[str, Any]) -> Backfill:
@@ -160,6 +174,7 @@ class Backfill:
             doc.get("rerun", "missing"),
             doc.get("on_failure", "stop"),
             bool(doc.get("mark_done", False)),
+            doc.get("partition_key"),
         )
 
 

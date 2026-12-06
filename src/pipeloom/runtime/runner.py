@@ -749,19 +749,19 @@ class ModelRunner:
         now = intervals.to_utc(rt.run_started_at or rt.clock.now())
         key = self._key(node)
         bf = rt.backfill
+        spec = iv.partition_spec()
         entries: list[dict[str, JsonValue]] = []
         row["intervals"] = entries
         try:
+            lo, hi = bf.range_for(spec) if bf is not None else (now, now)
             if bf is not None and bf.mark_done:  # the range as given, never rounded
-                end = min(intervals.to_utc(bf.end), now)
-                if intervals.to_utc(bf.start) < end:
-                    intervals.record(
-                        self._state, key, bf.start, end, run_id=rt.run_id, clock=rt.clock
-                    )
+                end = min(intervals.to_utc(hi), now)
+                if intervals.to_utc(lo) < end:
+                    intervals.record(self._state, key, lo, end, run_id=rt.run_id, clock=rt.clock)
                 row["rows_written"] = 0
                 return
             if bf is not None and bf.rerun == "all":  # restate: a killed run resumes as missing
-                every = intervals.in_range(iv.begin, now, iv.grain, [], bf.start, bf.end)
+                every = intervals.in_range(iv.begin, now, iv.grain, [], lo, hi)
                 if every:
                     intervals.record(
                         self._state,
@@ -773,17 +773,16 @@ class ModelRunner:
                         forget=True,
                     )
             ledger = intervals.load(self._state, key)
-        except IntervalError as exc:
+        except (IntervalError, ValueError) as exc:
             self._interval_fail(node, exc, str(exc))
         todo = (
             intervals.to_run(
                 iv.begin, now, iv.grain, ledger, iv.lookback, full_refresh=rt.full_refresh
             )
             if bf is None
-            else intervals.in_range(iv.begin, now, iv.grain, ledger, bf.start, bf.end)
+            else intervals.in_range(iv.begin, now, iv.grain, ledger, lo, hi)
         )
         row["is_incremental"] = bool(ledger) and not rt.full_refresh
-        spec = iv.partition_spec()
         ready = self._gate(unit_id, node, todo, now, row, spec)
         through = {w.id: t for w, t in ready}
         todo = [w for w, _ in ready]

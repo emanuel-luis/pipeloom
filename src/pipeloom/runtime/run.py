@@ -36,7 +36,7 @@ from pipeloom.events.model import (
 from pipeloom.graph.selectors import Selection, SelectorError, apply_to_plan, is_unit_selection
 from pipeloom.plan.defer import defer_refusal, deferred_relations
 from pipeloom.plan.manifest import manifest_dict, read_manifest, write_manifest
-from pipeloom.plan.model import Plan, PlanSelection
+from pipeloom.plan.model import Plan, PlanNode, PlanSelection
 from pipeloom.platform import check_orchestrator_id
 from pipeloom.runtime.context import RuntimeContext
 from pipeloom.runtime.control import RunControl
@@ -59,7 +59,9 @@ if TYPE_CHECKING:
 DEFAULT_ARTIFACTS_ROOT = "target"
 DEFAULT_CANCEL_GRACE = 30.0
 MAX_DEFAULT_WORKERS = 4
-USAGE_CODES = frozenset({"PLG304", "PLG305", "PLG307", "PLG308", "PLX108", "PLX111", "PLX132"})
+USAGE_CODES = frozenset(
+    {"PLG304", "PLG305", "PLG307", "PLG308", "PLX108", "PLX111", "PLX132", "PLX133"}
+)
 
 
 @dataclass(frozen=True)
@@ -315,7 +317,7 @@ def _backfill_refusal(plan: Plan, backfill: Backfill) -> Diagnostic | None:
         or n.config.incremental.interval is None
     )
     if len(other) < len(picked) and not (backfill.mark_done and other):
-        return None
+        return _bad_partition_key(picked, other, backfill)
     what = (
         "--mark-done runs nothing, and these selected models have no incremental.interval: "
         + ", ".join(other)
@@ -327,6 +329,32 @@ def _backfill_refusal(plan: Plan, backfill: Backfill) -> Diagnostic | None:
         f"cannot backfill: {what}",
         hint="select interval models (ADR-0054); `pipeloom run` runs the others",
         context={"not_interval": list(other)},
+    )
+
+
+def _bad_partition_key(
+    picked: list[PlanNode], other: list[str], backfill: Backfill
+) -> Diagnostic | None:
+    """PLX133 when `--partition-key` names no window of a selected interval model."""
+    key = backfill.partition_key
+    if key is None:
+        return None
+    bad: list[str] = []
+    for n in picked:
+        if n.name in other or n.config.incremental is None or n.config.incremental.interval is None:
+            continue
+        try:
+            n.config.incremental.interval.partition_spec().window_start(key)
+        except ValueError:
+            bad.append(n.name)
+    if not bad:
+        return None
+    return Report().add(
+        "PLX133",
+        f"partition key '{key}' names no window of: {', '.join(sorted(bad))}",
+        hint="write the key as the model's partition format does (incremental.interval."
+        "partition_format; the default of a day is 2026-11-01)",
+        context={"partition_key": key, "models": [*sorted(bad)]},
     )
 
 

@@ -899,6 +899,18 @@ _ACTIVE_15: Final = (
         "Partition key format invalid",
         "incremental.interval.partition_format (ADR-0071) is empty, uses a token other than %Y, %m, %d, %H or %%, repeats a token, leaves out a token its grain needs (day needs %Y, %m and %d), or uses one finer than the grain. A key must name exactly one window, and it is read back through an anchored regex built from the format. The message lists each problem.",
     ),
+    (
+        "PLA010",
+        E,
+        "Partitioned assets unavailable",
+        "RenderConfig.partitioned_assets (experimental, ADR-0072) needs Airflow 3.3 or later: Airflow 3.2 has partitioned timetables but tasks cannot add partitions to their asset events. The message names the installed version. Upgrade Airflow, or leave partitioned_assets off. Other misuse (no emit_assets, or the kubernetes or databricks mode) is PLA002.",
+    ),
+    (
+        "PLX133",
+        E,
+        "Partition key names no window",
+        "pipeloom run --partition-key (ADR-0072) gave a key that a selected interval model cannot read under its partition spec: the wrong shape for its partition_format, a date that does not exist, or a week key that is not a Monday. The message lists the models. Nothing runs and no run id is used. Write the key as the model's format does (the default for a day is 2026-11-01). Exit code 2.",
+    ),
 )
 
 
