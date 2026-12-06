@@ -46,13 +46,13 @@ jobs:
       # checked against the real types
       # and so does Airflow, for the Airflow plugin
       - run: uv sync --locked --all-packages --group spark --group airflow
-      - run: uv run mypy --strict src plugins/pipeloom-polars/src plugins/pipeloom-pandas/src plugins/pipeloom-spark/src plugins/pipeloom-databricks/src plugins/pipeloom-airflow/src plugins/pipeloom-openlineage/src plugins/pipeloom-duckdb/src tests/typing/authoring_sample.py
+      - run: uv run mypy --strict src plugins/pipeloom-polars/src plugins/pipeloom-pandas/src plugins/pipeloom-spark/src plugins/pipeloom-databricks/src plugins/pipeloom-airflow/src plugins/pipeloom-openlineage/src plugins/pipeloom-duckdb/src plugins/pipeloom-dagster/src tests/typing/authoring_sample.py
 
   test:
     needs: [lint]
     name: test (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       contents: read
     strategy:
@@ -262,6 +262,43 @@ jobs:
             pytest pytest-timeout hypothesis
           "$RUNNER_TEMP/af-33/bin/python" -m pytest -q -p no:cacheprovider \
             plugins/pipeloom-airflow/tests -m "not airflow_e2e"
+
+  dagster:
+    # Dagster is a dependency of pipeloom-dagster, so the lock covers the latest release; the floor
+    # leg runs the oldest supported release outside the lock (ADR-0066). Linux only: the tests start
+    # pipeloom child processes, as the Airflow ones do.
+    needs: [lint]
+    name: dagster (${{ matrix.leg }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        leg: [latest, floor]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+      - name: Dagster tests (locked latest)
+        if: matrix.leg == 'latest'
+        env:
+          UV_PYTHON: "3.12"
+        run: |
+          uv sync --locked --all-packages
+          uv run pytest -q -p no:cacheprovider plugins/pipeloom-dagster/tests
+      - name: Dagster tests (1.10.0 floor)
+        if: matrix.leg == 'floor'
+        run: |
+          uv venv "$RUNNER_TEMP/dg-floor" --python 3.11
+          uv pip install --python "$RUNNER_TEMP/dg-floor" -e . -e plugins/pipeloom-polars \
+            -e plugins/pipeloom-dagster "dagster==1.10.0" pytest pytest-timeout hypothesis
+          "$RUNNER_TEMP/dg-floor/bin/python" -m pytest -q -p no:cacheprovider \
+            --import-mode=importlib plugins/pipeloom-dagster/tests
 
   databricks-bundle:
     # Not a required check yet: two green runs on main first. The rendered bundle must validate on

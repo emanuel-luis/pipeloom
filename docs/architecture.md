@@ -1027,6 +1027,8 @@ shop_daily = PipeloomDag(
 - Rerun: a unit invocation takes no lock and writes no results. Clearing a failed watcher with Downstream reruns its unit; `pipeloom_finalize` merges the new attempt and overwrites the producer's `run_results.json`.
 - Consequences: one process start per DAG run, and watchers hold triggerer slots instead of worker slots. A producer worker that dies can leave its child running, so PLA009 and a watcher retry may run a unit twice, and a retry after a watch timeout can rerun a unit the producer finished meanwhile.
 
+**`pipeloom-dagster`** ([ADR-0066](adr/0066-dagster-plugin.md)) supports `dagster>=1.10,<2` (a hard dependency, installed through the `dagster` extra). `pipeloom_dagster.definitions()` reads the plan without importing model code and builds one `multi_asset` per unit from the unit graph: asset keys from the dataset identity, one asset check per data test (blocking tests are ERROR, others WARN), and `TimeWindowPartitionsDefinition` for interval models. A materialization runs the unit command in a child process, with `--partition-key` for a partition.
+
 ## 14. Security and secrets
 
 - Secrets never appear as literals in YAML. Fields whose names match secret patterns accept only `${secret:...}` or `${env:...}` (PLS104).

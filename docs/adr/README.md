@@ -64,6 +64,7 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0073 | [Databricks window parameters and the CLI range](0073-databricks-windows-and-cli-range.md) | Accepted | 2026-12-05 |
 | 0071 | [Partition spec and the completeness gate](0071-partition-spec-and-completeness-gate.md) | Accepted | 2026-12-05 |
 | 0072 | [Airflow partitions and watcher settling](0072-airflow-partitions-and-watcher-settling.md) | Accepted | 2026-12-05 |
+| 0066 | [The Dagster plugin](0066-dagster-plugin.md) | Accepted | 2026-12-06 |
 | 0067 | [Conformance kit as an opt-in pytest plugin](0067-conformance-kit.md) | Accepted | 2026-11-20 |
 | 0068 | [pandas runs ctx.sql through DuckDB](0068-pandas-sql-through-duckdb.md) | Accepted | 2026-11-21 |
 | 0069 | [ctx.read and ctx.spark: inputs named inside the model body](0069-ctx-read.md) | Accepted | 2026-11-29 |
