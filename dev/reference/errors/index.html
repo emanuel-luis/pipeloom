@@ -2723,6 +2723,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#plp418" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLP418
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4798,6 +4809,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#plp418" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLP418
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6117,6 +6139,9 @@
 <h3 id="plp417">PLP417<a class="headerlink" href="#plp417" title="Permanent link">¶</a></h3>
 <p>Interval options conflict. Severity: error. Status: active. Since: 1.3.</p>
 <p>A model sets incremental.interval (ADR-0054) with an option the interval run cannot apply: it is not materialized incremental, its write strategy is not append (each window replaces its own range), it also sets incremental.column (the watermark column) or incremental.on_cursor_value_missing (both act on a watermark), or it declares a contract (columns) without the event_time column. The message lists each problem.</p>
+<h3 id="plp418">PLP418<a class="headerlink" href="#plp418" title="Permanent link">¶</a></h3>
+<p>Partition key format invalid. Severity: error. Status: active. Since: 1.5.</p>
+<p>incremental.interval.partition_format (ADR-0071) is empty, uses a token other than %Y, %m, %d, %H or %%, repeats a token, leaves out a token its grain needs (day needs %Y, %m and %d), or uses one finer than the grain. A key must name exactly one window, and it is read back through an anchored regex built from the format. The message lists each problem.</p>
 <h2 id="l5-capability">L5 capability<a class="headerlink" href="#l5-capability" title="Permanent link">¶</a></h2>
 <h3 id="plc501">PLC501<a class="headerlink" href="#plc501" title="Permanent link">¶</a></h3>
 <p>Strategy unsupported by engine. Severity: error. Status: active. Since: 0.1.</p>

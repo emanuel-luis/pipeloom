@@ -493,6 +493,19 @@
           "minimum": 0,
           "title": "Lookback",
           "type": "integer"
+        },
+        "partition_format": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How a window is named as a partition key (ADR-0071): `%Y`, `%m`, `%d` and `%H` tokens and\nliteral text. Unset uses the default of the grain, such as `%Y-%m-%d` for a day (since 1.5).",
+          "title": "Partition Format"
         }
       },
       "required": [

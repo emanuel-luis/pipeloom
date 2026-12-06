@@ -2669,6 +2669,18 @@ use to judge its intermediates) and <code>warnings</code> (run-level messages, s
 <td>Since 1.3, <code>upstream_failed</code> rows only: the unit whose failure skipped this one, or <code>&lt;unit_id&gt;.&lt;data_test&gt;</code> when a blocking data test failed. Absent on other rows.</td>
 </tr>
 <tr>
+<td><code>partition_keys</code></td>
+<td>Since 1.5, interval models only (<a href="../../adr/0071-partition-spec-and-completeness-gate/">ADR-0071</a>): the partition keys of the windows the unit ran, first to last, such as <code>2026-11-01</code> for a day. Empty when it ran none. Absent on other rows.</td>
+</tr>
+<tr>
+<td><code>held_back</code></td>
+<td>Since 1.5, interval models only: partition keys of windows the unit was due to run and did not, because an upstream interval model has not processed them. A later run takes them. Absent when none.</td>
+</tr>
+<tr>
+<td><code>outcome</code></td>
+<td>Since 1.5: <code>up_to_date</code> on an interval unit that had nothing to run; its status stays <code>succeeded</code>. Absent otherwise.</td>
+</tr>
+<tr>
 <td><code>attempt</code>, <code>retries_used</code></td>
 <td>Attempt number; retries are 0 in 0.2.</td>
 </tr>
@@ -2754,7 +2766,7 @@ makes the run fail; a non-failing one counts for nothing.</p>
 <tr>
 <td><code>up_to_date</code></td>
 <td>non-failing</td>
-<td>Reserved for skipping unchanged units; nothing emits it yet.</td>
+<td>Reserved for <code>--skip-unchanged</code>; nothing emits it yet. An interval unit with nothing to run stays <code>succeeded</code> and sets <code>outcome</code> instead.</td>
 </tr>
 <tr>
 <td><code>not_due</code></td>
@@ -2764,7 +2776,7 @@ makes the run fail; a non-failing one counts for nothing.</p>
 <tr>
 <td><code>upstream_incomplete</code></td>
 <td>non-failing</td>
-<td>Reserved for partitions whose upstream is not complete; nothing emits it yet.</td>
+<td>Since 1.5, interval models: no window this unit was due to run is ready, because an upstream interval model has not processed them. The unit runs nothing and its descendants are skipped with the same reason.</td>
 </tr>
 <tr>
 <td>anything else</td>
@@ -2774,7 +2786,7 @@ makes the run fail; a non-failing one counts for nothing.</p>
 </tbody>
 </table>
 <p>Readers must treat a value they do not know as non-failing. The <code>reason</code> of the <code>unit.skipped</code>
-event takes the same values; its <code>upstream</code> names the failed unit.</p>
+event takes the same values; its <code>upstream</code> names the failed unit, or the upstream that is incomplete.</p>
 <h2 id="json-schemas">JSON Schemas<a class="headerlink" href="#json-schemas" title="Permanent link">¶</a></h2>
 <p>Each document names its schema in a <code>schema</code> property, and each schema is published next to the
 config schemas (<a href="../../adr/0049-artifact-schemas-and-orchestrator-protocol/">ADR-0049</a>):</p>

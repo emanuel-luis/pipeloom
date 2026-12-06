@@ -900,6 +900,21 @@
         "error": {
           "$ref": "#/$defs/ErrorInfo"
         },
+        "partition_keys": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Partition Keys"
+        },
         "traceback": {
           "anyOf": [
             {
@@ -969,8 +984,23 @@
     },
     "UnitSkipped": {
       "properties": {
+        "partition_keys": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Partition Keys"
+        },
         "reason": {
-          "description": "upstream_failed, fail_fast, not_run, or a reason added later (ADR-0056).",
+          "description": "upstream_failed, fail_fast, not_run, upstream_incomplete, or a reason added later (ADR-0056, ADR-0071).",
           "type": "string"
         },
         "upstream": {
@@ -1035,6 +1065,33 @@
         "materialization": {
           "title": "Materialization",
           "type": "string"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Outcome"
+        },
+        "partition_keys": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Partition Keys"
         },
         "relation": {
           "anyOf": [

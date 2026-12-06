@@ -1139,6 +1139,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Interval models">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#partition-keys-and-the-completeness-gate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Partition keys and the completeness gate
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2581,6 +2598,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Interval models">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#partition-keys-and-the-completeness-gate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Partition keys and the completeness gate
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2818,7 +2852,8 @@ grain is a day. A row the function returns outside its window fails the write wi
 <li>A later run runs the windows the ledger does not cover yet, plus <code>lookback</code> windows before the
   first of them. The partial window of the previous run counts as covered only up to that run's
   start, so the next run processes it again in full.</li>
-<li>When nothing is missing, nothing runs and the row reports zero rows written.</li>
+<li>When nothing is missing, nothing runs. The unit still succeeds, as in 1.4, and since 1.5 its row
+  has <code>outcome: up_to_date</code> and an empty <code>partition_keys</code>.</li>
 </ul>
 <p>The windows run first to last inside one execution unit, so the DAG and the orchestrator
 renderers do not change. If a window fails, the unit stops there and the earlier windows stay
@@ -2834,10 +2869,39 @@ one (PLP417). The engine must declare <code>interval_writes</code>: polars, pand
 <code>interval_id</code>, <code>start</code>, <code>end</code>, <code>idempotency_token</code>, <code>skipped</code> and <code>rows_written</code>. The row's counts
 are the sums over its windows.
 Each entry of a failed window also has <code>failed: true</code>.</p>
+<h3 id="partition-keys-and-the-completeness-gate">Partition keys and the completeness gate<a class="headerlink" href="#partition-keys-and-the-completeness-gate" title="Permanent link">¶</a></h3>
+<p>Since 1.5 each window has a partition key (<a href="../../adr/0071-partition-spec-and-completeness-gate/">ADR-0071</a>),
+the window start written in a format that fits the grain: <code>2026-11-01</code> for a day or a week
+(the Monday), <code>2026-11</code> for a month, <code>2026</code> for a year, <code>2026-11-01T13</code> for an hour. Orchestrator
+integrations use the key to name one partition. The row has <code>partition_keys</code> (the windows the unit
+ran), each <code>intervals</code> entry has <code>partition_key</code>, and the events <code>unit.succeeded</code>,
+<code>unit.failed</code> and <code>unit.skipped</code> carry <code>partition_keys</code> too. The OpenLineage sink adds them as the
+run facet <code>pipeloom_partitions</code>.</p>
+<p>To change the spelling, set <code>partition_format</code> with the tokens <code>%Y</code>, <code>%m</code>, <code>%d</code> and <code>%H</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">incremental</span><span class="p">:</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="nt">input</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">raw</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="nt">interval</span><span class="p">:</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="nt">event_time</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ts</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nt">grain</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">day</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="nt">begin</span><span class="p">:</span><span class="w"> </span><span class="s">"2026-01-01"</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="nt">partition_format</span><span class="p">:</span><span class="w"> </span><span class="s">"%Y%m%d"</span>
+</code></pre></div>
+<p>Every token the grain needs must appear once, and none finer than the grain may. A bad format is
+PLP418 at validate time.</p>
+<p>When an interval model reads another interval model, a completeness gate judges each window
+before the unit runs. A complete window is ready when the upstream ledger covers all of it. The
+current, partial window is ready when the upstream has recorded some of it, so an upstream that
+ran an hour ago does not block a downstream that runs now; the downstream records its own ledger
+only up to what the upstream had, and the next run redoes the rest. The unit runs every ready
+window. Windows that are not ready are listed in <code>held_back</code> and in a warning, and a later run
+takes them. Only when no window is ready does the unit settle as skipped with
+<code>upstream_incomplete</code>; its descendants are skipped the same way, and the run does not fail. A
+window that starts before the upstream's <code>begin</code> can never be ready; the message says so, and
+moving a <code>begin</code> fixes it.</p>
 <h2 id="backfilling-a-range">Backfilling a range<a class="headerlink" href="#backfilling-a-range" title="Permanent link">¶</a></h2>
 <p><code>pipeloom backfill</code> runs interval models over a range you name instead of from <code>begin</code> to now
 (since 1.3):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pipeloom<span class="w"> </span>backfill<span class="w"> </span>--select<span class="w"> </span>daily_events<span class="w"> </span>--start<span class="w"> </span><span class="m">2026</span>-01-01<span class="w"> </span>--end<span class="w"> </span><span class="m">2026</span>-02-01
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pipeloom<span class="w"> </span>backfill<span class="w"> </span>--select<span class="w"> </span>daily_events<span class="w"> </span>--start<span class="w"> </span><span class="m">2026</span>-01-01<span class="w"> </span>--end<span class="w"> </span><span class="m">2026</span>-02-01
 </code></pre></div>
 <ul>
 <li><code>--start</code> and <code>--end</code> are ISO dates or date-times; a value without an offset is UTC. The range
