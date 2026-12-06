@@ -2421,6 +2421,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#amendment-2026-12-06-facet-pass-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment 2026-12-06: facet pass (1.7)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2502,6 +2513,15 @@
 <p><strong>Codes.</strong> None. PLX116 stays unused.</p>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">¶</a></h2>
 <p>Lineage works for <code>pipeloom run</code>, process-boundary runs and runs an orchestrator drives task by task, with stable ids across processes and retries of finalize. Sinks that want the plan get it without reading files, and third-party sinks keep working unchanged. The <code>columns</code> field and the hook are additive, so the plugin API stays (0, 5). Column-level lineage, dataset version facets and an input statistics facet are left for later; the <code>sql</code> facet is not planned. The Airflow mixin, the Marquez compose file and its check, and the docs guide land with the second half of this item.</p>
+<h2 id="amendment-2026-12-06-facet-pass-17">Amendment 2026-12-06: facet pass (1.7)<a class="headerlink" href="#amendment-2026-12-06-facet-pass-17" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong><code>sql</code> job facet.</strong> Reversed: models written with <code>@model</code> can call <code>ctx.sql("...")</code>, and the manifest keeps those literal queries in <code>nodes[].sql</code>. The unit job gets <code>sql</code> with the queries joined by <code>;</code> and the dialect when they all agree. A model without a literal query has no facet.</li>
+<li><strong><code>columnLineage</code> dataset facet.</strong> Built from the optional <code>nodes[].column_lineage</code>, coded against this shape because the manifest field is added by another change: output column to <code>{complete, inputs: [{node, column, kind: direct|indirect, subtype}]}</code>. An input node becomes a dataset through the same naming as inputs; <code>kind</code> and <code>subtype</code> become the transformation type and subtype. Without the field there is no facet. The accessor <code>_node_column_lineage</code> is the only code that knows the shape.</li>
+<li><strong>Explicit <code>lineage</code> facets.</strong> openlineage-python 1.55 ships a <code>lineage</code> dataset facet. The spec pages do not say it supersedes <code>columnLineage</code>, the client floor (1.52) predates it, and Marquez and the Airflow provider read <code>columnLineage</code>. Only <code>columnLineage</code> is emitted; the explicit facet is deferred.</li>
+<li><strong><code>dataQualityAssertions</code>, job type, parent and root run, naming</strong> were already done above and are unchanged. Facets use the classes of the pinned client, so their schema URLs are the spec's.</li>
+<li><strong>A throwing sink.</strong> A transport that raises, in <code>emit</code> or <code>plan_ready</code>, is counted by the bus against the sink's budget and never changes the exit code; a test runs the shop project with a transport that always raises.</li>
+<li><strong>Export.</strong> <code>pipeloom openlineage export --run RUN_ID [--output FILE] [--namespace N] [--dataset-namespace N]</code> replays the run's saved manifest and events (<code>runs/&lt;run_id&gt;/</code>) through the sink with the Airflow filter off and writes one OpenLineage event per line. The plugin adds it through <code>pipeloom.commands</code> because the core never imports a plugin. The roadmap calls it <code>lineage export</code>; it is <code>openlineage export</code> so it cannot collide with the core <code>lineage</code> command (column lineage). A missing run is PLX118, exit 1. No new codes.</li>
+</ul>
 <h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">¶</a></h2>
 <p>Accepted.</p>
 <h2 id="date">Date<a class="headerlink" href="#date" title="Permanent link">¶</a></h2>
