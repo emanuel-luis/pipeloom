@@ -40,6 +40,7 @@ airflow = ["pipeloom-airflow==1.5.0"]
 openlineage = ["pipeloom-openlineage==1.5.0"]
 duckdb = ["pipeloom-duckdb==1.5.0"]
 dagster = ["pipeloom-dagster==1.5.0"]
+otel = ["pipeloom-otel==1.5.0"]
 sqlglot = ["sqlglot>=26"]
 
 [project.urls]
@@ -90,6 +91,7 @@ pipeloom-spark = { workspace = true }
 pipeloom-databricks = { workspace = true }
 pipeloom-airflow = { workspace = true }
 pipeloom-openlineage = { workspace = true }
+pipeloom-otel = { workspace = true }
 pipeloom-duckdb = { workspace = true }
 pipeloom-dagster = { workspace = true }
 
@@ -111,6 +113,7 @@ src = [
     "plugins/pipeloom-databricks/src",
     "plugins/pipeloom-airflow/src",
     "plugins/pipeloom-openlineage/src",
+    "plugins/pipeloom-otel/src",
     "plugins/pipeloom-duckdb/src",
     "plugins/pipeloom-dagster/src",
 ]
@@ -135,6 +138,8 @@ files = [
     "plugins/pipeloom-airflow/tests",
     "plugins/pipeloom-openlineage/src",
     "plugins/pipeloom-openlineage/tests",
+    "plugins/pipeloom-otel/src",
+    "plugins/pipeloom-otel/tests",
     "plugins/pipeloom-duckdb/src",
     "plugins/pipeloom-duckdb/tests",
     "plugins/pipeloom-dagster/src",
@@ -167,7 +172,7 @@ disallow_subclassing_any = false
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 timeout = 60
-testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests", "plugins/pipeloom-dagster/tests"]
+testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests", "plugins/pipeloom-dagster/tests", "plugins/pipeloom-otel/tests"]
 pythonpath = ["."]
 markers = [
     "spark: needs local Spark (PIPELOOM_TEST_SPARK=classic, Linux or macOS, Java)",
@@ -190,6 +195,7 @@ source = [
   "plugins/pipeloom-databricks/src/pipeloom_databricks",
   "plugins/pipeloom-airflow/src/pipeloom_airflow",
   "plugins/pipeloom-openlineage/src/pipeloom_openlineage",
+  "plugins/pipeloom-otel/src/pipeloom_otel",
   "plugins/pipeloom-duckdb/src/pipeloom_duckdb",
   "plugins/pipeloom-dagster/src/pipeloom_dagster",
 ]
@@ -316,6 +322,12 @@ name = "The core never imports the OpenLineage plugin or client"
 type = "forbidden"
 source_modules = ["pipeloom"]
 forbidden_modules = ["pipeloom_openlineage", "openlineage"]
+
+[[tool.importlinter.contracts]]
+name = "The core never imports the OpenTelemetry plugin or SDK"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_otel", "opentelemetry"]
 
 [[tool.importlinter.contracts]]
 name = "The core never imports the DuckDB plugin or DuckDB"

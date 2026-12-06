@@ -27,6 +27,7 @@ members = [
     "pipeloom-databricks",
     "pipeloom-duckdb",
     "pipeloom-openlineage",
+    "pipeloom-otel",
     "pipeloom-pandas",
     "pipeloom-polars",
     "pipeloom-spark",
@@ -3931,6 +3932,9 @@ duckdb = [
 openlineage = [
     { name = "pipeloom-openlineage" },
 ]
+otel = [
+    { name = "pipeloom-otel" },
+]
 pandas = [
     { name = "pipeloom-pandas" },
 ]
@@ -3986,6 +3990,7 @@ requires-dist = [
     { name = "pipeloom-databricks", marker = "extra == 'databricks'", editable = "plugins/pipeloom-databricks" },
     { name = "pipeloom-duckdb", marker = "extra == 'duckdb'", editable = "plugins/pipeloom-duckdb" },
     { name = "pipeloom-openlineage", marker = "extra == 'openlineage'", editable = "plugins/pipeloom-openlineage" },
+    { name = "pipeloom-otel", marker = "extra == 'otel'", editable = "plugins/pipeloom-otel" },
     { name = "pipeloom-pandas", marker = "extra == 'pandas'", editable = "plugins/pipeloom-pandas" },
     { name = "pipeloom-polars", marker = "extra == 'polars'", editable = "plugins/pipeloom-polars" },
     { name = "pipeloom-spark", extras = ["local"], marker = "extra == 'spark'", editable = "plugins/pipeloom-spark" },
@@ -3994,7 +3999,7 @@ requires-dist = [
     { name = "rich", specifier = ">=13.7" },
     { name = "sqlglot", marker = "extra == 'sqlglot'", specifier = ">=26" },
 ]
-provides-extras = ["polars", "pandas", "spark", "databricks", "airflow", "openlineage", "duckdb", "dagster", "sqlglot"]
+provides-extras = ["polars", "pandas", "spark", "databricks", "airflow", "openlineage", "duckdb", "dagster", "otel", "sqlglot"]
 
 [package.metadata.requires-dev]
 airflow = [
@@ -4118,6 +4123,23 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "openlineage-python", specifier = ">=1.52.0,<2" },
+    { name = "pipeloom", editable = "." },
+]
+
+[[package]]
+name = "pipeloom-otel"
+version = "1.5.0"
+source = { editable = "plugins/pipeloom-otel" }
+dependencies = [
+    { name = "opentelemetry-exporter-otlp-proto-http" },
+    { name = "opentelemetry-sdk" },
+    { name = "pipeloom" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.30,<2" },
+    { name = "opentelemetry-sdk", specifier = ">=1.30,<2" },
     { name = "pipeloom", editable = "." },
 ]
 
