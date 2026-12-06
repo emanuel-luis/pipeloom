@@ -28,6 +28,17 @@ def relation_name(catalog: str | None, schema: str, name: str) -> str:
     return ".".join(p for p in (catalog, schema, name) if p)
 
 
+def asset_path(
+    project: str, target: str, name: str, schema: str | None = None, catalog: str | None = None
+) -> tuple[str, ...]:
+    """The parts of a dataset identity for an orchestrator whose asset keys are paths: project,
+    target, then catalog (when set), schema and name of a relation, or the model name when it has
+    none (ADR-0066). The same fields as `asset_uri`, never joined."""
+    if schema is None:
+        return (project, target, name)
+    return tuple(p for p in (project, target, catalog, schema, name) if p)
+
+
 def asset_uri(
     template: str, *, project: str, target: str, model: str, relation: str, unique_id: str
 ) -> str:

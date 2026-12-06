@@ -17,6 +17,7 @@ from dagster import AssetExecutionContext
 from pipeloom.artifacts.unit_graph import build_unit_graph
 from pipeloom.config.models import IntervalConfig
 from pipeloom.diagnostics import Report
+from pipeloom.plan.identity import asset_path
 from pipeloom.plan.manifest import manifest_bytes, read_manifest
 from pipeloom.plan.model import Plan, PlanNode, PlanSelection
 from pipeloom.runtime import intervals
@@ -37,9 +38,9 @@ def asset_key(plan: Plan, node: PlanNode) -> dg.AssetKey:
     the canonical dataset identity (ADR-0055)."""
     rel, meta = node.relation, plan.metadata
     if rel is None:
-        return dg.AssetKey([meta.project, meta.target, node.name])
-    parts = [meta.project, meta.target, rel.catalog, rel.schema, rel.name]
-    return dg.AssetKey([p for p in parts if p])
+        return dg.AssetKey(list(asset_path(meta.project, meta.target, node.name)))
+    path = asset_path(meta.project, meta.target, rel.name, rel.schema, rel.catalog)
+    return dg.AssetKey(list(path))
 
 
 def partitions(interval: IntervalConfig) -> dg.TimeWindowPartitionsDefinition:
@@ -88,11 +89,7 @@ def _results(
     for name, block in blocking.items():
         sev = dg.AssetCheckSeverity.ERROR if block else dg.AssetCheckSeverity.WARN
         e = found.get(name)
-        if e is None:  # an up-to-date interval unit evaluates nothing
-            meta: dict[str, Any] = {"evaluated": False}
-            out.append(
-                dg.AssetCheckResult(check_name=name, asset_key=key, passed=True, metadata=meta)
-            )
+        if e is None:  # no result, no claim: Dagster records the check as not evaluated
             continue
         failed = int(e.get("failed") or 0)
         out.append(
@@ -118,6 +115,7 @@ def _asset(
     deps: list[dg.AssetKey],
     cmd: UnitCommand,
     name: str,
+    retry: dg.RetryPolicy | None,
     env: Mapping[str, str] | None,
 ) -> dg.AssetsDefinition:
     interval = node.config.incremental.interval if node.config.incremental else None
@@ -130,7 +128,9 @@ def _asset(
         metadata={"pipeloom/unit_id": unit_id, "pipeloom/model": node.name},
     )
 
-    @dg.multi_asset(name=name, specs=[spec], check_specs=checks, can_subset=False)
+    @dg.multi_asset(
+        name=name, specs=[spec], check_specs=checks, can_subset=False, retry_policy=retry
+    )
     def run(context: AssetExecutionContext) -> Any:
         pkey = context.partition_key if pdef is not None and context.has_partition_key else None
         outcome = run_unit(cmd, f"dagster-{context.run.run_id}", pkey, env)
@@ -142,7 +142,14 @@ def _asset(
                 f"{error.get('code', '')} {error.get('message', '')}".strip(),
                 metadata={"output": outcome.output},
             )
-        row = outcome.row or {}
+        row = outcome.row
+        if row is None or row.get("status") == "skipped":
+            why = "no attempt file" if row is None else f"skipped: {row.get('skip_reason')}"
+            held = (row or {}).get("held_back")
+            raise dg.Failure(
+                description=f"unit {unit_id} produced nothing ({why})",
+                metadata={"output": outcome.output, "held_back": held or []},
+            )
         yield dg.MaterializeResult(
             asset_key=key,
             metadata={
@@ -232,6 +239,7 @@ def definitions(
                 [keys[p] for p in u.parents],
                 cmd,
                 _op_name(u.unit_id, taken),
+                dg.RetryPolicy(max_retries=u.retries, delay=u.retry_delay_s) if u.retries else None,
                 env,
             )
         )

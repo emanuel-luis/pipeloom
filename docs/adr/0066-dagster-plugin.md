@@ -42,7 +42,7 @@ from `build_unit_graph` ([ADR-0049](0049-artifact-schemas-and-orchestrator-proto
 
 **Assets.** One asset per unit. Intermediate models are assets too (a `multi_asset` needs one
 output, and they are persisted), unlike the unit graph's `assets` list. The key is project, target,
-catalog (when set), schema and name, the same fields as the URI of ADR-0055; a model without a
+catalog (when set), schema and name, the same fields as the URI of ADR-0055, built by `pipeloom.plan.identity.asset_path`; a model without a
 relation uses project, target and model name. Parent units are the `deps`. Sources are not assets.
 
 **Materialization.** The step runs `python -m pipeloom run` with the unit argv, the run id
@@ -56,8 +56,13 @@ PLQ303, where the data is written: the step reports the materialization and the 
 `expectations` of scope `table` in the attempt row. A test is blocking when `on_violation` is `fail` and
 `blocking` is not false: the spec is blocking and a failure has severity ERROR. Otherwise the severity
 is WARN. A failed blocking result is yielded last, because Dagster 1.10 ends the step at the first one.
-A test with no result in the row (an up-to-date interval unit) is reported passed with
-`evaluated: false`.
+A test with no result in the row is not reported: Dagster shows it as not evaluated, never as passed.
+
+**Skips and retries.** When the unit leaves no attempt file, or its newest attempt is skipped (the
+completeness gate of ADR-0071, `upstream_incomplete`), the step raises `Failure` with the skip reason and
+the held back keys, and records no materialization and no check result. A unit that settles
+`up_to_date` succeeds: Dagster records a materialization though no work ran. A model with retries gets
+`RetryPolicy(max_retries, delay=retry_delay)`; Dagster cannot express `retry_on`, so it retries every failure.
 
 **Partitions.** An interval model gets a `TimeWindowPartitionsDefinition` in UTC with the cron of its
 grain, the grain-truncated `begin` as start and the partition format of ADR-0071 as `fmt`; its tokens

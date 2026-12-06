@@ -45,7 +45,7 @@ def daily(ctx, raw):
     return raw
 
 
-@model(inputs={"raw": source("raw", "events")}, materialized="table")
+@model(inputs={"raw": source("raw", "events")}, materialized="table", retries=2, retry_delay=3)
 def plain(ctx, raw):
     return raw
 
@@ -156,3 +156,58 @@ def test_the_tpch_polars_example_loads_with_one_asset_per_model() -> None:
     defs = definitions(EXAMPLES / "tpch_polars", "dev")
     n = sum(len(list(a.specs)) for a in assets_of(defs))
     assert n == len(assets_of(defs)) == 9  # the nine models of the example
+
+
+def test_asset_keys_come_from_the_identity_helper() -> None:
+    from pipeloom.plan.identity import asset_path
+
+    assert asset_path("p", "t", "n") == ("p", "t", "n")
+    assert asset_path("p", "t", "n", "s") == ("p", "t", "s", "n")
+    assert asset_path("p", "t", "n", "s", "c") == ("p", "t", "c", "s", "n")
+
+
+def test_model_retries_become_a_retry_policy(project: Path) -> None:
+    defs = definitions(project, "dev")
+    policy = {a.op.name: a.op.retry_policy for a in assets_of(defs)}
+    plain = policy["plain"]
+    assert plain is not None and plain.max_retries == 2 and plain.delay == 3
+    assert policy["daily"] is None
+
+
+def test_a_partition_held_back_by_its_upstream_is_a_failure(project: Path) -> None:
+    # reviewer repro: a downstream window alone, before its upstream ran, is skipped by the gate
+    (project / "models" / "down.py").write_text(
+        "from pipeloom import model, ref\n\n\n@model(\n    inputs={'d': ref('daily')},\n"
+        "    materialized='incremental',\n    incremental={'input': 'd', 'interval': "
+        "{'event_time': 'ts', 'grain': 'day', 'begin': '2026-01-01'}},\n    data_tests=[{'name': "
+        "'t', 'check': {'not_null': ['id']}}],\n)\ndef down(ctx, d):\n    return d\n",
+        encoding="utf-8",
+    )
+    defs = definitions(project, "dev")
+    result = dg.materialize(
+        assets_of(defs),
+        selection=[key("down")],
+        partition_key="2026-01-02",
+        raise_on_error=False,
+    )
+    assert not result.success
+    failure = next(e for e in result.all_events if e.is_step_failure)
+    assert "skipped: upstream_incomplete" in str(failure.event_specific_data.error)  # type: ignore[union-attr]
+    assert not result.get_asset_materialization_events()
+    assert not result.get_asset_check_evaluations()
+
+
+def test_a_partition_already_in_the_ledger_does_no_work(project: Path) -> None:
+    defs = definitions(project, "dev")
+    for _ in range(2):
+        result = dg.materialize(
+            assets_of(defs), selection=[key("daily")], partition_key="2026-01-02"
+        )
+        assert result.success
+        assert len(result.get_asset_materialization_events()) == 1
+    attempt = next(
+        (project / "target" / "runs" / f"dagster-{result.run_id}" / "units" / "daily").glob(
+            "*.json"
+        )
+    )
+    assert json.loads(attempt.read_text(encoding="utf-8"))["outcome"] == "up_to_date"

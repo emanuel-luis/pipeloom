@@ -56,9 +56,20 @@ the checks read the table results of its attempt file.
 | `on_violation: warn` | not blocking, severity WARN |
 
 A failed data test leaves the data written (PLQ303), so the asset is materialized and the check is
-failed. A failed blocking check fails the step and stops the downstream assets, as in Dagster. A unit
-that evaluated no data test (an interval unit with nothing to run) reports its checks as passed with
-`evaluated: false` in the metadata.
+failed. A failed blocking check fails the step and stops the downstream assets, as in Dagster. A check with
+no result in the attempt file is not reported, so Dagster shows it as not evaluated, never as passed.
+
+## Skipped units
+
+When the unit leaves no attempt file, or its newest attempt is skipped (for example
+`upstream_incomplete`, when a downstream window is run before its upstream has produced it), the step
+fails with the skip reason and the held back keys. No materialization and no check result is recorded.
+
+## Retries
+
+A model with `retries` above zero gets a Dagster `RetryPolicy` with that many retries and the
+`retry_delay` of the model. Dagster cannot express `retry_on`, so it retries every failed step, not
+only transient ones.
 
 ## Partitions
 
@@ -73,5 +84,7 @@ as a partition once it is complete, so the current partial window is not offered
 
 - The artifacts root must be visible to the process that runs Dagster. The plugin does not run
   `pipeloom finalize`; run it after a Dagster run when you want `run_results.json`.
+- Materializing a partition whose window is already in the ledger does no work (the unit settles with
+  `outcome: up_to_date`), and Dagster still records a materialization for it.
 - A stop request kills the child process; there is no cancel grace.
 - Sources are not assets, and `--full-refresh` is not passed.
