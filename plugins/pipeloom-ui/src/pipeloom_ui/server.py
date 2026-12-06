@@ -105,8 +105,7 @@ class Handler(BaseHTTPRequestHandler):
             case ["api", "run", run_id, "graph"]:
                 self._json(store.graph(run_id))
             case ["api", "run", run_id, "events"]:
-                raw = (query.get("offset") or ["0"])[0]
-                self._json(store.events(run_id, int(raw) if raw.isdigit() else 0))
+                self._json(store.events(run_id, (query.get("cursor") or [""])[0]))
             case ["api", "diff"]:
                 a, b = (query.get("a") or [""])[0], (query.get("b") or [""])[0]
                 self._json(store.diff(a, b))

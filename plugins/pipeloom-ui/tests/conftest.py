@@ -41,7 +41,14 @@ def artifacts(tmp_path: Path) -> Path:
         (folder / "manifest.json").write_text(json.dumps(_manifest(checksum)))
         rows = [
             {"unique_id": "model.p.a", "status": "succeeded", "duration_ms": 5},
-            {"unique_id": "model.p.b", "status": "failed", "partition_keys": ["2026-12-01"]},
+            {
+                "unique_id": "model.p.b",
+                "status": "failed",
+                "partition_keys": ["2026-12-01"],
+                "watermark_before": "WM-BEFORE",
+                "watermark_after": "WM-AFTER",
+                "error": {"code": "PLX001", "message": "ERROR-TEXT"},
+            },
         ]
         run = {
             "run_id": run_id,
@@ -52,7 +59,11 @@ def artifacts(tmp_path: Path) -> Path:
         }
         (folder / "run_results.json").write_text(json.dumps({"run": run, "results": rows}))
         (folder / "events" / "inv1.jsonl").write_text(
-            "\n".join(json.dumps({"type": f"e{i}", "seq": i}) for i in range(3)) + "\n"
+            "\n".join(
+                json.dumps({"type": f"e{i}", "seq": i, "data": {"v": "EVENT-DATA"}})
+                for i in range(3)
+            )
+            + "\n"
         )
     return tmp_path
 

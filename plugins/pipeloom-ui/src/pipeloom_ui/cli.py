@@ -45,8 +45,13 @@ def ui(ctx: click.Context, artifacts: Path, port: int, open_: bool) -> None:
 
 @ui.command("export")
 @click.argument("out", type=click.Path(file_okay=False, path_type=Path))
+@click.option(
+    "--include-values",
+    is_flag=True,
+    help="Keep watermark values, error text and event data (counts and schema only by default).",
+)
 @click.pass_obj
-def export(store: Store, out: Path) -> None:
+def export(store: Store, out: Path, include_values: bool) -> None:
     """Write the viewer and its data to OUT; open OUT/index.html (works from file://)."""
     if out.exists() and any(out.iterdir()):
         raise click.UsageError(f"{out} is not empty")
@@ -54,8 +59,8 @@ def export(store: Store, out: Path) -> None:
     data: dict[str, object] = {"api/runs": runs}
     for run in runs:
         run_id = run["run_id"]
-        data[f"api/run/{run_id}/graph"] = store.graph(run_id)
-        data[f"api/run/{run_id}/events"] = store.events(run_id)
+        data[f"api/run/{run_id}/graph"] = store.graph(run_id, include_values)
+        data[f"api/run/{run_id}/events"] = store.events(run_id, values=include_values)
     out.mkdir(parents=True, exist_ok=True)
     index = asset("index.html").replace(b"<!--DATA-->", b'<script src="data.js"></script>')
     (out / "index.html").write_bytes(index)

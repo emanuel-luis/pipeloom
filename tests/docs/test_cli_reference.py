@@ -14,11 +14,17 @@ from pipeloom.cli import main
 ROOT = Path(__file__).resolve().parents[2]
 CLI_PAGE = ROOT / "docs" / "reference" / "cli.md"
 DATABRICKS = "pipeloom databricks"
+UI = "pipeloom ui"
 
 
 def _databricks() -> click.Command:
     cli = pytest.importorskip("pipeloom_databricks.cli")
     return cli.databricks  # type: ignore[no-any-return]
+
+
+def _ui() -> click.Command:
+    cli = pytest.importorskip("pipeloom_ui.cli")
+    return cli.ui  # type: ignore[no-any-return]
 
 
 def walk(cmd: click.Command, path: str) -> Iterator[tuple[str, click.Command]]:
@@ -49,6 +55,10 @@ def is_databricks(path: str) -> bool:
     return path == DATABRICKS or path.startswith(f"{DATABRICKS} ")
 
 
+def is_ui(path: str) -> bool:
+    return path == UI or path.startswith(f"{UI} ")
+
+
 def test_every_core_command_and_option_has_help() -> None:
     assert missing_help(list(walk(main, "pipeloom"))) == []
 
@@ -58,7 +68,7 @@ def test_every_databricks_command_and_option_has_help() -> None:
 
 
 def test_every_core_command_is_in_the_table() -> None:
-    rows = {r for r in table_rows() if not is_databricks(r)}
+    rows = {r for r in table_rows() if not is_databricks(r) and not is_ui(r)}
     names = {path for path, _ in walk(main, "pipeloom")} - {"pipeloom"}
     assert sorted(names - rows) == []
     assert sorted(rows - names) == []
@@ -67,5 +77,16 @@ def test_every_core_command_is_in_the_table() -> None:
 def test_every_databricks_command_is_in_the_table() -> None:
     rows = {r for r in table_rows() if is_databricks(r)}
     names = {path for path, _ in walk(_databricks(), DATABRICKS)}
+    assert sorted(names - rows) == []
+    assert sorted(rows - names) == []
+
+
+def test_every_ui_command_and_option_has_help() -> None:
+    assert missing_help(list(walk(_ui(), UI))) == []
+
+
+def test_every_ui_command_is_in_the_table() -> None:
+    rows = {r for r in table_rows() if is_ui(r)}
+    names = {path for path, _ in walk(_ui(), UI)}
     assert sorted(names - rows) == []
     assert sorted(rows - names) == []

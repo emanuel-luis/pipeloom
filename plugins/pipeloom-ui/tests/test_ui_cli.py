@@ -29,6 +29,26 @@ def test_export_writes_static_site(artifacts: Path, tmp_path: Path) -> None:
     assert again.exit_code == 2
 
 
+def test_export_drops_row_values_by_default(artifacts: Path, tmp_path: Path) -> None:
+    out = tmp_path / "site"
+    r = CliRunner().invoke(main, ["ui", "--artifacts", str(artifacts), "export", str(out)])
+    assert r.exit_code == 0, r.output
+    data = (out / "data.js").read_text(encoding="utf-8")
+    assert "PLX001" in data
+    for secret in ("WM-BEFORE", "WM-AFTER", "ERROR-TEXT", "EVENT-DATA"):
+        assert secret not in data
+
+
+def test_export_include_values_keeps_them(artifacts: Path, tmp_path: Path) -> None:
+    out = tmp_path / "site"
+    args = ["ui", "--artifacts", str(artifacts), "export", "--include-values", str(out)]
+    r = CliRunner().invoke(main, args)
+    assert r.exit_code == 0, r.output
+    data = (out / "data.js").read_text(encoding="utf-8")
+    for secret in ("WM-BEFORE", "WM-AFTER", "ERROR-TEXT", "EVENT-DATA"):
+        assert secret in data
+
+
 def test_serve_port_and_open(artifacts: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     opened: list[str] = []
     monkeypatch.setattr(UiServer, "serve_forever", lambda self: None)

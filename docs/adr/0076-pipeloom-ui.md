@@ -1,6 +1,6 @@
 # ADR-0076: pipeloom-ui, a read-only local viewer
 
-Architecture: [Section 8, CLI](../architecture.md). Roadmap 1.8 (ships as 1.8.x). The MCP server is ADR-0062; this ADR only references it.
+Architecture: [Section 8, CLI](../architecture.md). Roadmap 1.8 (ships as 1.8.x). The MCP server and the read layer are separate items of 1.8; this ADR does not depend on them.
 
 ## Context
 
@@ -33,3 +33,7 @@ Architecture: [Section 8, CLI](../architecture.md). Roadmap 1.8 (ships as 1.8.x)
 
 - One request thread per connection and whole-file reads are fine for local use; large event logs are paged. A viewer for a shared host would need a different design.
 - The store reads the files the CLI writes. A schema change in an artifact needs a change here, until the read layer replaces it.
+- The event tail keeps one line cursor per events file, passed to and from the browser as an opaque string, and orders new events by (ts, seq), because every invocation writes its own file.
+- `ui export` shows counts and schema only: watermark values, error text and event data are dropped unless `--include-values` is passed (roadmap, data leaks).
+
+Provenance: designed from this project's artifact layout and the public Python `http.server` documentation and OWASP guidance on DNS rebinding; no code was copied.

@@ -63,8 +63,10 @@ def test_serves_index_and_api(server: UiServer) -> None:
     assert runs[0]["run_id"] == RUN2
     graph = json.loads(get(server, f"{base}/api/run/{RUN}/graph").read())
     assert {n["name"]: n["status"] for n in graph["nodes"]} == {"a": "succeeded", "b": "failed"}
-    page = json.loads(get(server, f"{base}/api/run/{RUN}/events?offset=1").read())
-    assert [e["seq"] for e in page["events"]] == [1, 2] and page["next"] == 3
+    page = json.loads(get(server, f"{base}/api/run/{RUN}/events").read())
+    assert [e["seq"] for e in page["events"]] == [0, 1, 2]
+    rest = json.loads(get(server, f"{base}/api/run/{RUN}/events?cursor={page['next']}").read())
+    assert rest["events"] == []
     diff = json.loads(get(server, f"{base}/api/diff?a={RUN}&b={RUN2}").read())
     assert diff["changed"] == {"model.p.b": ["code"]}
 

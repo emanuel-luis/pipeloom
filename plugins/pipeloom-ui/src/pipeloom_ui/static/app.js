@@ -3,7 +3,7 @@ const COLORS = {succeeded: "#8fd18f", failed: "#e88", skipped: "#ccc", cancelled
 const $ = (id) => document.getElementById(id);
 const STATIC = window.PIPELOOM_DATA || null;
 const SVG = "http://www.w3.org/2000/svg";
-let nodes = new Map(), diff = null, offset = 0, current = null;
+let nodes = new Map(), diff = null, cursor = "", current = null;
 
 async function get(path) {
   if (STATIC) return STATIC[path.split("?")[0]] ?? null;
@@ -72,11 +72,11 @@ function select(n) {
 
 async function tail() {
   if (!current) return;
-  const r = await get("api/run/" + encodeURIComponent(current) + "/events?offset=" + offset);
+  const r = await get("api/run/" + encodeURIComponent(current) + "/events?cursor=" + encodeURIComponent(cursor));
   if (!r) return;
   const box = $("events");
   for (const e of r.events) box.append((e.ts || "") + " " + e.type + " " + (e.model || "") + " " + (e.level || "") + "\n");
-  offset = r.next;
+  cursor = r.next;
   box.scrollTop = box.scrollHeight;
 }
 
@@ -85,7 +85,7 @@ async function graphOf(runId) {
 }
 
 async function open(runId) {
-  current = runId; offset = 0; diff = null;
+  current = runId; cursor = ""; diff = null;
   $("events").textContent = "";
   const g = await graphOf(runId);
   if (g) drawGraph(g);

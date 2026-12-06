@@ -21,7 +21,7 @@ Options: `--artifacts DIR` (the folder that holds `runs/`, default `target`), `-
 $ pipeloom ui --artifacts target export site/
 ```
 
-`export` writes `index.html`, `app.js` and `data.js`, which you can open from disk or publish. It holds the first 500 events of each run and no diff view.
+`export` writes `index.html`, `app.js` and `data.js`, which you can open from disk or publish. It holds the first 500 events of each run and no diff view. By default it keeps counts and schema only: watermark values, error text and event data are dropped. `--include-values` keeps them, so share such an export only with people who may see that data.
 
 ## Safety
 
