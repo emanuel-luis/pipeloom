@@ -285,6 +285,10 @@
          <lastmod>2026-12-06</lastmod>
     </url>
     <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0072-airflow-partitions-and-watcher-settling/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/examples/</loc>
          <lastmod>2026-12-06</lastmod>
     </url>

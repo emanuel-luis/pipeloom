@@ -2726,8 +2726,12 @@ hash are already in it. For the example in the recipe a unit looks like this:</p
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span>--select<span class="w"> </span>unit:orders<span class="w"> </span>--run-id<span class="w"> </span>gha-1-1<span class="w"> </span>--expect-plan-hash<span class="w"> </span>&lt;sha256&gt;
 </code></pre></div>
 <p>You may add these options to a unit command: <code>--orchestrator-id KEY=VALUE</code> (repeatable, stored in
-the attempt file, the run results and every event), <code>--log-format json</code>, <code>--cancel-grace DURATION</code>
-and <code>--full-refresh</code>. A unit invocation takes no run lock, writes no <code>run_results.json</code> and never
+the attempt file, the run results and every event), <code>--log-format json</code>, <code>--cancel-grace DURATION</code>,
+<code>--full-refresh</code> and, since 1.5, <code>--partition-key KEY</code>. With a key, an interval model runs exactly the
+window the key names under its own partition format (<code>2026-11-01</code> for a day, see
+<a href="../../adr/0071-partition-spec-and-completeness-gate/">ADR-0071</a>); a window the ledger already holds is
+not run again, and a key no selected interval model can read is PLX133. Pass the same key to every
+unit of one run. A unit invocation takes no run lock, writes no <code>run_results.json</code> and never
 retries on its own.</p>
 <h2 id="5-plan-hash-mismatch-and-setup-failures">5. Plan hash mismatch and setup failures<a class="headerlink" href="#5-plan-hash-mismatch-and-setup-failures" title="Permanent link">¶</a></h2>
 <p><code>--expect-plan-hash</code> stops the unit with PLX103 when its plan is not the one you prepared. That is

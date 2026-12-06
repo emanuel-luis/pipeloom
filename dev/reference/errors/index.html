@@ -3562,6 +3562,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#plx133" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLX133
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3672,6 +3683,17 @@
     <span class="md-ellipsis">
       
         PLA009
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pla010" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLA010
       
     </span>
   </a>
@@ -3865,6 +3887,34 @@
     <span class="md-ellipsis">
       
         PLV001
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experimental" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Experimental">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#plw001" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLW001
       
     </span>
   </a>
@@ -5648,6 +5698,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#plx133" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLX133
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5758,6 +5819,17 @@
     <span class="md-ellipsis">
       
         PLA009
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pla010" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLA010
       
     </span>
   </a>
@@ -5951,6 +6023,34 @@
     <span class="md-ellipsis">
       
         PLV001
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#experimental" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Experimental
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Experimental">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#plw001" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLW001
       
     </span>
   </a>
@@ -6264,7 +6364,7 @@
 <p>The model output does not match its declared columns: a column is missing or extra, a logical type differs from the declared dtype, or a column with nullable: false holds a null (NaN counts as null). The check runs after the expectations and before the schema policy, the quarantine write and the table write, so nothing is written. Permanent.</p>
 <h3 id="plm209">PLM209<a class="headerlink" href="#plm209" title="Permanent link">¶</a></h3>
 <p>Interval cannot be used. Severity: error. Status: active. Since: 1.3.</p>
-<p>An interval model cannot run a window: the event_time column is missing from the incremental input or from the model output, it is not a timestamp or date column (hour grain needs a timestamp), or the interval ledger in the state store holds something else. Nothing is read in full and the failing window writes nothing; earlier windows of the unit stay committed. A model output row whose event_time falls outside its window fails the write with PLM206 instead. Permanent.</p>
+<p>An interval model cannot run a window: the event_time column is missing from the incremental input or from the model output, it is not a timestamp or date column (hour grain needs a timestamp), or the interval ledger in the state store holds something else. Nothing is read in full and the failing window writes nothing; earlier windows of the unit stay committed. A model output row whose event_time falls outside its window fails the write with PLM206 instead. Since 1.5, <code>run --partition-key</code> also fails here when the key names a window before the model's begin or one that starts after the run's start: such a key is never reported as up to date. Permanent.</p>
 <h3 id="plm210">PLM210<a class="headerlink" href="#plm210" title="Permanent link">¶</a></h3>
 <p>Null cursor value. Severity: error. Status: active. Since: 1.3.</p>
 <p>A watermark model sets incremental.on_cursor_value_missing: raise (ADR-0027 amendment 1.3), and its incremental input holds rows whose cursor column is null. The message names the model and the count. Nothing is written and the watermark does not move. Fix the data, or set exclude (drop and count the rows) or include (keep them in every batch). Permanent.</p>
@@ -6349,6 +6449,9 @@
 <h3 id="plx132">PLX132<a class="headerlink" href="#plx132" title="Permanent link">¶</a></h3>
 <p>Nothing to backfill. Severity: error. Status: active. Since: 1.3.</p>
 <p>pipeloom backfill runs interval models (ADR-0054), and the selection holds none, or --mark-done was given with selected models that have no incremental.interval (mark-done runs nothing, so it cannot run them). The message lists those models. Nothing runs and no run id is used. Select the interval models, and run the others with pipeloom run. Exit code 2.</p>
+<h3 id="plx133">PLX133<a class="headerlink" href="#plx133" title="Permanent link">¶</a></h3>
+<p>Partition key names no window. Severity: error. Status: active. Since: 1.5.</p>
+<p>pipeloom run --partition-key (ADR-0072) gave a key that a selected interval model cannot read under its partition spec: the wrong shape for its partition_format, a date that does not exist, or a week key that is not a Monday. The message lists the models. Nothing runs and no run id is used. Write the key as the model's format does (the default for a day is 2026-11-01). Exit code 2.</p>
 <h2 id="renderers">Renderers<a class="headerlink" href="#renderers" title="Permanent link">¶</a></h2>
 <h3 id="pla001">PLA001<a class="headerlink" href="#pla001" title="Permanent link">¶</a></h3>
 <p>Unsupported execution mode. Severity: error. Status: active. Since: 0.6.</p>
@@ -6377,6 +6480,9 @@
 <h3 id="pla009">PLA009<a class="headerlink" href="#pla009" title="Permanent link">¶</a></h3>
 <p>WATCHER producer ended without run results. Severity: error. Status: active. Since: 0.9.</p>
 <p>The producer task of a WATCHER DAG ended, but neither an attempt file of the unit nor run_results.json appeared under the artifacts root within the grace period. The producer was killed or failed before it ran the unit. The watcher fails, and a retry of the watcher runs the unit itself.</p>
+<h3 id="pla010">PLA010<a class="headerlink" href="#pla010" title="Permanent link">¶</a></h3>
+<p>Partitioned assets unavailable. Severity: error. Status: active. Since: 1.5.</p>
+<p>RenderConfig.partitioned_assets (experimental, ADR-0072) needs Airflow 3.3 or later: Airflow 3.2 has partitioned timetables but tasks cannot add partitions to their asset events. The message names the installed version. Upgrade Airflow, or leave partitioned_assets off. Other misuse (no emit_assets, or the kubernetes or databricks mode) is PLA002.</p>
 <h3 id="pld001">PLD001<a class="headerlink" href="#pld001" title="Permanent link">¶</a></h3>
 <p>Task limit exceeded. Severity: error. Status: active. Since: 0.5.</p>
 <p>A Databricks job would hold more than 1,000 tasks, its finalize task included. Set task_grouping in the deploy block, or split the project into pipelines.</p>
@@ -6426,6 +6532,10 @@
 <h3 id="plv001">PLV001<a class="headerlink" href="#plv001" title="Permanent link">¶</a></h3>
 <p>The mapping form of sources is deprecated. Severity: warning. Status: active. Since: 1.4.</p>
 <p>A sources block in pipeloom.yml (top-level or under a target) maps group names to groups, and tables map table names to entries. Since 1.4 sources is a list of groups with name, and tables a list of tables with name (ADR-0070). The mapping form keeps working until 2.0, which removes it. Reported once per block, at its sources key. The hint links the migration guide. A warning never fails a command.</p>
+<h2 id="experimental">Experimental<a class="headerlink" href="#experimental" title="Permanent link">¶</a></h2>
+<h3 id="plw001">PLW001<a class="headerlink" href="#plw001" title="Permanent link">¶</a></h3>
+<p>Experimental feature in use. Severity: warning. Status: active. Since: 1.5.</p>
+<p>The configuration uses a feature marked experimental (docs/reference/stability.md): it is outside the stability guarantees and can change or disappear in any release. Today this is the Airflow plugin's RenderConfig.partitioned_assets (ADR-0072). The message names the feature. The DAG still renders and runs. It is promoted to stable or removed within two minor releases after the one that added it; the CHANGELOG says which.</p>
 
 
 

@@ -4104,7 +4104,15 @@ process executor uses it.</p>
 <a id="__codelineno-41-56" name="__codelineno-41-56" href="#__codelineno-41-56"></a>                               timeout, how long running units may finish
 <a id="__codelineno-41-57" name="__codelineno-41-57" href="#__codelineno-41-57"></a>                               before they are killed, as 30s, 2m or 30.
 <a id="__codelineno-41-58" name="__codelineno-41-58" href="#__codelineno-41-58"></a>                               Default: the setting, else 30s.
-<a id="__codelineno-41-59" name="__codelineno-41-59" href="#__codelineno-41-59"></a>  --help                       Show this message and exit.
+<a id="__codelineno-41-59" name="__codelineno-41-59" href="#__codelineno-41-59"></a>  --partition-key KEY          Run the interval models of the selection over
+<a id="__codelineno-41-60" name="__codelineno-41-60" href="#__codelineno-41-60"></a>                               the one window this partition key names under
+<a id="__codelineno-41-61" name="__codelineno-41-61" href="#__codelineno-41-61"></a>                               each model's own partition spec (ADR-0071), as
+<a id="__codelineno-41-62" name="__codelineno-41-62" href="#__codelineno-41-62"></a>                               pipeloom backfill does for a range: windows the
+<a id="__codelineno-41-63" name="__codelineno-41-63" href="#__codelineno-41-63"></a>                               ledger holds are not run again. Models without
+<a id="__codelineno-41-64" name="__codelineno-41-64" href="#__codelineno-41-64"></a>                               incremental.interval run as in a normal run.
+<a id="__codelineno-41-65" name="__codelineno-41-65" href="#__codelineno-41-65"></a>                               Not with --full-refresh. A key that names no
+<a id="__codelineno-41-66" name="__codelineno-41-66" href="#__codelineno-41-66"></a>                               window of a selected model is PLX133.
+<a id="__codelineno-41-67" name="__codelineno-41-67" href="#__codelineno-41-67"></a>  --help                       Show this message and exit.
 </code></pre></div>
 <h4 id="pipeloom-runs">pipeloom runs<a class="headerlink" href="#pipeloom-runs" title="Permanent link">¶</a></h4>
 <p>List past runs and show one run (read only).</p>

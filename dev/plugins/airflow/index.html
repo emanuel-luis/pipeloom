@@ -1878,6 +1878,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#task-ids-and-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task ids and selection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-id" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1915,6 +1926,17 @@
     <span class="md-ellipsis">
       
         Assets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#partitioned-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Partitioned assets
       
     </span>
   </a>
@@ -2672,6 +2694,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#task-ids-and-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Task ids and selection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#run-id" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2709,6 +2742,17 @@
     <span class="md-ellipsis">
       
         Assets
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#partitioned-assets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Partitioned assets
       
     </span>
   </a>
@@ -2851,7 +2895,7 @@ versions, so the resolver does not pick versions Airflow was never tested with:<
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="gp">$ </span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"pipeloom-airflow[airflow]"</span><span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">    </span>--constraint<span class="w"> </span><span class="s2">"https://raw.githubusercontent.com/apache/airflow/constraints-</span><span class="si">${</span><span class="nv">AIRFLOW_VERSION</span><span class="si">}</span><span class="s2">/constraints-</span><span class="si">${</span><span class="nv">PYTHON_VERSION</span><span class="si">}</span><span class="s2">.txt"</span>
 </code></pre></div>
-<p>Tested range: Airflow 3.2.2 (the floor), the 3.3 line and 3.4.0, which is the version the lock pins. The floor is Airflow 3.2, the first release with Python 3.14 support. An older or missing Airflow is
+<p>Tested range: Airflow 3.2.2 (the floor), the 3.3 line and 3.4.0, which is the version the lock pins. CI runs the plugin tests on each of the three (legs <code>floor</code>, <code>af33</code> and <code>latest</code>). The floor is Airflow 3.2, the first release with Python 3.14 support. An older or missing Airflow is
 reported as PLA005 when the DAG file is parsed, never as an <code>ImportError</code>. Installing the plugin
 also needs the engine plugins your project uses (<code>pipeloom[polars]</code> and so on) on every machine
 that runs a unit.</p>
@@ -2924,6 +2968,11 @@ touched at parse time unless a load method reads them.</p>
 <td><code>emit_assets</code></td>
 <td><code>False</code></td>
 <td>Each model task declares an <code>Asset</code> outlet.</td>
+</tr>
+<tr>
+<td><code>partitioned_assets</code></td>
+<td><code>False</code></td>
+<td>Experimental, see <a href="#partitioned-assets">Partitioned assets</a>. Needs <code>emit_assets</code>, Airflow 3.3 or later and the LOCAL, VIRTUALENV or WATCHER mode.</td>
 </tr>
 <tr>
 <td><code>asset_uri</code></td>
@@ -3125,6 +3174,7 @@ is optional, as in VIRTUALENV.</p>
 <li>The watcher's log shows the attempt summary and the last 200 lines of the unit's log, or the error
   code, message and trace excerpt. A unit has a log of its own only with <code>boundary: task</code>;
   otherwise the watcher says that the unit's output is in the producer task's log.</li>
+<li>A unit the scheduler skipped (a failed or incomplete upstream, or <code>--fail-fast</code>) settles its watcher as skipped on the first try. The watcher does not run the unit itself.</li>
 <li>To rerun a unit, clear its failed watcher with Downstream. At try 2 or later, when the producer is
   no longer running the unit, the watcher runs the unit itself (same run id, one attempt), and the
   cleared descendants follow. Finalize then merges the new attempt.</li>
@@ -3180,6 +3230,8 @@ hide a fresh attempt file, so the watcher also opens <code>attempt-1</code> up t
 name and treats partial JSON as not visible. Mount with <code>lookupcache=positive</code> and a low <code>acdirmax</code>
 (a few seconds) to keep the delay short. A file still hidden after the grace of 120 seconds is
 PLA004.</p>
+<h2 id="task-ids-and-selection">Task ids and selection<a class="headerlink" href="#task-ids-and-selection" title="Permanent link">¶</a></h2>
+<p>A task id is the unit id with characters outside <code>A-Za-z0-9_.-</code> replaced by <code>_</code>, as in 1.4. An id that collides with another unit's id (judged over the whole plan, not the selection), is longer than 200 characters, or equals a reserved id (<code>pipeloom_finalize</code>, <code>pipeloom_launch</code>, <code>pipeloom_run</code>) ends in <code>_</code> and 8 hex characters of the sha256 of the unit id. Changing <code>select</code> never renames a task. <code>select</code> and <code>exclude</code> are evaluated on the full plan; a rendered unit waits for its nearest rendered ancestors, even through units the selection left out.</p>
 <h2 id="run-id">Run id<a class="headerlink" href="#run-id" title="Permanent link">¶</a></h2>
 <p>All tasks of a DAG run share one pipeloom run id: <code>af-</code> plus the first 16 hex characters of the
 sha256 of <code>dag_id</code>, the Airflow <code>run_id</code> and, inside a <code>PipeloomTaskGroup</code>, the group id, joined by
@@ -3231,6 +3283,26 @@ use false when it is missing.</p>
 <p>With <code>emit_assets=True</code>, each model task (in WATCHER mode, each watcher) declares <code>Asset(name=uri, uri=uri)</code> outlets, one per
 persisted model of the task. The URI comes from <code>asset_uri</code>. In DATABRICKS mode the sensor of a task
 carries them.</p>
+<h2 id="partitioned-assets">Partitioned assets<a class="headerlink" href="#partitioned-assets" title="Permanent link">¶</a></h2>
+<p>Experimental (ADR-0072); using it prints the warning PLW001. With <code>RenderConfig(emit_assets=True, partitioned_assets=True)</code>, one DAG run can mean one window of the interval models (ADR-0071).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">airflow.sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">Asset</span><span class="p">,</span> <span class="n">PartitionedAssetTimetable</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">events</span> <span class="o">=</span> <span class="n">PipeloomDag</span><span class="p">(</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">dag_id</span><span class="o">=</span><span class="s2">"events_daily"</span><span class="p">,</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">schedule</span><span class="o">=</span><span class="n">PartitionedAssetTimetable</span><span class="p">(</span><span class="n">assets</span><span class="o">=</span><span class="n">Asset</span><span class="p">(</span><span class="s2">"pipeloom://shop/prod/main.raw_events"</span><span class="p">)),</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">start_date</span><span class="o">=</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">project_config</span><span class="o">=</span><span class="n">ProjectConfig</span><span class="p">(</span><span class="n">project_dir</span><span class="o">=</span><span class="s2">"/opt/pipelines/shop"</span><span class="p">,</span> <span class="n">manifest_path</span><span class="o">=</span><span class="s2">"..."</span><span class="p">),</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">target</span><span class="o">=</span><span class="s2">"prod"</span><span class="p">,</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="n">render_config</span><span class="o">=</span><span class="n">RenderConfig</span><span class="p">(</span><span class="n">select</span><span class="o">=</span><span class="p">(</span><span class="s2">"events_daily"</span><span class="p">,),</span> <span class="n">emit_assets</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">partitioned_assets</span><span class="o">=</span><span class="kc">True</span><span class="p">),</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>The schedule is yours. When the DAG run carries a partition key such as <code>2026-11-01</code>, each unit runs <code>pipeloom run --select unit:&lt;id&gt; --partition-key 2026-11-01</code> (in WATCHER mode the producer gets the flag), so an interval model runs exactly that window. A DAG run without a key runs as before.</li>
+<li>After an interval unit succeeds, each of its asset outlets gets one partition event: the key of the DAG run when the unit ran that window or found it already in the ledger (so the downstream partition is not stuck), or else the keys of the windows the unit ran. A key before the model's <code>begin</code> or in the future fails the unit (PLM209) and emits nothing. Units that are not interval models emit no partition.</li>
+<li>Airflow 3.3 or later is needed, because a task cannot add partitions to an asset event on 3.2 (PLA010). KUBERNETES and DATABRICKS are not supported (PLA002).</li>
+<li>A key that no selected interval model can read under its partition format is PLX133. Keep one grain and one <code>partition_format</code> per partitioned DAG.</li>
+<li>The Astro example was not run for this option (it needs Docker and a 3.3 runtime); the behavior is covered by tests with a fake task context.</li>
+</ul>
 <h2 id="finalize-and-dag-failure">Finalize and DAG failure<a class="headerlink" href="#finalize-and-dag-failure" title="Permanent link">¶</a></h2>
 <p><code>pipeloom_finalize</code> runs with trigger rule <code>all_done</code> after every leaf task. In LOCAL, VIRTUALENV and KUBERNETES
 it has one retry; in DATABRICKS it is a sensor with no retries. In
@@ -3323,7 +3395,7 @@ use <code>shared</code>.</p>
 no unit, PLA004 a task ended without a unit result, PLA005 unsupported Airflow version, PLA006 the
 compile cache is unusable, PLA007 the target boundary is not <code>task</code>, PLA008 the WATCHER artifacts
 root is not resolved or the producer's run left no <code>run_results.json</code> under it, PLA009 the WATCHER
-producer ended without run results. See the
+producer ended without run results, PLA010 partitioned assets need Airflow 3.3 or later, PLW001 an experimental feature is in use. See the
 <a href="../../reference/errors/">error code reference</a>.</p>
 <figure>
   <a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../diagrams/airflow-task-per-unit.light.svg#only-light" data-desc-position="bottom"><img alt="LOCAL, VIRTUALENV or KUBERNETES mode: the manifest is read at parse time, one task per unit follows the plan's dependencies with all_success, a finalize task runs with all_done, and every task writes to a shared artifacts root." src="../../diagrams/airflow-task-per-unit.light.svg#only-light"></a>
