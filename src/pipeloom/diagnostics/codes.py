@@ -855,6 +855,18 @@ _ACTIVE_12: Final = (
         "Table diff failed",
         "pipeloom diff could not read or compare the two relations: a table is missing, a key column is missing on one side, or the engine's frames are not supported by the portable comparison. The message names the cause. Exit code 1.",
     ),
+    (
+        "PLX140",
+        E,
+        "Source freshness cannot be read",
+        "pipeloom sources freshness could not read a source or its freshness column: the source is missing, the column is not in it, or the engine failed. The message names the source. Exit code 1.",
+    ),
+    (
+        "PLQ340",
+        E,
+        "Source is stale",
+        "The newest value of a source's freshness column is older than its max_age, or the column holds no value. pipeloom sources freshness exits 1. Load the source again, or raise max_age if the source is meant to be that old.",
+    ),
 )
 
 

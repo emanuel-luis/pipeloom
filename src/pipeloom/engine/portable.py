@@ -7,7 +7,7 @@ from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any, Final, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import narwhals.stable.v2 as nw
@@ -140,6 +140,38 @@ def orphans(native: Any, column: str, parent: Any, field: str) -> int:
     join. Parent nulls never match."""
     child, keys = _keys(native, column), _keys(parent, field).unique()
     return int(child.join(keys, on=_ORPHAN_KEY, how="anti").shape[0])
+
+
+_CMP: Final = {
+    "<": lambda c, v: c < v,
+    "<=": lambda c, v: c <= v,
+    ">": lambda c, v: c > v,
+    ">=": lambda c, v: c >= v,
+    "==": lambda c, v: c == v,
+    "!=": lambda c, v: c != v,
+}
+
+
+def group_aggregate(
+    native: Any,
+    group_by: Sequence[str],
+    agg: str,
+    measure: str | None,
+    filters: Sequence[tuple[str, str, Any]],
+) -> list[tuple[Any, ...]]:
+    """Rows of (group key parts..., aggregate) of the frame after the (column, op, value)
+    filters. `agg` is sum, count, min, max or mean; count counts rows and ignores `measure`."""
+    frame = _eager(native)
+    for column, op, value in filters:
+        frame = frame.filter(_CMP[op](nw.col(column), value))
+    value_name = "__pipeloom_agg"
+    if agg == "count":
+        expr = nw.len()
+    else:
+        assert measure is not None
+        expr = getattr(nw.col(measure), agg)()
+    grouped = frame.group_by(*group_by).agg(expr.alias(value_name))
+    return [tuple(_plain(v) for v in row) for row in grouped.rows()]
 
 
 def count(native: Any) -> int:

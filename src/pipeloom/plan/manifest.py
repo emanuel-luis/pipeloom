@@ -54,6 +54,12 @@ def drop_unset(dumped: dict[str, Any]) -> dict[str, Any]:
     their hash."""
     if dumped.get("sql_dialect") is None:
         dumped.pop("sql_dialect", None)
+    for exp in dumped.get("expectations") or ():  # since 1.6: row_count history checks
+        count = (exp.get("check") or {}).get("row_count")
+        if isinstance(count, dict):
+            for key in ("change_vs_last", "anomaly"):
+                if count.get(key) is None:
+                    count.pop(key, None)
     inc = dumped.get("incremental")
     if isinstance(inc, dict):
         for key in ("interval", "on_cursor_value_missing"):
