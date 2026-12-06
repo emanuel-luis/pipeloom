@@ -112,6 +112,8 @@ nav:
           - Airflow: plugins/airflow.md
           - Lineage with OpenLineage: guide/openlineage.md
           - Orchestrator protocol: guide/orchestrators.md
+      - Agents:
+          - MCP server: plugins/mcp.md
   - Reference:
       - Command line: reference/cli.md
       - Databricks commands: reference/databricks-cli.md

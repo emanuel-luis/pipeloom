@@ -39,6 +39,7 @@ databricks = ["pipeloom-databricks==1.4.1"]
 airflow = ["pipeloom-airflow==1.4.1"]
 openlineage = ["pipeloom-openlineage==1.4.1"]
 duckdb = ["pipeloom-duckdb==1.4.1"]
+mcp = ["pipeloom-mcp==1.4.1"]
 sqlglot = ["sqlglot>=26"]
 
 [project.urls]
@@ -90,6 +91,7 @@ pipeloom-databricks = { workspace = true }
 pipeloom-airflow = { workspace = true }
 pipeloom-openlineage = { workspace = true }
 pipeloom-duckdb = { workspace = true }
+pipeloom-mcp = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pipeloom"]
@@ -110,6 +112,7 @@ src = [
     "plugins/pipeloom-airflow/src",
     "plugins/pipeloom-openlineage/src",
     "plugins/pipeloom-duckdb/src",
+    "plugins/pipeloom-mcp/src",
 ]
 
 [tool.ruff.lint]
@@ -134,6 +137,8 @@ files = [
     "plugins/pipeloom-openlineage/tests",
     "plugins/pipeloom-duckdb/src",
     "plugins/pipeloom-duckdb/tests",
+    "plugins/pipeloom-mcp/src",
+    "plugins/pipeloom-mcp/tests",
 ]
 
 [[tool.mypy.overrides]]
@@ -162,7 +167,7 @@ disallow_subclassing_any = false
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 timeout = 60
-testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests"]
+testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests", "plugins/pipeloom-mcp/tests"]
 pythonpath = ["."]
 markers = [
     "spark: needs local Spark (PIPELOOM_TEST_SPARK=classic, Linux or macOS, Java)",
@@ -186,10 +191,11 @@ source = [
   "plugins/pipeloom-airflow/src/pipeloom_airflow",
   "plugins/pipeloom-openlineage/src/pipeloom_openlineage",
   "plugins/pipeloom-duckdb/src/pipeloom_duckdb",
+  "plugins/pipeloom-mcp/src/pipeloom_mcp",
 ]
 
 [tool.importlinter]
-root_packages = ["pipeloom", "pipeloom_databricks", "pipeloom_airflow"]
+root_packages = ["pipeloom", "pipeloom_databricks", "pipeloom_airflow", "pipeloom_mcp"]
 include_external_packages = true
 exclude_type_checking_imports = true
 
@@ -316,6 +322,32 @@ name = "The core never imports the DuckDB plugin or DuckDB"
 type = "forbidden"
 source_modules = ["pipeloom"]
 forbidden_modules = ["pipeloom_duckdb", "duckdb"]
+
+[[tool.importlinter.contracts]]
+name = "The core never imports the MCP server or the MCP SDK"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_mcp", "mcp"]
+
+# The server reads artifacts only (ADR-0062): no engine, plugin, runtime or user-code loader.
+[[tool.importlinter.contracts]]
+name = "The MCP server imports no engine, runtime or project loader"
+type = "forbidden"
+source_modules = ["pipeloom_mcp"]
+forbidden_modules = [
+    "pipeloom.runtime",
+    "pipeloom.discovery",
+    "pipeloom.engine",
+    "pipeloom.builtins",
+    "pipeloom.plugins",
+    "pipeloom_polars",
+    "pipeloom_pandas",
+    "pipeloom_spark",
+    "pipeloom_duckdb",
+    "pipeloom_databricks",
+    "pipeloom_airflow",
+]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Only pipeloom.engine.portable imports narwhals"
