@@ -265,6 +265,10 @@
          <lastmod>2026-12-06</lastmod>
     </url>
     <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0061-opentelemetry-sink/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0066-dagster-plugin/</loc>
          <lastmod>2026-12-06</lastmod>
     </url>
@@ -402,6 +406,10 @@
     </url>
     <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/plugins/duckdb/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/plugins/otel/</loc>
          <lastmod>2026-12-06</lastmod>
     </url>
     <url>
