@@ -112,6 +112,7 @@ nav:
           - Airflow: plugins/airflow.md
           - Local viewer: plugins/ui.md
           - Dagster: plugins/dagster.md
+          - OpenTelemetry: plugins/otel.md
           - Lineage with OpenLineage: guide/openlineage.md
           - Orchestrator protocol: guide/orchestrators.md
   - Reference:
