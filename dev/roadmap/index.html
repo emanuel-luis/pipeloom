@@ -2818,7 +2818,7 @@
 
 
 <h1 id="roadmap">Roadmap<a class="headerlink" href="#roadmap" title="Permanent link">¶</a></h1>
-<p>Status: plan as of 2026-12-05, written against 1.4.0. Versions 0.8 to 1.4 are delivered; this page now plans 1.5 to
+<p>Status: plan as of 2026-12-06, written against 1.5.0. Versions 0.8 to 1.5 are delivered; this page now plans 1.6 to
 1.10 and lists the breaking changes the stability policy holds back. Section 16 of <a href="../architecture/#16-roadmap">architecture.md</a> keeps the record of what each
 delivered version contains. The market research behind the plan is in <a href="../landscape/">Market landscape</a>. Items that
 change a decision name the ADR they need: ADRs up to 0050 exist and are accepted, and new ones continue from 0051.</p>
@@ -3027,7 +3027,7 @@ items are cut first.</p>
 <td>1.5</td>
 <td>Orchestrators run partitions</td>
 <td>Run one partition from Airflow, Databricks or Dagster</td>
-<td>Planned</td>
+<td>Delivered</td>
 </tr>
 <tr>
 <td>1.6</td>
@@ -3101,6 +3101,10 @@ items are cut first.</p>
 <tr>
 <td>1.4</td>
 <td>Delivered in 1.4.0: <code>ctx.read</code>, <code>ctx.spark.table</code> and <code>ctx.spark.sql</code> with physical-name resolution (<a href="../adr/0069-ctx-read/">ADR-0069</a>), sources as a list with <code>enabled</code> (<a href="../adr/0070-sources-as-a-list/">ADR-0070</a>), native DataFrame examples, plugin API (1, 2). This work was added to the plan on 2026-11-29; the partition work planned for 1.4 moves to 1.5 and every later version moves up by one</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>Delivered in 1.5.0: partition spec and completeness gate (<a href="../adr/0071-partition-spec-and-completeness-gate/">ADR-0071</a>), <code>run --partition-key</code> and experimental Airflow partitioned assets (<a href="../adr/0072-airflow-partitions-and-watcher-settling/">ADR-0072</a>), Databricks window parameters and CLI range check (<a href="../adr/0073-databricks-windows-and-cli-range/">ADR-0073</a>), <code>pipeloom-dagster</code> (<a href="../adr/0066-dagster-plugin/">ADR-0066</a>). The stretch items DOCKER mode, the <code>airflow</code> secret provider, an orchestrator conformance kit and a Prefect recipe did not ship</td>
 </tr>
 </tbody>
 </table>
