@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import os
 import threading
 from collections.abc import Callable
@@ -12,7 +11,7 @@ from typing import Any
 import click
 
 from pipeloom.api import Project, ProjectOptions
-from pipeloom.artifacts.results import RESULTS_SCHEMA
+from pipeloom.artifacts.read import ReadError, read_results
 from pipeloom.cli._events import Invocation
 from pipeloom.cli._options import (
     log_format_option,
@@ -34,21 +33,9 @@ DEFAULT_DIR = "target/docs"
 def _load_results(path: Path, project: str) -> dict[str, Any]:
     """The run results document, or a usage error naming the file."""
     try:
-        doc = json.loads(path.read_bytes().decode("utf-8"))
-    except (OSError, ValueError):
-        doc = None
-    if not isinstance(doc, dict) or doc.get("schema") != RESULTS_SCHEMA:
-        raise click.UsageError(f"{path.as_posix()} is not a {RESULTS_SCHEMA} document")
-    run = doc.get("run")
-    if (
-        not isinstance(run, dict)
-        or not isinstance(doc.get("results"), list)
-        or run.get("project") != project
-    ):
-        raise click.UsageError(
-            f"{path.as_posix()} does not belong to project '{project}' or has no run"
-        )
-    return doc
+        return read_results(path, project)
+    except ReadError as err:
+        raise click.UsageError(str(err)) from err
 
 
 @click.group()
