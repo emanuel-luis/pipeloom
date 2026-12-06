@@ -6,6 +6,42 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-06
+
+pipeloom 1.5.0 lets orchestrators run one partition. Interval models get a typed partition spec with partition keys in run results, events and the OpenLineage run facet, and a completeness gate holds back windows whose upstream is not processed yet. `pipeloom run --partition-key` runs exactly one window, Airflow can map DAG run partition keys to windows (experimental, opt-in), Databricks jobs take `window_start` and `window_end`, and the new `pipeloom-dagster` distribution loads a project into Dagster with one asset per unit. The plugin API is unchanged.
+
+### Added
+
+- Typed partition spec for interval models: each window has a partition key (`2026-11-01` for a day), optionally spelled with `incremental.interval.partition_format`. `partition_keys` is an optional field of run_results rows, of the `unit.succeeded`, `unit.failed` and `unit.skipped` events and of the OpenLineage run facet `pipeloom_partitions`; each `intervals` entry has `partition_key` ([ADR-0071](docs/adr/0071-partition-spec-and-completeness-gate.md)).
+- PLP418 reports an invalid partition key format at validate time.
+- Completeness gate: an interval unit runs the windows its upstream interval models have processed and lists the others in the optional row field `held_back`. With no ready window it settles as skipped with `upstream_incomplete`, and so do its descendants. The run does not fail.
+- Optional `outcome: up_to_date` on the row and on `unit.succeeded` of an interval unit with nothing to run. Its status stays succeeded.
+- `pipeloom run --partition-key KEY`: each selected interval model runs exactly the window the key names under its own partition spec, through the path of `pipeloom backfill`. A key no selected interval model can read is PLX133, and a key before `begin` or in the future fails the unit (PLM209). Models that are not interval models run as in a normal run ([ADR-0072](docs/adr/0072-airflow-partitions-and-watcher-settling.md), [ADR-0049](docs/adr/0049-artifact-schemas-and-orchestrator-protocol.md) amendment).
+- Airflow, experimental and opt-in: `RenderConfig(partitioned_assets=True)`. A DAG run that carries a partition key runs exactly that window, and an interval unit's assets get one partition event per window (the run's key, even for an up-to-date unit). Prints the warning PLW001 (first code of the experimental layer). Needs Airflow 3.3 or later (PLA010) and the LOCAL, VIRTUALENV or WATCHER mode.
+- Tests: a bounded-XCom test with 200 WATCHER units and one failure, and parse-time budget tests that time a slow parse again before they fail.
+- Databricks jobs of pipelines with interval models take the job parameters `window_start` and `window_end`. With both set, each unit task runs its interval models over that range like `pipeloom backfill`; empty means a normal run. `pipeloom databricks run` has `--window-start` and `--window-end` ([ADR-0073](docs/adr/0073-databricks-windows-and-cli-range.md)).
+- PLD016 (warning): `pipeloom databricks bundle` found a Databricks CLI below 0.279.0 or at 2.0.0 and later. Nothing is injected into the bundle.
+- CI job `databricks-bundle` with the legs `min` and `latest`: a generated bundle must pass `databricks bundle validate` on the direct deployment engine.
+- New distribution `pipeloom-dagster` (`pipeloom[dagster]`): `definitions()` loads a project into Dagster as one `multi_asset` per unit, with data tests as asset checks and interval models as time partitions that run one window. Supports `dagster>=1.10,<2`. See [ADR-0066](docs/adr/0066-dagster-plugin.md) and the [Dagster plugin guide](docs/plugins/dagster.md).
+
+### Changed
+
+- The OpenLineage sink closes the run of a unit that settled `unit.skipped` after `unit.started`, as COMPLETE.
+- The Airflow watcher treats an attempt skipped with a non-failing reason as a final success.
+- Airflow task ids keep the 1.4 rule; collisions are now looked for over every unit of the plan, so `select` never renames a task. A plan without collisions renders the ids of 1.4.1. In a plan where two unit names clean to the same id and only one of them was selected, that task now gets the hashed id once, the same id it gets when both are selected ([ADR-0037](docs/adr/0037-airflow-packaging-and-rendering.md) amendment).
+- Airflow `select` and `exclude` keep the ordering between rendered units that depend on each other through units the selection left out.
+- The job of a pipeline with interval models has two more parameters, so its settings hash changes once: redeploy it, or pass `--ensure` to `run`.
+
+### Fixed
+
+- The Airflow WATCHER sensor no longer runs a unit the scheduler skipped (`upstream_failed`, `upstream_incomplete`, `fail_fast`) inside the sensor. It settles the task as skipped on its first try ([ADR-0048](docs/adr/0048-airflow-watcher-mode.md) amendment).
+
+### Documentation
+
+- Incremental guide and artifacts reference describe partition keys, the gate and the skip reasons. ADR-0020 notes that a running unit may settle skipped.
+- The Airflow plugin page covers partitioned assets, task ids and selection, and the tested Airflow range. The orchestrator guide lists `--partition-key`.
+- ADR-0073 records the window parameters, the CLI range, and why the `load_resources` hook is deferred. The Databricks guide has an Interval windows section.
+
 ## [1.4.1] - 2026-12-05
 
 pipeloom 1.4.1 fixes the local Spark extra of `pipeloom-spark`. Nothing else changed.
@@ -479,7 +515,8 @@ once used it.
 - CI, release and docs workflows.
 - Apache-2.0 license, contributing guide, code of conduct, security policy and governance.
 
-[Unreleased]: https://github.com/emanuel-luis/pipeloom/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/emanuel-luis/pipeloom/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/emanuel-luis/pipeloom/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.2.0...v1.3.0
