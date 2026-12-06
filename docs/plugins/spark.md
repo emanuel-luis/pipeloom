@@ -33,7 +33,7 @@ pyspark, and installing another one breaks them, so `pipeloom-spark` depends onl
 
 | Where | Install |
 | --- | --- |
-| Local Spark (a laptop, CI) | `pipeloom-spark[local]`, or `pipeloom[spark]`. The extra installs `pyspark[connect]` (4.0.1 up to, not including, 4.3) and `delta-spark` (4.1 up to, not including, 4.5). |
+| Local Spark (a laptop, CI) | `pipeloom-spark[local]`, or `pipeloom[spark]`. The extra installs `pyspark[connect]` (4.0.1 up to, not including, 4.3) and `delta-spark` (4.4 up to, not including, 4.5). |
 | A Databricks runtime or serverless | `pipeloom-spark` with no extras. |
 | Databricks Connect | `pipeloom-spark` with no extras, next to `databricks-connect`. |
 | A thin Spark Connect client | `pipeloom-spark` and `pyspark-client`. Never together with `pyspark`: both own the `pyspark` package. |

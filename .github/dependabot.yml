@@ -19,6 +19,10 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: python
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # pyspark 4.3 has no matching delta-spark build yet (delta-spark_4.3_2.13 is not
+      # published), so the local Spark extra stays below 4.3. Lift this once Delta ships one.
+      - dependency-name: pyspark
+        versions: [">=4.3"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
