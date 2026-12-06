@@ -69,6 +69,7 @@ Every distribution is released together and carries the same version.
 | `pipeloom-databricks` | Databricks job renderer and runner |
 | `pipeloom-airflow` | Airflow DAG integration |
 | `pipeloom-openlineage` | OpenLineage event sink |
+| `pipeloom-lsp` | Language server: diagnostics on save, go to model, hover, completion |
 
 ## Documentation
 
