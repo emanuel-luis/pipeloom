@@ -29,6 +29,7 @@ members = [
     "pipeloom-pandas",
     "pipeloom-polars",
     "pipeloom-spark",
+    "pipeloom-ui",
 ]
 
 [[package]]
@@ -3819,6 +3820,9 @@ spark = [
 sqlglot = [
     { name = "sqlglot" },
 ]
+ui = [
+    { name = "pipeloom-ui" },
+]
 
 [package.dev-dependencies]
 airflow = [
@@ -3864,12 +3868,13 @@ requires-dist = [
     { name = "pipeloom-pandas", marker = "extra == 'pandas'", editable = "plugins/pipeloom-pandas" },
     { name = "pipeloom-polars", marker = "extra == 'polars'", editable = "plugins/pipeloom-polars" },
     { name = "pipeloom-spark", extras = ["local"], marker = "extra == 'spark'", editable = "plugins/pipeloom-spark" },
+    { name = "pipeloom-ui", marker = "extra == 'ui'", editable = "plugins/pipeloom-ui" },
     { name = "pydantic", specifier = ">=2.12" },
     { name = "pyyaml", specifier = ">=6.0.2" },
     { name = "rich", specifier = ">=13.7" },
     { name = "sqlglot", marker = "extra == 'sqlglot'", specifier = ">=26" },
 ]
-provides-extras = ["polars", "pandas", "spark", "databricks", "airflow", "openlineage", "duckdb", "sqlglot"]
+provides-extras = ["polars", "pandas", "spark", "databricks", "airflow", "openlineage", "duckdb", "ui", "sqlglot"]
 
 [package.metadata.requires-dev]
 airflow = [
@@ -4045,6 +4050,21 @@ requires-dist = [
     { name = "sqlglot", specifier = ">=26,<31" },
 ]
 provides-extras = ["local"]
+
+[[package]]
+name = "pipeloom-ui"
+version = "1.4.1"
+source = { editable = "plugins/pipeloom-ui" }
+dependencies = [
+    { name = "click" },
+    { name = "pipeloom" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "click", specifier = ">=8.1" },
+    { name = "pipeloom", editable = "." },
+]
 
 [[package]]
 name = "platformdirs"

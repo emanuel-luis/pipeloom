@@ -39,6 +39,7 @@ databricks = ["pipeloom-databricks==1.4.1"]
 airflow = ["pipeloom-airflow==1.4.1"]
 openlineage = ["pipeloom-openlineage==1.4.1"]
 duckdb = ["pipeloom-duckdb==1.4.1"]
+ui = ["pipeloom-ui==1.4.1"]
 sqlglot = ["sqlglot>=26"]
 
 [project.urls]
@@ -90,6 +91,7 @@ pipeloom-databricks = { workspace = true }
 pipeloom-airflow = { workspace = true }
 pipeloom-openlineage = { workspace = true }
 pipeloom-duckdb = { workspace = true }
+pipeloom-ui = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pipeloom"]
@@ -110,6 +112,7 @@ src = [
     "plugins/pipeloom-airflow/src",
     "plugins/pipeloom-openlineage/src",
     "plugins/pipeloom-duckdb/src",
+    "plugins/pipeloom-ui/src",
 ]
 
 [tool.ruff.lint]
@@ -133,7 +136,9 @@ files = [
     "plugins/pipeloom-openlineage/src",
     "plugins/pipeloom-openlineage/tests",
     "plugins/pipeloom-duckdb/src",
+    "plugins/pipeloom-ui/src",
     "plugins/pipeloom-duckdb/tests",
+    "plugins/pipeloom-ui/tests",
 ]
 
 [[tool.mypy.overrides]]
@@ -162,7 +167,7 @@ disallow_subclassing_any = false
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 timeout = 60
-testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests"]
+testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests", "plugins/pipeloom-ui/tests"]
 pythonpath = ["."]
 markers = [
     "spark: needs local Spark (PIPELOOM_TEST_SPARK=classic, Linux or macOS, Java)",
@@ -186,6 +191,7 @@ source = [
   "plugins/pipeloom-airflow/src/pipeloom_airflow",
   "plugins/pipeloom-openlineage/src/pipeloom_openlineage",
   "plugins/pipeloom-duckdb/src/pipeloom_duckdb",
+  "plugins/pipeloom-ui/src/pipeloom_ui",
 ]
 
 [tool.importlinter]
@@ -310,6 +316,12 @@ name = "The core never imports the OpenLineage plugin or client"
 type = "forbidden"
 source_modules = ["pipeloom"]
 forbidden_modules = ["pipeloom_openlineage", "openlineage"]
+
+[[tool.importlinter.contracts]]
+name = "The core never imports the UI plugin"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_ui"]
 
 [[tool.importlinter.contracts]]
 name = "The core never imports the DuckDB plugin or DuckDB"
