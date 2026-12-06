@@ -10,6 +10,8 @@ from pipeloom.diagnostics import Report
 from pipeloom_airflow.errors import PipeloomAirflowError
 
 MIN_AIRFLOW: Final = (3, 2)
+MIN_PARTITIONS: Final = (3, 3)
+"""Airflow 3.2 has partitioned timetables but no `outlet_events[...].add_partitions`."""
 _VERSION = re.compile(r"(\d+)\.(\d+)")
 
 
@@ -22,6 +24,20 @@ def check_airflow_version(version: str, report: Report) -> bool:
         "PLA005",
         f"Airflow {version} is not supported",
         hint="install apache-airflow>=3.2,<4",
+        context={"airflow": version},
+    )
+    return False
+
+
+def check_partition_support(version: str, report: Report) -> bool:
+    """True for Airflow 3.3 up to 4.0; otherwise report PLA010 and return False."""
+    m = _VERSION.match(version)
+    if m is not None and MIN_PARTITIONS <= (int(m[1]), int(m[2])) < (4, 0):
+        return True
+    report.add(
+        "PLA010",
+        f"partitioned_assets needs Airflow 3.3 or later, not {version}",
+        hint="upgrade Airflow, or set partitioned_assets=False",
         context={"airflow": version},
     )
     return False

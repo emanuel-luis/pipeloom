@@ -47,7 +47,7 @@ $ pip install "pipeloom-airflow[airflow]" \
     --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-${PYTHON_VERSION}.txt"
 ```
 
-Tested range: Airflow 3.2.2 (the floor), the 3.3 line and 3.4.0, which is the version the lock pins. The floor is Airflow 3.2, the first release with Python 3.14 support. An older or missing Airflow is
+Tested range: Airflow 3.2.2 (the floor), the 3.3 line and 3.4.0, which is the version the lock pins. CI runs the plugin tests on each of the three (legs `floor`, `af33` and `latest`). The floor is Airflow 3.2, the first release with Python 3.14 support. An older or missing Airflow is
 reported as PLA005 when the DAG file is parsed, never as an `ImportError`. Installing the plugin
 also needs the engine plugins your project uses (`pipeloom[polars]` and so on) on every machine
 that runs a unit.
@@ -81,6 +81,7 @@ touched at parse time unless a load method reads them.
 | `select`, `exclude` | `()` | Selectors applied to the plan. A selection that renders no unit is PLA003. |
 | `group_by` | `"none"` | `none`, `folder` or `tag`: visual task groups only. Every unit is still one task. Has no effect in DATABRICKS mode. |
 | `emit_assets` | `False` | Each model task declares an `Asset` outlet. |
+| `partitioned_assets` | `False` | Experimental, see [Partitioned assets](#partitioned-assets). Needs `emit_assets`, Airflow 3.3 or later and the LOCAL, VIRTUALENV or WATCHER mode. |
 | `asset_uri` | `pipeloom://{project}/{target}/{relation}` | Template; placeholders `project`, `target`, `model`, `relation`, `unique_id`. Values are percent-encoded. |
 
 `ExecutionConfig` says how and where units run.
@@ -193,6 +194,7 @@ is optional, as in VIRTUALENV.
 - The watcher's log shows the attempt summary and the last 200 lines of the unit's log, or the error
   code, message and trace excerpt. A unit has a log of its own only with `boundary: task`;
   otherwise the watcher says that the unit's output is in the producer task's log.
+- A unit the scheduler skipped (a failed or incomplete upstream, or `--fail-fast`) settles its watcher as skipped on the first try. The watcher does not run the unit itself.
 - To rerun a unit, clear its failed watcher with Downstream. At try 2 or later, when the producer is
   no longer running the unit, the watcher runs the unit itself (same run id, one attempt), and the
   cleared descendants follow. Finalize then merges the new attempt.
@@ -233,6 +235,9 @@ name and treats partial JSON as not visible. Mount with `lookupcache=positive` a
 (a few seconds) to keep the delay short. A file still hidden after the grace of 120 seconds is
 PLA004.
 
+## Task ids and selection
+
+A task id is the unit id with characters outside `A-Za-z0-9_.-` replaced by `_`, as in 1.4. An id that collides with another unit's id (judged over the whole plan, not the selection), is longer than 200 characters, or equals a reserved id (`pipeloom_finalize`, `pipeloom_launch`, `pipeloom_run`) ends in `_` and 8 hex characters of the sha256 of the unit id. Changing `select` never renames a task. `select` and `exclude` are evaluated on the full plan; a rendered unit waits for its nearest rendered ancestors, even through units the selection left out.
 ## Run id
 
 All tasks of a DAG run share one pipeloom run id: `af-` plus the first 16 hex characters of the
@@ -267,6 +272,29 @@ use false when it is missing.
 With `emit_assets=True`, each model task (in WATCHER mode, each watcher) declares `Asset(name=uri, uri=uri)` outlets, one per
 persisted model of the task. The URI comes from `asset_uri`. In DATABRICKS mode the sensor of a task
 carries them.
+
+## Partitioned assets
+
+Experimental (ADR-0072); using it prints the warning PLW001. With `RenderConfig(emit_assets=True, partitioned_assets=True)`, one DAG run can mean one window of the interval models (ADR-0071).
+
+```python
+from airflow.sdk import Asset, PartitionedAssetTimetable
+
+events = PipeloomDag(
+    dag_id="events_daily",
+    schedule=PartitionedAssetTimetable(assets=Asset("pipeloom://shop/prod/main.raw_events")),
+    start_date=datetime(2026, 1, 1),
+    project_config=ProjectConfig(project_dir="/opt/pipelines/shop", manifest_path="..."),
+    target="prod",
+    render_config=RenderConfig(select=("events_daily",), emit_assets=True, partitioned_assets=True),
+)
+```
+
+- The schedule is yours. When the DAG run carries a partition key such as `2026-11-01`, each unit runs `pipeloom run --select unit:<id> --partition-key 2026-11-01` (in WATCHER mode the producer gets the flag), so an interval model runs exactly that window. A DAG run without a key runs as before.
+- After an interval unit succeeds, each of its asset outlets gets one partition event: the key of the DAG run when the unit ran that window or found it already in the ledger (so the downstream partition is not stuck), or else the keys of the windows the unit ran. A key before the model's `begin` or in the future fails the unit (PLM209) and emits nothing. Units that are not interval models emit no partition.
+- Airflow 3.3 or later is needed, because a task cannot add partitions to an asset event on 3.2 (PLA010). KUBERNETES and DATABRICKS are not supported (PLA002).
+- A key that no selected interval model can read under its partition format is PLX133. Keep one grain and one `partition_format` per partitioned DAG.
+- The Astro example was not run for this option (it needs Docker and a 3.3 runtime); the behavior is covered by tests with a fake task context.
 
 ## Finalize and DAG failure
 
@@ -337,7 +365,7 @@ PLA001 unsupported mode or missing extra, PLA002 invalid configuration, PLA003 t
 no unit, PLA004 a task ended without a unit result, PLA005 unsupported Airflow version, PLA006 the
 compile cache is unusable, PLA007 the target boundary is not `task`, PLA008 the WATCHER artifacts
 root is not resolved or the producer's run left no `run_results.json` under it, PLA009 the WATCHER
-producer ended without run results. See the
+producer ended without run results, PLA010 partitioned assets need Airflow 3.3 or later, PLW001 an experimental feature is in use. See the
 [error code reference](../reference/errors.md).
 
 <figure markdown="span">

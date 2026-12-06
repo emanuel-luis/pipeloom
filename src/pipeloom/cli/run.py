@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import os
 import re
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Final, Literal, cast
 
 import click
 
@@ -89,6 +89,9 @@ def _backfill_spec(
         return Backfill.from_json(json.loads(value))
     except (ValueError, KeyError, TypeError) as err:
         raise click.BadParameter(str(err), ctx=ctx, param=param) from err
+
+
+_NO_RANGE: Final = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 @click.command()
@@ -177,6 +180,16 @@ def _backfill_spec(
     help="Run data tests after each write; pipeloom build sets it for its child processes.",
 )
 @click.option(
+    "--partition-key",
+    default=None,
+    metavar="KEY",
+    help="Run the interval models of the selection over the one window this partition key names "
+    "under each model's own partition spec (ADR-0071), as pipeloom backfill does for a range: "
+    "windows the ledger holds are not run again. Models without incremental.interval run as in "
+    "a normal run. Not with --full-refresh. A key that names no window of a selected model is "
+    "PLX133.",
+)
+@click.option(
     "--backfill",
     callback=_backfill_spec,
     default=None,
@@ -207,6 +220,7 @@ def run(
     cancel_grace: int | None,
     data_tests: bool = False,
     backfill: Backfill | None = None,
+    partition_key: str | None = None,
 ) -> None:
     """Run the selected models. Exit codes: 0 ok, 1 a unit or a check failed, 2 bad usage, 130 stopped.
 
@@ -220,6 +234,12 @@ def run(
         raise click.UsageError("--run-started-at needs --run-id")
     if defer and state is None:
         raise click.UsageError("--defer needs --state")
+    if partition_key is not None:
+        if backfill is not None:
+            raise click.UsageError("--partition-key and --backfill exclude each other")
+        if full_refresh:
+            raise click.UsageError("--partition-key cannot be a full refresh")
+        backfill = Backfill(_NO_RANGE, _NO_RANGE, partition_key=partition_key)
     chosen = cast("Literal['process', 'task'] | None", boundary)
     plan = read_manifest(manifest, Report()) if manifest is not None else None
     if plan is not None and chosen is not None and plan.metadata.boundary != chosen:

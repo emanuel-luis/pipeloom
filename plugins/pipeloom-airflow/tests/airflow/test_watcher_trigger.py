@@ -116,9 +116,12 @@ def test_a_final_failure_is_done_with_its_code(
     assert clock[0] == []
 
 
-def test_a_skipped_row_is_run(run_dir: Path, clock: tuple[list[float], Script]) -> None:
-    results(run_dir, [{"unit_id": "u", "status": "skipped"}])
-    assert asyncio.run(first_event(make(run_dir)))["status"] == "run"
+def test_a_skipped_row_is_reported_as_skipped(
+    run_dir: Path, clock: tuple[list[float], Script]
+) -> None:
+    results(run_dir, [{"unit_id": "u", "status": "skipped", "skip_reason": "upstream_failed"}])
+    event = asyncio.run(first_event(make(run_dir)))
+    assert (event["status"], event["code"]) == ("skipped", "upstream_failed")
 
 
 def test_an_unseen_verdict_is_invisible_after_the_grace(

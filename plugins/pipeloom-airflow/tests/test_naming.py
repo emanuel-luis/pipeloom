@@ -42,6 +42,16 @@ def test_every_colliding_id_gets_a_suffix() -> None:
     assert all(out[k].startswith("a_b_") and len(out[k]) == 12 for k in ("a b", "a_b"))
 
 
+def test_collisions_are_judged_over_the_whole_plan_not_the_selection() -> None:
+    """ADR-0072: selecting fewer units never renames one."""
+    plan = ["a b", "a_b", "c"]
+    full = task_ids(plan, reserved=(), universe=plan)
+    for chosen in (["a b"], ["a_b"], ["a b", "c"]):
+        part = task_ids(chosen, reserved=(), universe=plan)
+        assert part == {k: full[k] for k in chosen}
+    assert task_ids(["c"], reserved=(), universe=plan) == {"c": "c"}
+
+
 def test_a_reserved_id_gets_a_suffix() -> None:
     out = task_ids([FINALIZE_ID, "x"], reserved={FINALIZE_ID})
     assert out[FINALIZE_ID] != FINALIZE_ID and out[FINALIZE_ID].startswith(FINALIZE_ID + "_")

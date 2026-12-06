@@ -1,0 +1,2 @@
+error PLA010 partitioned_assets needs Airflow 3.3 or later, not 3.2.2
+      hint: upgrade Airflow, or set partitioned_assets=False

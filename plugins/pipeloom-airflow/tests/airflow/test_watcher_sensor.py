@@ -14,7 +14,7 @@ import pytest
 
 from pipeloom.artifacts.layout import RunPaths
 from pipeloom_airflow import naming
-from pipeloom_airflow._compat import AirflowException, AirflowFailException
+from pipeloom_airflow._compat import AirflowException, AirflowFailException, AirflowSkipException
 from pipeloom_airflow.config import ExecutionConfig, ExecutionMode, ProjectConfig
 from pipeloom_airflow.dag import PipeloomDag
 from pipeloom_airflow.testing.context import FakeTaskInstance, make_context
@@ -220,11 +220,17 @@ def test_a_cleared_watcher_reruns_its_unit_once_the_producer_is_done(
     assert row["status"] == "succeeded"
 
 
-def test_a_skipped_row_runs_the_unit_here(af_project: Project) -> None:
+@pytest.mark.parametrize("reason", ["upstream_failed", "upstream_incomplete", "fail_fast"])
+def test_a_scheduler_skip_settles_as_skipped_on_try_1_and_runs_nothing(
+    af_project: Project, reason: str
+) -> None:
+    """ADR-0072: the scheduler skipped the unit, so the watcher skips too (it neither defers nor
+    retries) and never runs the unit in the sensor."""
     op = watcher(af_project)
-    write_results(af_project, [{"unit_id": op.unit_id, "status": "skipped"}])
-    assert op.execute(context(op, "success")) is None
-    assert paths(af_project).attempt_numbers(op.unit_id) == [1]
+    write_results(af_project, [{"unit_id": op.unit_id, "status": "skipped", "skip_reason": reason}])
+    with pytest.raises(AirflowSkipException, match=reason):
+        op.execute(context(op, "success"))
+    assert paths(af_project).attempt_numbers(op.unit_id) == []
 
 
 def test_a_rerun_maps_exit_codes_as_local(af_project: Project) -> None:

@@ -30,6 +30,8 @@ In LOCAL, VIRTUALENV and KUBERNETES modes every unit is its own Airflow task and
 10. Codes: PLA008 (WATCHER artifacts root not resolved) and PLA009 (WATCHER producer ended without run results).
 11. OpenLineage (ADR-0046): the producer's child carries the Airflow ids, so the `openlineage` sink stays silent by default. Each watcher reports its unit to the Airflow provider through the operator hooks, with the static datasets of the manifest, as KUBERNETES does; a watcher that reruns its unit reports the facets of its own child, as LOCAL does. The producer reports nothing.
 
+**Amendment (1.5).** In rule 6 a `skipped` row no longer runs the unit in the sensor. The scheduler skipped it (`upstream_failed`, `upstream_incomplete`, `fail_fast`), so the watcher settles the task as skipped on its first try. A clear (try 2 or later) still reruns the unit once the producer is done with it. See [ADR-0072](0072-airflow-partitions-and-watcher-settling.md).
+
 ## Consequences
 
 - One process start per DAG run instead of one per unit, and the core scheduler's parallelism and in-process retries apply. Watchers hold triggerer slots, not worker slots, while they wait.

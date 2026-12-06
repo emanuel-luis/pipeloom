@@ -22,7 +22,7 @@ _base_init: Any = BaseTrigger.__init__
 
 class PipeloomWatcherTrigger(BaseTrigger):
     """Reads unit `unit_id` under `run_dir` every `poll_interval` seconds. Yields `done` (a final
-    attempt: `outcome` success or failed), `run` (the results row says the watcher runs the unit),
+    attempt: `outcome` success or failed), `skipped` (the results row says the run skipped the unit),
     `invisible` (the results name a verdict whose file stays unseen for the grace) or, after
     `recheck_after` seconds without any of these, `pending`."""
 
@@ -84,8 +84,8 @@ class PipeloomWatcherTrigger(BaseTrigger):
                     "done", outcome=d.kind, attempt=number, code=d.code, message=d.message
                 )
                 return
-            if d.kind == "run":
-                yield self._payload("run")
+            if d.kind == "skipped":
+                yield self._payload("skipped", code=d.code, message=d.message)
                 return
             if d.kind == "invisible":
                 unseen_since = now if unseen_since is None else unseen_since

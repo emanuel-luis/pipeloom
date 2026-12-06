@@ -26,7 +26,7 @@ from pipeloom_airflow.errors import PipeloomAirflowError
 from pipeloom_airflow.load import load_plan
 from pipeloom_airflow.operators.local import PipeloomFinalizeOperator, PipeloomRunOperator
 from pipeloom_airflow.render import TaskPlan, render_plan
-from pipeloom_airflow.version import check_airflow_version
+from pipeloom_airflow.version import check_airflow_version, check_partition_support
 from pipeloom_airflow.watcher.state import resolve_artifacts_root
 
 logger = logging.getLogger("pipeloom_airflow")
@@ -74,6 +74,8 @@ def _plan(
     run_root = None
     if check_airflow_version(airflow_version(), report):
         validate_configs(project, render, execution, operator_args, report)
+        if render.partitioned_assets:
+            check_partition_support(airflow_version(), report)
         if execution.mode is ExecutionMode.KUBERNETES and not _k8s_provider_installed():
             report.add(
                 "PLA001",
@@ -200,6 +202,7 @@ def build_tasks(
                 retry_on=t.retry_on,
                 cancel_grace_s=plan.cancel_grace_s,
                 group_id=group_id,
+                partitioned=plan.partitioned,
                 **common,
             )
         # one plan shared by every task: the OpenLineage provider asks the task for datasets
@@ -341,6 +344,7 @@ def _build_watcher(
         run_root=run_root,
         cancel_grace_s=plan.cancel_grace_s,
         group_id=group_id,
+        partitioned=plan.partitioned,
         **{
             **operator_args,
             "retries": 0,
@@ -367,6 +371,7 @@ def _build_watcher(
             retry_on=t.retry_on,
             cancel_grace_s=plan.cancel_grace_s,
             group_id=group_id,
+            partitioned=plan.partitioned,
             producer_task_id=producer.task_id,
             run_root=run_root,
             poll_interval=execution.watcher_poll_interval,

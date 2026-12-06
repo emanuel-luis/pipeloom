@@ -416,6 +416,74 @@ def test_backfill_usage_errors(tmp_path: Path) -> None:
     assert [p.name for p in (tmp_path / "target" / "runs").iterdir()] == ["_invocations"]
 
 
+def test_partition_key_runs_exactly_that_window(tmp_path: Path) -> None:
+    setup(tmp_path)
+    feed(tmp_path, 10)
+    result = cli(tmp_path, "run", "-s", "daily", "--partition-key", "2026-01-04", "--run-id", "k1")
+    assert result.exit_code == 0, result.output
+    (row,) = results(tmp_path, "k1")["results"]
+    assert row["partition_keys"] == ["2026-01-04"]
+    assert starts(row) == [3]
+    assert ledger(tmp_path) == [(day(3), day(4))]
+    # the same key again finds nothing missing and still succeeds (ADR-0071, up to date)
+    result = cli(tmp_path, "run", "-s", "daily", "--partition-key", "2026-01-04", "--run-id", "k2")
+    assert result.exit_code == 0, result.output
+    (again,) = results(tmp_path, "k2")["results"]
+    assert again["status"] == "succeeded" and again["partition_keys"] == []
+    assert again["outcome"] == "up_to_date"
+    assert "--partition-key" in cli(tmp_path, "run", "--help").output
+    assert "--partition-key" not in cli(tmp_path, "build", "--help").output
+
+
+def test_partition_key_on_a_selection_without_an_interval_model_runs_it_normally(
+    tmp_path: Path,
+) -> None:
+    setup(tmp_path, {"models/plain.py": "import polars as pl\nfrom pipeloom import model\n\n\n"
+                     "@model\ndef plain(ctx):\n    return pl.LazyFrame({'x': [1]})\n"})  # fmt: skip
+    result = cli(tmp_path, "run", "-s", "plain", "--partition-key", "2026-01-02", "--run-id", "n1")
+    assert result.exit_code == 0, result.output
+    assert "PLX132" not in result.output
+    (row,) = results(tmp_path, "n1")["results"]
+    assert row["status"] == "succeeded"
+
+
+@pytest.mark.parametrize("key", ["2025-06-01", "2099-01-01"])
+def test_a_partition_key_outside_begin_and_now_fails_and_is_never_up_to_date(
+    tmp_path: Path, key: str
+) -> None:
+    setup(tmp_path)
+    feed(tmp_path, 3)
+    result = cli(tmp_path, "run", "-s", "daily", "--partition-key", key, "--run-id", "o1")
+    assert result.exit_code == 1, result.output
+    (row,) = results(tmp_path, "o1")["results"]
+    assert row["status"] == "failed" and row["error"]["code"] == "PLM209"
+    assert key in row["error"]["message"]
+    assert row.get("outcome") is None and ledger(tmp_path) == []
+
+
+def test_partition_key_usage_errors(tmp_path: Path) -> None:
+    setup(tmp_path)
+    feed(tmp_path, 3)
+    result = cli(tmp_path, "run", "-s", "daily", "--partition-key", "2026/01/01")
+    assert result.exit_code == 2 and "PLX133" in result.output and "daily" in result.output
+    result = cli(tmp_path, "run", "-s", "daily", "--partition-key", "2026-01-01", "--full-refresh")
+    assert result.exit_code == 2
+    bf = json.dumps(intervals.Backfill(day(0), day(2)).to_json())
+    result = cli(tmp_path, "run", "-s", "daily", "--partition-key", "2026-01-01", "--backfill", bf)
+    assert result.exit_code == 2
+    assert [p.name for p in (tmp_path / "target" / "runs").iterdir()] == ["_invocations"]
+
+
+def test_partition_key_survives_the_json_form_and_is_read_per_model() -> None:
+    bf = intervals.Backfill(T0, T0, partition_key="2026-01-04")
+    assert intervals.Backfill.from_json(bf.to_json()) == bf
+    from pipeloom.config.partitions import PartitionSpec
+
+    assert bf.range_for(PartitionSpec("day", "%Y-%m-%d")) == (day(3), day(4))
+    with pytest.raises(ValueError, match="does not match"):
+        bf.range_for(PartitionSpec("month", "%Y-%m"))
+
+
 def test_hidden_backfill_flag_on_run(tmp_path: Path) -> None:
     setup(tmp_path)
     feed(tmp_path, 3)

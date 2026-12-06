@@ -142,7 +142,7 @@ def read_unit(run_dir: Path, unit_id: str, *, probe: int) -> UnitView:
     return UnitView(tuple(attempts), found, results is not None)
 
 
-DecisionKind = Literal["success", "failed", "run", "wait", "invisible", "no_results"]
+DecisionKind = Literal["success", "failed", "skipped", "wait", "invisible", "no_results"]
 
 
 @dataclass(frozen=True)
@@ -186,7 +186,14 @@ def decide(view: UnitView, policy: UnitPolicy, *, producer_ended: bool) -> Decis
                 message=f"{RESULTS_FILE} has no row for the unit",
             )
         if status == "skipped":
-            return Decision("run")
+            # the scheduler skipped the unit (upstream_failed, upstream_incomplete, fail_fast):
+            # it never ran, and the watcher must not run it (ADR-0072)
+            reason = row.get("skip_reason")
+            return Decision(
+                "skipped",
+                code=reason if isinstance(reason, str) else None,
+                message=f"the run skipped the unit ({reason or 'no reason recorded'})",
+            )
         terminal = status in ("failed", "timed_out", "cancelled")
         if terminal and latest is not None and row.get("attempt") == latest.number:
             # the row confirms the visible attempt was the last one: its status is final

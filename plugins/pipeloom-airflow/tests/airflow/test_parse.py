@@ -45,13 +45,45 @@ def wide(tmp_path: Path) -> tuple[Path, Path]:
     return project, manifest
 
 
+TRIES = 3
+"""A parse that is over its budget is timed again, up to this many times, and the best time
+counts: one slow import on a busy runner is noise, while a real regression is slow every time."""
+
+
 def parse(
     tmp_path: Path,
     dag_file: str,
     af_project: tuple[Path, Path, str],
     wide: tuple[Path, Path],
     extra: dict[str, str] | None = None,
+    *,
+    budget: float | None = None,
 ) -> dict[str, Any]:
+    """Parse `dag_file` in a subprocess. With a `budget` (seconds, times SCALE), the best of
+    up to TRIES parses must be inside it, and that result is returned."""
+    best: dict[str, Any] | None = None
+    times: list[float] = []
+    for i in range(TRIES):
+        result = parse_once(tmp_path / f"try{i}", dag_file, af_project, wide, extra)
+        times.append(result["parse_s"])
+        if best is None or result["parse_s"] < best["parse_s"]:
+            best = result
+        if budget is None or result["parse_s"] < budget * SCALE:
+            break
+    assert best is not None
+    if budget is not None:
+        assert best["parse_s"] < budget * SCALE, f"{dag_file}: parse times {times}, budget {budget}"
+    return best
+
+
+def parse_once(
+    tmp_path: Path,
+    dag_file: str,
+    af_project: tuple[Path, Path, str],
+    wide: tuple[Path, Path],
+    extra: dict[str, str] | None,
+) -> dict[str, Any]:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     home = tmp_path / "home"
     out = tmp_path / "parsed.json"
     env = {
@@ -90,8 +122,7 @@ def parse(
 def test_a_pipeloom_dag_parses_into_the_unit_graph(
     tmp_path: Path, af_project: Any, af_plan: Plan, wide: Any, dag_file: str
 ) -> None:
-    result = parse(tmp_path, dag_file, af_project, wide)
-    assert result["parse_s"] < 2.0 * SCALE, result["parse_s"]
+    result = parse(tmp_path, dag_file, af_project, wide, budget=2.0)
     (dag,) = result["dags"].values()
     plan = af_plan[0]
     tasks = dag["tasks"]
@@ -116,8 +147,7 @@ def test_a_pipeloom_dag_parses_into_the_unit_graph(
 def test_the_kubernetes_dag_parses_into_pod_operators(
     tmp_path: Path, af_project: Any, af_plan: Plan, wide: Any
 ) -> None:
-    result = parse(tmp_path, "shop_k8s.py", af_project, wide)
-    assert result["parse_s"] < 4.0 * SCALE, result["parse_s"]
+    result = parse(tmp_path, "shop_k8s.py", af_project, wide, budget=4.0)
     tasks = result["dags"]["shop_k8s"]["tasks"]
     plan = af_plan[0]
     assert set(tasks) == {t.task_id for t in plan.tasks} | {naming.FINALIZE_ID}
@@ -139,8 +169,7 @@ def test_the_databricks_dag_parses_into_launch_sensors_and_finalize(
         "PIPELOOM_AF_DBX_PROJECT": dbx_project[0].as_posix(),
         "PIPELOOM_AF_DBX_MANIFEST": dbx_project[1].as_posix(),
     }
-    result = parse(tmp_path, "shop_databricks.py", af_project, wide, extra)
-    assert result["parse_s"] < 2.0 * SCALE, result["parse_s"]
+    result = parse(tmp_path, "shop_databricks.py", af_project, wide, extra, budget=2.0)
     tasks = result["dags"]["shop_databricks"]["tasks"]
     graph = {
         k: (v["class"], v["upstream"], v["trigger_rule"], v["retries"]) for k, v in tasks.items()
@@ -159,8 +188,7 @@ def test_the_databricks_dag_parses_into_launch_sensors_and_finalize(
 def test_the_watcher_dag_parses_into_producer_watchers_and_finalize(
     tmp_path: Path, af_project: Any, af_plan: Plan, wide: Any
 ) -> None:
-    result = parse(tmp_path, "shop_watcher.py", af_project, wide)
-    assert result["parse_s"] < 2.0 * SCALE, result["parse_s"]
+    result = parse(tmp_path, "shop_watcher.py", af_project, wide, budget=2.0)
     tasks = result["dags"]["shop_watcher"]["tasks"]
     plan = af_plan[0]
     producer = naming.PRODUCER_ID
@@ -196,8 +224,7 @@ def test_a_task_group_nests_the_units_between_other_tasks(
 
 @pytest.mark.timeout(240)
 def test_500_units_parse_within_the_budget(tmp_path: Path, af_project: Any, wide: Any) -> None:
-    result = parse(tmp_path, "wide_500.py", af_project, wide)
-    assert result["parse_s"] < 8.0 * SCALE, result["parse_s"]
+    result = parse(tmp_path, "wide_500.py", af_project, wide, budget=8.0)
     tasks = result["dags"]["wide_500"]["tasks"]
     assert len(tasks) == 501
     assert len(tasks[naming.FINALIZE_ID]["upstream"]) == 500

@@ -48,6 +48,7 @@ class TaskPlan:
     tasks: tuple[UnitTask, ...]
     leaves: tuple[str, ...]
     cancel_grace_s: float
+    partitioned: bool = False
     plan: Plan | None = field(default=None, compare=False, repr=False)
     """The loaded plan, for the OpenLineage facets of the unit tasks."""
 
@@ -71,6 +72,25 @@ def _groups(plan: Plan, units: list[str], how: str) -> dict[str, tuple[str, ...]
             break
         common += 1
     return {u: tuple(d[common:]) or ("root",) for u, d in dirs.items()}
+
+
+def _selected_parents(plan: Plan, wanted: set[str], unit: str) -> tuple[str, ...]:
+    """The nearest selected ancestors of `unit`, through units the selection left out. The
+    selection is evaluated on the full graph, so a rendered unit still runs after the rendered
+    units it depends on through an unrendered one (ADR-0072)."""
+    found: set[str] = set()
+    seen: set[str] = set()
+    todo = list(plan.units[unit].parents)
+    while todo:
+        p = todo.pop()
+        if p in seen:
+            continue
+        seen.add(p)
+        if p in wanted:
+            found.add(p)
+        else:
+            todo.extend(plan.units[p].parents)
+    return tuple(sorted(found))
 
 
 def _selected_units(plan: Plan, render: RenderConfig, report: Report) -> list[str]:
@@ -133,7 +153,7 @@ def render_plan(
         raw = [(k, m, p) for k, m, p in parts]
     else:
         wanted = set(units)
-        raw = [(u, (u,), tuple(p for p in plan.units[u].parents if p in wanted)) for u in units]
+        raw = [(u, (u,), _selected_parents(plan, wanted, u)) for u in units]
     if not raw:
         report.add(
             "PLA003",
@@ -152,7 +172,9 @@ def render_plan(
             DEFAULT_CANCEL_GRACE,
         )
     ids = naming.task_ids(
-        [r[0] for r in raw], reserved={naming.FINALIZE_ID, naming.LAUNCH_ID, naming.PRODUCER_ID}
+        [r[0] for r in raw],
+        reserved={naming.FINALIZE_ID, naming.LAUNCH_ID, naming.PRODUCER_ID},
+        universe=[] if databricks else list(plan.units),
     )
     groups = _groups(plan, sorted({u for _, m, _ in raw for u in m}), render.group_by)
     tasks = [
@@ -170,6 +192,7 @@ def render_plan(
         tuple(tasks),
         tuple(t.task_id for t in tasks if t.task_id not in has_child),
         DEFAULT_CANCEL_GRACE,
+        render.partitioned_assets,
         plan,
     )
 
