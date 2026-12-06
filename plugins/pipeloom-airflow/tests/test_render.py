@@ -61,6 +61,25 @@ def test_select_and_exclude(shop: LoadedPlan) -> None:
     assert plan.leaves == ("top_customers",)
 
 
+def test_select_is_evaluated_on_the_full_graph(shop: LoadedPlan) -> None:
+    """A rendered unit still waits for a rendered ancestor it depends on through a unit the
+    selection left out (ADR-0072)."""
+    plan, _ = render(shop, RenderConfig(select=("stg_orders", "top_customers")))
+    by = {t.task_id: t for t in plan.tasks}
+    assert sorted(by) == ["stg_orders", "top_customers"]
+    assert by["top_customers"].upstream == ("stg_orders",)
+    assert plan.leaves == ("top_customers",)
+
+
+def test_a_task_id_does_not_depend_on_the_rest_of_the_selection(models_loaded: Models) -> None:
+    loaded = models_loaded(
+        {"models/m.yml": "models:\n  - {name: a_b, sql: select 1}\n  - {name: ab, sql: select 1}\n"}
+    )
+    both = {t.unit_id: t.task_id for t in render(loaded)[0].tasks}
+    one = render(loaded, RenderConfig(select=("name:ab",)))[0].tasks
+    assert {t.unit_id: t.task_id for t in one} == {"ab": both["ab"]}
+
+
 def test_a_selection_that_renders_nothing_is_pla003(shop: LoadedPlan) -> None:
     plan, codes = render(shop, RenderConfig(select=("tag:nothing",)))
     assert plan.tasks == () and plan.leaves == ()

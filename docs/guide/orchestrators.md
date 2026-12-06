@@ -66,8 +66,12 @@ $ pipeloom run --project-dir examples/tpch_polars --target dev --manifest /tmp/p
 ```
 
 You may add these options to a unit command: `--orchestrator-id KEY=VALUE` (repeatable, stored in
-the attempt file, the run results and every event), `--log-format json`, `--cancel-grace DURATION`
-and `--full-refresh`. A unit invocation takes no run lock, writes no `run_results.json` and never
+the attempt file, the run results and every event), `--log-format json`, `--cancel-grace DURATION`,
+`--full-refresh` and, since 1.5, `--partition-key KEY`. With a key, an interval model runs exactly the
+window the key names under its own partition format (`2026-11-01` for a day, see
+[ADR-0071](../adr/0071-partition-spec-and-completeness-gate.md)); a window the ledger already holds is
+not run again, and a key no selected interval model can read is PLX133. Pass the same key to every
+unit of one run. A unit invocation takes no run lock, writes no `run_results.json` and never
 retries on its own.
 
 ## 5. Plan hash mismatch and setup failures

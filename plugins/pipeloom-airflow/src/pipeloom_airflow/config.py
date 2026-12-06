@@ -49,6 +49,10 @@ class RenderConfig:
     group_by: Literal["none", "folder", "tag"] = "none"
     """Visual TaskGroups only; every unit is still one task."""
     emit_assets: bool = False
+    partitioned_assets: bool = False
+    """Experimental (ADR-0072). Needs `emit_assets`, Airflow 3.3 or later and the LOCAL,
+    VIRTUALENV or WATCHER mode. A DAG run that carries a partition key runs exactly that window of
+    each interval model, and an interval unit's assets get one event per partition it holds."""
     asset_uri: str = "pipeloom://{project}/{target}/{relation}"
 
 
@@ -88,6 +92,10 @@ class ExecutionConfig:
     watcher_artifacts_root: str | None = None
     """Absolute path; overrides the artifacts root read from pipeloom.yml at parse time."""
 
+
+PARTITIONED_MODES: Final = frozenset(
+    {ExecutionMode.LOCAL, ExecutionMode.VIRTUALENV, ExecutionMode.WATCHER}
+)
 
 OPERATOR_ARGS_RESERVED: Final = (
     "task_id",
@@ -150,6 +158,14 @@ def validate_configs(
             "execution mode 'docker' is not supported",
             hint="use local, virtualenv, kubernetes, databricks or watcher",
         )
+    if render.partitioned_assets:
+        if not render.emit_assets:
+            bad("partitioned_assets needs emit_assets", "set emit_assets=True")
+        if execution.mode not in PARTITIONED_MODES:
+            bad(
+                f"partitioned_assets does not support execution mode '{execution.mode.value}'",
+                "use local, virtualenv or watcher",
+            )
     if render.load_method is LoadMode.MANIFEST and not project.manifest_path:
         bad("load_method 'manifest' needs project.manifest_path", "or use load_method 'project'")
     paths = {

@@ -40,9 +40,33 @@ class FakeTaskInstance:
         return {r: dict(wanted) for r in (run_ids or [self.run_id])}
 
 
+class FakeOutletEvents:
+    """`context["outlet_events"]`: records the partitions added per outlet, by asset name."""
+
+    def __init__(self) -> None:
+        self.partitions: dict[str, list[str]] = {}
+
+    def __getitem__(self, asset: Any) -> SimpleNamespace:
+        keys = self.partitions.setdefault(asset.name, [])
+        return SimpleNamespace(add_partitions=lambda added: keys.extend(added))
+
+
 def make_context(
-    ti: FakeTaskInstance, *, run_after: datetime, params: Mapping[str, Any]
+    ti: FakeTaskInstance,
+    *,
+    run_after: datetime,
+    params: Mapping[str, Any],
+    partition_key: str | None = None,
 ) -> dict[str, Any]:
-    """A context dict with `ti`, `dag_run` (`run_id`, `run_after`), `run_id` and `params`."""
-    dag_run = SimpleNamespace(dag_id=ti.dag_id, run_id=ti.run_id, run_after=run_after)
-    return {"ti": ti, "dag_run": dag_run, "run_id": ti.run_id, "params": dict(params)}
+    """A context dict with `ti`, `dag_run` (`run_id`, `run_after`, `partition_key`), `run_id`,
+    `params` and a recording `outlet_events`."""
+    dag_run = SimpleNamespace(
+        dag_id=ti.dag_id, run_id=ti.run_id, run_after=run_after, partition_key=partition_key
+    )
+    return {
+        "ti": ti,
+        "dag_run": dag_run,
+        "run_id": ti.run_id,
+        "params": dict(params),
+        "outlet_events": FakeOutletEvents(),
+    }

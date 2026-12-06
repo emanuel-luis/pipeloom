@@ -231,8 +231,10 @@ jobs:
         run: |
           uv sync --locked --all-packages --group airflow
           uv run pytest -q -p no:cacheprovider plugins/pipeloom-airflow/tests --cov
-      # Outside the lock: the oldest supported Airflow on the oldest supported Python (floor), and the 3.3 line
-      # (af33).
+      # The three Airflow lines of the matrix (ADR-0072): 3.2.2 (floor), the 3.3 line (af33) and 3.4.0
+      # (latest, the lock). The leg names are the check names; they do not change. The floor and
+      # af33 run outside the lock: the oldest supported Airflow on the oldest supported Python, and
+      # the 3.3 line.
       - name: Airflow tests (3.2.2 floor)
         if: matrix.leg == 'floor'
         run: |

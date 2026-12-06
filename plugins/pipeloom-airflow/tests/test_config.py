@@ -13,7 +13,7 @@ from pipeloom_airflow.config import (
     validate_configs,
 )
 from pipeloom_airflow.errors import PipeloomAirflowError
-from pipeloom_airflow.version import check_airflow_version
+from pipeloom_airflow.version import check_airflow_version, check_partition_support
 
 
 def check(
@@ -164,6 +164,26 @@ def test_the_error_formats_its_diagnostics() -> None:
     err = PipeloomAirflowError(report.sorted())
     assert "PLA002" in str(err) and "boom" in str(err)
     assert err.diagnostics == report.sorted()
+
+
+def test_partitioned_assets_need_emit_assets_and_a_mode_that_reports_partitions() -> None:
+    on = RenderConfig(emit_assets=True, partitioned_assets=True)
+    assert check(render=on) == []
+    for mode in (ExecutionMode.VIRTUALENV, ExecutionMode.WATCHER):
+        assert check(render=on, execution=ExecutionConfig(mode=mode, virtualenv_dir="/v")) == []
+    codes = check(render=RenderConfig(partitioned_assets=True))
+    assert [c for c, _ in codes] == ["PLA002"] and "emit_assets" in codes[0][1]
+    for mode in (ExecutionMode.KUBERNETES, ExecutionMode.DATABRICKS):
+        found = check(render=on, execution=ExecutionConfig(mode=mode))
+        assert any("does not support execution mode" in m for _, m in found)
+
+
+def test_the_partition_version_table() -> None:
+    table = {"3.2.2": False, "3.3.0": True, "3.4.0rc2": True, "3.9.1": True, "4.0.0": False}
+    for version, ok in table.items():
+        report = Report()
+        assert check_partition_support(version, report) is ok
+        assert [d.code for d in report.sorted()] == ([] if ok else ["PLA010"])
 
 
 def test_version_table() -> None:

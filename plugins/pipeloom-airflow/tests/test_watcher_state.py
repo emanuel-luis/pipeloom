@@ -116,9 +116,15 @@ def test_an_attempt_skipped_with_a_failing_reason_is_not_success(
     assert verdict(tmp_path).kind == "wait"
 
 
-def test_a_skipped_row_runs_here(tmp_path: Path) -> None:
-    results(tmp_path, [{"unit_id": "u", "status": "skipped"}])
-    assert verdict(tmp_path, ended=True).kind == "run"
+@pytest.mark.parametrize("reason", ["upstream_failed", "upstream_incomplete", "fail_fast", None])
+def test_a_scheduler_skip_settles_as_skipped_never_runs_here(
+    tmp_path: Path, reason: str | None
+) -> None:
+    results(tmp_path, [{"unit_id": "u", "status": "skipped", "skip_reason": reason}])
+    for ended in (False, True):
+        d = verdict(tmp_path, ended=ended)
+        assert d.kind == "skipped" and d.code == reason
+        assert "skipped the unit" in (d.message or "")
 
 
 def test_a_cancelled_row_fails(tmp_path: Path) -> None:

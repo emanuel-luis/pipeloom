@@ -23,6 +23,9 @@ class RunContext:
     run_started_at: datetime
     full_refresh: bool
     orchestrator_ids: Mapping[str, str]
+    partition_key: str | None = None
+    """The partition key of the DAG run (ADR-0072); None unless the DAG renders partitioned
+    assets and the run carries one."""
 
 
 def _bool(value: object) -> bool | None:
@@ -42,6 +45,7 @@ def run_context(
     try_number: int,
     group_id: str | None,
     full_refresh: object,
+    partition_key: str | None = None,
 ) -> RunContext:
     """What a task knows about its run. `full_refresh` is a bool or "true"/"false"; anything
     else is PLA002. A naive `run_after` is read as UTC."""
@@ -68,7 +72,12 @@ def run_context(
         run_started_at=started.astimezone(UTC),
         full_refresh=refresh,
         orchestrator_ids=ids,
+        partition_key=partition_key,
     )
+
+
+def _key(ctx: RunContext) -> list[str]:
+    return ["--partition-key", ctx.partition_key] if ctx.partition_key else []
 
 
 def _ids(ctx: RunContext) -> list[str]:
@@ -125,6 +134,7 @@ class CoreCommand:
             "true" if ctx.full_refresh else "false",
             *_ids(ctx),
             *self._vars(),
+            *_key(ctx),
         ]
 
     def producer_argv(
@@ -158,6 +168,7 @@ class CoreCommand:
             "true" if ctx.full_refresh else "false",
             *_ids(ctx),
             *self._vars(),
+            *_key(ctx),
             *(["--workers", str(workers)] if workers is not None else []),
         ]
 

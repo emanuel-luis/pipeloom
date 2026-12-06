@@ -49,7 +49,16 @@ def _python(venv_dir: str | None) -> list[str]:
     return [python]
 
 
-def _context(context: Context, group_id: str | None, task_id: str) -> RunContext:
+def _partition_key(context: Context) -> str | None:
+    """The partition key of the DAG run: on the run itself (Airflow 3.2) or in the context (3.3
+    and later). None for a run that is not partitioned."""
+    key = getattr(context["dag_run"], "partition_key", None) or context.get("partition_key")
+    return key if isinstance(key, str) and key else None
+
+
+def _context(
+    context: Context, group_id: str | None, task_id: str, *, partitioned: bool = False
+) -> RunContext:
     ti = context["ti"]
     params = context.get("params") or {}
     try:
@@ -61,6 +70,7 @@ def _context(context: Context, group_id: str | None, task_id: str) -> RunContext
             try_number=ti.try_number,
             group_id=group_id,
             full_refresh=params.get("full_refresh", False),
+            partition_key=_partition_key(context) if partitioned else None,
         )
     except PipeloomAirflowError as err:
         raise AirflowFailException(str(err)) from err
@@ -162,6 +172,7 @@ class PipeloomRunOperator(OpenLineageMixin, _ChildOperator):
         retry_on: Literal["transient", "any"],
         cancel_grace_s: float,
         group_id: str | None,
+        partitioned: bool = False,
         **kwargs: Any,
     ) -> None:
         super().__init__(
@@ -174,12 +185,33 @@ class PipeloomRunOperator(OpenLineageMixin, _ChildOperator):
         )
         self.unit_id = unit_id
         self.retry_on = retry_on
+        self.partitioned = partitioned
+
+    def _emit_partitions(self, context: Context, keys: object) -> None:
+        """Partitioned assets (ADR-0072): tell Airflow which partitions the unit's assets now
+        hold. `keys` is the unit's `partition_keys`, None for a unit that is not an interval
+        model. A DAG run that carries a partition key emits that key, even when the unit found
+        nothing to run, so the downstream partition is not stuck."""
+        if not self.partitioned or not isinstance(keys, list):
+            return
+        run_key = _partition_key(context)
+        chosen = [run_key] if run_key else [k for k in keys if isinstance(k, str)]
+        if chosen:
+            for outlet in self.outlets:
+                context["outlet_events"][outlet].add_partitions(chosen)
+
+    def _succeeded_keys(self) -> object:
+        for event in self._lineage_events:
+            if event.type == "unit.succeeded" and event.unit_id == self.unit_id:
+                return event.data.get("partition_keys")
+        return None
 
     def execute(self, context: Context) -> None:
-        ctx = _context(context, self.group_id, self.task_id)
+        ctx = _context(context, self.group_id, self.task_id, partitioned=self.partitioned)
         argv = self.command.run_argv(_python(self.venv_dir), self.unit_id, ctx, log_format="json")
         code, terminal = self._run(argv)
         if code == 0:
+            self._emit_partitions(context, self._succeeded_keys())
             return
         detail = ""
         if terminal is not None and (terminal.code or terminal.message):

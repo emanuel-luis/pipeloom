@@ -13,7 +13,7 @@ import pytest
 
 from pipeloom.artifacts.layout import RunPaths
 from pipeloom_airflow import naming
-from pipeloom_airflow._compat import AirflowFailException
+from pipeloom_airflow._compat import AirflowFailException, AirflowSkipException
 from pipeloom_airflow.config import ExecutionConfig, ExecutionMode, ProjectConfig
 from pipeloom_airflow.dag import PipeloomDag
 from pipeloom_airflow.testing.context import FakeTaskInstance, make_context
@@ -70,10 +70,13 @@ def test_a_failed_unit_fails_its_watcher_and_a_clear_reruns_only_it(
     with pytest.raises(AirflowFailException, match="failed"):
         execute(broken.get_task(naming.FINALIZE_ID), states)
 
-    # the input is fixed and `base` is cleared with Downstream: base at try 2, child at try 1
+    # the input is fixed and `base` is cleared with Downstream: both watchers are at try 2. A try 1
+    # of `child` would only report the scheduler's skip (ADR-0072); the clear reruns the unit.
     fixed = make_dag(af_project, {})
+    with pytest.raises(AirflowSkipException, match="upstream_failed"):
+        execute(fixed.get_task(child.task_id), produced)
     execute(fixed.get_task(base.task_id), produced, try_number=2)
-    execute(fixed.get_task(child.task_id), produced)
+    execute(fixed.get_task(child.task_id), produced, try_number=2)
     states = {**states, base.task_id: "success", child.task_id: "success"}
     execute(fixed.get_task(naming.FINALIZE_ID), states)
 

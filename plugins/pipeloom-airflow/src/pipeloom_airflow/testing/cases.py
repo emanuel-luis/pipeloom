@@ -25,7 +25,7 @@ from pipeloom_airflow.config import (
 from pipeloom_airflow.load import LoadedPlan, load_plan
 from pipeloom_airflow.render import render_plan
 from pipeloom_airflow.states import unit_states, unit_states_document
-from pipeloom_airflow.version import check_airflow_version
+from pipeloom_airflow.version import check_airflow_version, check_partition_support
 from pipeloom_airflow.watcher.state import decide, read_unit, resolve_artifacts_root
 
 
@@ -95,6 +95,12 @@ def pla005(project_dir: Path) -> Sequence[Diagnostic]:
     report = Report()
     check_airflow_version("3.1.0", report)
     check_airflow_version("4.0.0", report)
+    return report.sorted()
+
+
+def pla010(project_dir: Path) -> Sequence[Diagnostic]:
+    report = Report()
+    check_partition_support("3.2.2", report)
     return report.sorted()
 
 

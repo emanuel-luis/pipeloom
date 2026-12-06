@@ -35,6 +35,7 @@ class PipeloomWatcherProducerOperator(_ChildOperator):
         run_root: str,
         cancel_grace_s: float,
         group_id: str | None,
+        partitioned: bool = False,
         **kwargs: Any,
     ) -> None:
         super().__init__(
@@ -49,13 +50,14 @@ class PipeloomWatcherProducerOperator(_ChildOperator):
         self.exclude = tuple(exclude)
         self.workers = workers
         self.run_root = run_root
+        self.partitioned = partitioned
 
     def execute(self, context: Context) -> None:
         if context["ti"].try_number > 1:
             raise AirflowSkipException(
                 "the producer runs once per DAG run; clear a watcher to rerun its unit"
             )
-        ctx = _context(context, self.group_id, self.task_id)
+        ctx = _context(context, self.group_id, self.task_id, partitioned=self.partitioned)
         argv = self.command.producer_argv(
             _python(self.venv_dir),
             ctx,

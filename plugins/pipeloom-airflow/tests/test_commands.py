@@ -147,6 +147,17 @@ def test_producer_argv() -> None:
     assert bare[bare.index("--select") + 1] == "name:*"
 
 
+def test_a_partition_key_goes_to_the_unit_and_producer_commands() -> None:
+    c = ctx(partition_key="2026-11-01")
+    assert c.partition_key == "2026-11-01"
+    unit = command(None).run_argv(["py"], "u", c, log_format="json")
+    assert unit[-2:] == ["--partition-key", "2026-11-01"]
+    producer = command(None).producer_argv(["py"], c, select=[], exclude=[], workers=2)
+    assert producer[producer.index("--partition-key") + 1] == "2026-11-01"
+    plain = command(None).run_argv(["py"], "u", ctx(), log_format="json")
+    assert "--partition-key" not in plain
+
+
 def test_finalize_argv() -> None:
     c = ctx()
     argv = command("/m.json").finalize_argv(

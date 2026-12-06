@@ -15,6 +15,7 @@ from pipeloom.runtime.retry import UnitPolicy
 from pipeloom_airflow._compat import (
     AirflowException,
     AirflowFailException,
+    AirflowSkipException,
     Context,
     get_task_states,
 )
@@ -101,13 +102,14 @@ class PipeloomWatcherSensor(PipeloomRunOperator):
         if d.kind == "success":
             assert d.attempt is not None
             self._log_success(paths, d.attempt)
+            self._emit_partitions(context, d.attempt.row.get("partition_keys"))
             return
         if d.kind == "failed":
             raise AirflowFailException(self._failure(d))
-        if d.kind == "run":
-            self.log.info("the run skipped unit %s; running it here", self.unit_id)
-            PipeloomRunOperator.execute(self, context)
-            return
+        if d.kind == "skipped":
+            # a scheduler skip settles the task as skipped on try 1; only a clear (try 2 or
+            # later, see `execute`) runs the unit here
+            raise AirflowSkipException(f"unit {self.unit_id}: {d.message}")
         if d.kind == "no_results" and grace:
             raise AirflowException(f"{d.code} {d.message}")
         remaining = deadline - time.time()
