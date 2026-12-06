@@ -110,6 +110,8 @@ nav:
       - Platforms:
           - Databricks: plugins/databricks.md
           - Airflow: plugins/airflow.md
+      - Editors:
+          - Language server: plugins/lsp.md
           - Lineage with OpenLineage: guide/openlineage.md
           - Orchestrator protocol: guide/orchestrators.md
   - Reference:
