@@ -124,8 +124,13 @@ expectations:
     on_violation: warn
     check:
       row_count:
-        change_vs_last: {op: "<=", value: 0.5}   # at most 50% up or down from the last run
-        anomaly: {window: 14, sigma: 3, warmup: 7}
+        change_vs_last:
+          op: "<="
+          value: 0.5   # at most 50% up or down from the last run
+        anomaly:
+          window: 14
+          sigma: 3
+          warmup: 7
 ```
 
 The baseline holds the counts of earlier runs of the same target that succeeded. Retries, backfills

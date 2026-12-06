@@ -589,7 +589,7 @@ class Project:
                         + (
                             "no value in the column"
                             if age is None
-                            else f"{age:g}s old, max {limit}s"
+                            else f"older than max_age ({limit}s)"
                         ),
                         hint="load the source again, or raise freshness.max_age",
                         context={"source": name},

@@ -34,6 +34,8 @@ commands are for. A test keeps this table in step with the commands.
 | `pipeloom plugins` | [Inspecting a project](../guide/running.md#inspecting-a-project) |
 | `pipeloom plugins list` | [Inspecting a project](../guide/running.md#inspecting-a-project) |
 | `pipeloom diff` | [Table diff](../guide/table-diff.md) |
+| `pipeloom sources` | [Quality checks](../guide/quality.md) |
+| `pipeloom sources freshness` | [Quality checks](../guide/quality.md) |
 | `pipeloom contract` | [ODCS export](../adr/0074-odcs-export.md) |
 | `pipeloom contract export` | [ODCS export](../adr/0074-odcs-export.md) |
 | `pipeloom databricks` | [Databricks plugin](../plugins/databricks.md), [Databricks commands](databricks-cli.md) |

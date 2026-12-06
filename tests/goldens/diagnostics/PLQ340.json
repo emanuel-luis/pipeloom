@@ -11,7 +11,7 @@
     "data": {
       "code": "PLQ340",
       "severity": "error",
-      "message": "source 'raw.t' is stale: 2.18692e+08s old, max 3600s",
+      "message": "source 'raw.t' is stale: older than max_age (3600s)",
       "hint": "load the source again, or raise freshness.max_age",
       "location": null,
       "context": {

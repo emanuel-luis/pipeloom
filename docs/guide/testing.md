@@ -208,11 +208,15 @@ data_tests:
     on_violation: warn
     check:
       reconcile:
-        to: {ref: orders}
+        to:
+          ref: orders
         group_by: [region]
         measure: revenue
         parent_measure: amount
-        where: [{column: status, op: "!=", value: cancelled}]
+        where:
+          - column: status
+            op: "!="
+            value: cancelled
         rel_tolerance: 0.001
 ```
 
