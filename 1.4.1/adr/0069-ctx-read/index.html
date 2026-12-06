@@ -1,0 +1,2759 @@
+<!DOCTYPE html><html lang="en" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Engine-agnostic data pipelines: Python models marked with @model, YAML for the project.">
+      
+      
+      
+        <link rel="canonical" href="https://emanuel-luis.github.io/pipeloom/latest/1.4.1/adr/0069-ctx-read/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>ADR-0069: ctx.read and ctx.spark: inputs named inside the model body - pipeloom</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: white; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#adr-0069-ctxread-and-ctxspark-inputs-named-inside-the-model-body" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden="">
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  You are not viewing the latest version.
+  <a href="../../..">
+    <strong>Click here to go to latest.</strong>
+  </a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../.."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="pipeloom" class="md-header__button md-logo" aria-label="pipeloom" data-md-component="logo">
+      
+  <img src="../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            pipeloom
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              ADR-0069: ctx.read and ctx.spark: inputs named inside the model body
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-label="Switch to light mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-label="Switch to dark mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo" aria-label="Switch to system preference" type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/emanuel-luis/pipeloom" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../.." class="md-tabs__link">
+          
+  
+  
+    
+  
+  Get started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../guide/running/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../plugins/duckdb/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Integrations
+
+        </a>
+      </li>
+    
+  
+
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/cli/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../architecture/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Project
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="pipeloom" class="md-nav__button md-logo" aria-label="pipeloom" data-md-component="logo">
+      
+  <img src="../../assets/logo.svg" alt="logo">
+
+    </a>
+    pipeloom
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/emanuel-luis/pipeloom" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_1">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../.." class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Get started
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_1" id="__nav_1_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Get started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../compare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compared with other tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting and FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../examples/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/events_incremental/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Late-arriving events
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/customers_scd2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Customer dimension with history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/orders_quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    An untrusted partner feed
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../examples/tested-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing transformation logic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guides
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guides
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/running/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running a pipeline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/reading-inputs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reading inputs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/incremental/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Incremental models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/write-strategies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Merge, replace_partitions, scd2 and schema changes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/quality/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data quality
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/portable-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Portable models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/retries-and-cancellation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Retries, timeouts and cancellation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/run-history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run history
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/table-diff/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Table diff
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/alerts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Alerts with the webhook sink
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/docs-site/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docs site
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/recipe-github-actions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Recipe: GitHub Actions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/migrate-1.x/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating within 1.x
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/migrate-0.9/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating from 0.8
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4">
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Integrations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Integrations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_1">
+        
+          
+          <label class="md-nav__link" for="__nav_4_1" id="__nav_4_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engines
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Engines
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plugins/duckdb/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DuckDB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plugins/polars/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Polars
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plugins/pandas/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    pandas
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plugins/spark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plugins/writing-an-engine/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Writing an engine
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2">
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Platforms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Platforms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plugins/databricks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../plugins/airflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Airflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/openlineage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lineage with OpenLineage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/orchestrators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orchestrator protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5">
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command line
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/databricks-cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    JSON Schema
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/artifacts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run artifacts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Error codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/engine-capabilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engine capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stability and deprecations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../landscape/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Market landscape
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="https://github.com/emanuel-luis/pipeloom/blob/main/CHANGELOG.md" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Options
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#consequences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consequences
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#amendment-decision-134-before-release-splice-do-not-regenerate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (decision 134, before release): splice, do not regenerate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#date" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Date
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/emanuel-luis/pipeloom/edit/main/docs/adr/0069-ctx-read.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"></path></svg>
+    </a>
+  
+  
+
+
+<h1 id="adr-0069-ctxread-and-ctxspark-inputs-named-inside-the-model-body">ADR-0069: ctx.read and ctx.spark: inputs named inside the model body<a class="headerlink" href="#adr-0069-ctxread-and-ctxspark-inputs-named-inside-the-model-body" title="Permanent link">¶</a></h1>
+<p>Architecture: <a href="../../architecture/#4-configuration">Section 4, Configuration</a> and <a href="../../architecture/#5-core-protocols">section 5, Core protocols</a>. Amends <a href="../0050-python-first-authoring/">ADR-0050</a> points 2, 3, 8, 11 and 13.</p>
+<h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">¶</a></h2>
+<ul>
+<li>Since 0.9 a model's inputs are its parameters, bound by name or through <code>inputs=</code> (ADR-0050 point 3). A model that reads many tables carries all of them in its signature. Code brought from notebooks or SQL tools names its tables in the body instead: <code>ref()</code> in dbt SQL, <code>spark.table(...)</code> and <code>spark.sql(...)</code> in PySpark.</li>
+<li><code>ctx.engine.native</code> already exposes the engine's native session (the <code>SparkSession</code> on Spark). A table read through it is invisible to the plan: no edge in the graph, so no run order, no lineage and no <code>state:modified</code> propagation. The name must also be the physical one, which differs per target (a Delta path on the filesystem catalog, <code>catalog.schema.table</code> on Unity Catalog).</li>
+<li>The author's earlier prototype gave models a session wrapper. Its <code>table()</code> resolved model names to physical names, and its <code>sql()</code> passed queries through unchanged.</li>
+<li>1.x constraints: changes are additive (<a href="../0016-versioning-and-plugin-api/">ADR-0016</a>, <a href="../../reference/stability/">stability</a>). Nothing is added to <code>EngineSession</code> or <code>StateStore</code>; an optional member lives in its own protocol, reached through a core helper (ADR-0016 amendment 1.1). The core never imports a plugin. sqlglot is an optional extra, imported only by the modules the import-linter contract lists (ADR-0050 point 8). An unchanged project keeps its plan hash and 1.0 checksum (<a href="../0052-split-checksums-and-change-categories/">ADR-0052</a>).</li>
+<li>Dependencies are declared, never traced at run time (architecture section 4). The plan, the unit graph, Airflow assets and OpenLineage all read <code>node.inputs</code>.</li>
+</ul>
+<h2 id="options">Options<a class="headerlink" href="#options" title="Permanent link">¶</a></h2>
+<ul>
+<li><strong>How a read in the body reaches the plan.</strong></li>
+<li>Static: the compiler finds calls with literal arguments in the decorated function and turns them into inputs, as dbt does with <code>ref()</code>. Chosen.</li>
+<li>Runtime only: the body reads any name and the plan never knows. Rejected: no ordering and no lineage, and a read of a model that has not run yet returns stale data.</li>
+<li>An explicit <code>depends_on=</code> on <code>@model</code> next to free-form reads. Rejected: the same dependency is written twice, and the two copies drift.</li>
+<li><strong>What <code>ctx.read</code> may name.</strong> Only inputs already bound (sugar), which leaves the signature as long as before. Or any model or source, creating the input when it is not bound yet. The second is chosen.</li>
+<li><strong>A non-literal argument.</strong> An error (chosen), or a warning with a runtime fallback (rejected: the fallback is a read outside the plan).</li>
+<li><strong>Where the Spark wrapper lives.</strong></li>
+<li>In the core, duck-typed over <code>ctx.engine.native</code>. Rejected: the core cannot compute a physical Spark name, because identifier quoting, the default catalog and the Delta path rule live in the Spark plugin's catalogs.</li>
+<li>A new <code>EngineSession</code> method. Not allowed in 1.x.</li>
+<li>In <code>pipeloom-spark</code>, reached through an optional protocol and declared by a capability. Chosen.</li>
+<li><strong>How <code>ctx.spark.sql</code> rewrites names.</strong></li>
+<li>A regular expression. Rejected: it cannot tell a table from a CTE, a column, a string or a comment.</li>
+<li>Bind each name to a DataFrame through <code>spark.sql(query, **frames)</code>, as <code>ctx.sql</code> does on Spark. Rejected: the query would no longer name physical tables, which is what <code>ctx.spark</code> users ask for, and it duplicates <code>ctx.sql</code>.</li>
+<li>Parse with sqlglot in the Spark dialect, replace resolved table references with physical names and generate the query again. Chosen.</li>
+</ul>
+<h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">¶</a></h2>
+<ol>
+<li><strong><code>ctx.read</code>.</strong> <code>ModelContext.read(name: str | SourceRef) -&gt; Any</code>.</li>
+<li><code>ctx.read("orders")</code> reads a model, or any input by its alias (point 3). <code>ctx.read(source("tpch", "orders"))</code> reads a source table; <code>source</code> is the existing helper.</li>
+<li>It returns the input as a parameter would receive it: the native frame, or a Narwhals frame under <code>frame_api: narwhals</code>.</li>
+<li>When the input is the model's incremental input, the frame comes after the incremental filter, and for an interval model it is limited to the window (<a href="../0054-interval-incrementals/">ADR-0054</a>).</li>
+<li>
+<p>It coexists with parameters and <code>inputs=</code>; one model may use all three.</p>
+</li>
+<li>
+<p><strong>Static discovery.</strong> For each discovered model, the AST resolver walks its function body, nested functions and lambdas included. It records these calls:</p>
+</li>
+<li><code>ctx.read(&lt;str literal&gt;)</code> and <code>ctx.read(source(&lt;str literal&gt;, &lt;str literal&gt;))</code>. Here <code>ctx</code> is the function's <code>ctx</code> parameter, and <code>source</code> is recognised by the import rules of ADR-0050 point 2.</li>
+<li><code>ctx.spark.table(&lt;str literal&gt;)</code> and <code>ctx.spark.sql(&lt;str literal&gt;, ...)</code>. <code>ctx.spark</code> may also be used through a local name assigned exactly <code>name = ctx.spark</code> in the same function.</li>
+</ol>
+<p>A first argument that is not a literal is PLK607 at the call's line and column. That covers a variable, an f-string, a concatenation, or <code>source()</code> with a non-literal argument. A function without a <code>ctx</code> parameter has no reads.
+   - <strong>Static modules.</strong> Reads are parse data, cached with the model. The discovery cache schema becomes 2.
+   - <strong>Dynamic modules and factories.</strong> After import, each marked function is matched to its <code>def</code> in the parsed file by <code>__code__.co_name</code> and <code>__code__.co_firstlineno</code>, and that <code>def</code> is scanned. A factory calling <code>ctx.read(var)</code> gets PLK607. It should declare the input in its decorator instead (<code>inputs={"src": ref(upstream)}</code>) and call <code>ctx.read("src")</code>. A function whose <code>def</code> is not in its file (built with <code>exec</code>, or a lambda) has no reads.
+   - <strong>Helpers.</strong> A read inside a helper outside the model function is not seen, for example <code>def load(ctx): return ctx.read("x")</code>. At run time it is PLX123.</p>
+<ol>
+<li><strong>Binding and aliases.</strong> Reads bind after parameters and <code>inputs=</code>, in source order, with the rules of ADR-0050 point 3.</li>
+<li><strong><code>ctx.read("x")</code>.</strong> If <code>x</code> is already an alias of the model, the call reads that input. Otherwise <code>x</code> binds like a bare name: the model named <code>x</code> (never the model itself), else the one source table named <code>x</code>, else PLR201. A table <code>x</code> in several groups is PLR210. The new alias is <code>x</code>.</li>
+<li><strong><code>ctx.read(source("g", "t"))</code>.</strong> If an alias of the model already binds <code>source.&lt;project&gt;.g.t</code>, the call reads that input. Otherwise the new alias is <code>t</code>. An unknown group or table is PLR201.</li>
+<li><strong>Alias collision.</strong> If the new alias is taken by another input, or is not a valid alias (<code>ctx</code> or a Python keyword), it is PLR211 at the call. Example: a parameter <code>orders</code> bound to a model, plus <code>ctx.read(source("tpch", "orders"))</code>. Fix: <code>inputs={"tpch_orders": source("tpch", "orders")}</code> and <code>ctx.read("tpch_orders")</code>.</li>
+<li><strong>Duplicates.</strong> Reading the same input twice, or reading an input a parameter also binds, is one input with one alias.</li>
+<li><strong><code>ctx.spark</code> names.</strong> A one-part name binds like <code>ctx.read("x")</code>. A two-part name <code>g.t</code> binds like <code>ctx.read(source("g", "t"))</code> when group <code>g</code> declares table <code>t</code>.</li>
+<li>
+<p><strong>Incremental.</strong> <code>incremental.input</code> may name an alias created by a read.</p>
+</li>
+<li>
+<p><strong>Run time.</strong></p>
+</li>
+<li>The runner reads every input of the node before calling the function, as today. <code>ctx.read</code> returns the prepared frame for the alias its argument resolves to: the alias itself for a string, or the alias bound to that source id. Repeated reads return the same frame.</li>
+<li>An argument that is not an input of the node is PLX123.</li>
+<li>Aliases bound only by reads are never passed as arguments, even when the function takes <code>**kwargs</code> (point 9 says how the runner knows).</li>
+<li>In view mode, <code>ctx.read</code> returns the placeholder a parameter gets; any use other than naming the alias in <code>ctx.sql</code> is PLX120.</li>
+<li>In an inlined ephemeral model, <code>ctx.read</code> reads that model's own inputs.</li>
+<li><code>pipeloom test</code> gives rows to read aliases like any input (<code>given</code> keyed by alias, PLR208 when rows are missing).</li>
+<li>
+<p>Outside pipeloom, as in a plain pytest, <code>ctx.read</code> raises <code>RuntimeError</code>, as <code>ctx.sql</code> does.</p>
+</li>
+<li>
+<p><strong><code>ctx.sql</code>.</strong> <code>ctx.sql</code> sees every input by alias, read aliases included, and PLK603 counts them as declared. Table names in <code>ctx.sql</code> queries stay aliases and create no inputs. Only <code>ctx.spark.sql</code> creates inputs.</p>
+</li>
+<li>
+<p><strong><code>ctx.spark</code>.</strong> On an engine with a Spark session, <code>ctx.spark</code> is a thin wrapper around the session.</p>
+</li>
+<li><strong><code>table(name)</code></strong> returns the input <code>name</code> resolves to. It reads through the same path as the runner's input reads: the catalog plugin, plus <code>--defer</code> and the reference relation (<a href="../0042-state-selection-and-defer/">ADR-0042</a>). The incremental filter is not applied. A name that resolves to nothing goes to <code>SparkSession.table</code> unchanged.</li>
+<li><strong><code>sql(query, *args, **kwargs)</code></strong> parses <code>query</code> with sqlglot in the Spark dialect, replaces every table reference that resolves to an input with its physical name, and passes the new text and all other arguments to <code>SparkSession.sql</code>.<ul>
+<li>A query with nothing to replace is passed byte for byte.</li>
+<li>A replaced table without an alias gets its written name as alias, for example <code>delta.`/w/orders` AS orders</code>, so column references qualified by the table name still resolve.</li>
+<li>Parameter markers (<code>:name</code>, <code>?</code>) and <code>{name}</code> DataFrame format fields are kept. A format field is never a table name.</li>
+</ul>
+</li>
+<li><strong>Every other attribute</strong> (<code>read</code>, <code>createDataFrame</code>, <code>conf</code>, <code>catalog</code>, ...) is the session's own.</li>
+<li><strong>Name resolution</strong> is the same at compile time and at run time.<ul>
+<li>A one-part name equal to an alias of the model, a model or a source table resolves as in point 3.</li>
+<li>A two-part name <code>g.t</code> resolves to a source table when group <code>g</code> declares table <code>t</code>.</li>
+<li>Every other name passes through untouched and declares nothing. That covers three-part names, two-part names that are not a declared source (<code>samples.tpch.orders</code>, <code>my_schema.orders</code>), and one-part names that match nothing.</li>
+<li>Comparison is case-insensitive, as Spark compares identifiers by default. Quoted and unquoted identifiers compare equal.</li>
+</ul>
+</li>
+<li><strong>What counts as a name.</strong> Only table references in a query. A reference that resolves to a CTE in scope is not one: <code>with orders as (...) select * from orders</code> reads no model. Table-valued functions, subquery aliases and format fields are not names. Statements that are not queries (<code>SET</code>, <code>CACHE</code>, DDL, DML) pass through untouched and declare nothing.</li>
+<li><strong>Physical name.</strong> The mapping <code>create_view</code> already uses on Spark: the catalog identifier of a table (three-part on Unity Catalog), <code>delta.`path``` or</code>parquet.<code>path</code> <code>` for a path, and the Delta path of an</code>intermediate` model.<ul>
+<li>An input without such a name cannot appear in <code>ctx.spark.sql</code> (PLC516), though <code>ctx.spark.table</code> reads it. That means an ephemeral model, or a csv, json or ndjson source.</li>
+<li>Reader options of a path source do not apply in SQL, as for views.</li>
+</ul>
+</li>
+<li><strong>Incremental filter.</strong> <code>ctx.spark</code> never applies it. A model reading its incremental input through <code>ctx.spark</code> filters it itself with <code>ctx.lower_bound</code> or <code>ctx.interval</code>.</li>
+<li><strong>Names the plan missed.</strong> At run time, a name that resolves to a model or source of the project that is not an input of this model is PLX123, never a pass-through. A missed read therefore never falls back to another table with the same name.</li>
+<li><strong>Views and unit tests.</strong> In view mode <code>ctx.spark</code> raises, reported as PLX120. In <code>pipeloom test</code>, <code>ctx.spark.table</code> returns the input's given rows, and <code>ctx.spark.sql</code> naming an input raises, reported as PLX115.</li>
+<li>
+<p><strong>Frame API.</strong> <code>ctx.spark</code> returns native Spark objects whatever <code>frame_api</code> says.</p>
+</li>
+<li>
+<p><strong>Where <code>ctx.spark</code> lives.</strong></p>
+</li>
+<li><strong>Core.</strong><ul>
+<li><code>EngineCapabilities</code> gains <code>spark_session: bool = False</code>.</li>
+<li><code>pipeloom.engine.protocols</code> gains the optional protocol <code>SupportsSparkHandle</code>, with <code>spark_handle(resolve, read) -&gt; Any</code>. The core helper <code>spark_handle(session, resolve, read)</code> returns None when the session lacks the member.</li>
+<li><code>resolve(name)</code> returns the input's <code>ReadSpec</code>, returns None to pass the name through, or raises for PLX123. <code>read(name)</code> returns the input relation, unfiltered, through the runner's read path.</li>
+<li>This is plugin API (1, 2). Plugins built for (1, 0) or (1, 1) keep loading and have no <code>ctx.spark</code>.</li>
+</ul>
+</li>
+<li><strong>pipeloom-spark.</strong> A small <code>SparkHandle</code> class in <code>pipeloom_spark.handle</code> implements the protocol, and the spec sets <code>spark_session=True</code>. The physical-name mapping moves out of <code>create_view</code> into one function that both use. Databricks runs on the Spark engine and gets Unity names through <code>UnityCatalog</code>.</li>
+<li><strong>Validation.</strong> A model whose function uses <code>ctx.spark</code>, on a target whose engine lacks <code>spark_session</code>, is PLC515. At run time, <code>ctx.spark</code> there raises <code>AttributeError</code> naming the engine, reported as PLX101.</li>
+<li>
+<p><strong>sqlglot.</strong> The table finder and the rewrite live in one core module, <code>pipeloom.engine.sqlnames</code>. It imports sqlglot lazily and gets an import-linter ignore entry, as <code>pipeloom.runtime.sql</code> has. Resolve uses the finder at compile time and the handle uses the rewrite at run time, so both see the same names.</p>
+<ul>
+<li><code>pipeloom-spark</code> depends on <code>pipeloom[sqlglot]</code>; the core keeps sqlglot optional.</li>
+<li>When sqlglot is missing at compile time, a <code>ctx.spark.sql</code> model gets PLC515 on a target without Spark, else PLK607. A literal sqlglot cannot parse is also PLK607.</li>
+</ul>
+</li>
+<li>
+<p><strong><code>ModelContext</code>.</strong></p>
+</li>
+<li>It gains the method <code>read</code> and the property <code>spark</code>. Two private wiring fields, <code>_read</code> and <code>_spark</code>, back them; they come after <code>interval</code>, with defaults, <code>compare=False</code> and <code>repr=False</code>, as <code>_run_sql</code> backs <code>sql</code>.</li>
+<li>A new method, a new property and defaulted trailing fields on an exported class are additive under the stability policy, like <code>interval</code> in 1.3.</li>
+<li><code>SourceRef</code> is annotated through a <code>TYPE_CHECKING</code> import, because <code>pipeloom.authoring</code> imports the context.</li>
+<li>
+<p><code>EngineSession</code> and <code>StateStore</code> do not change.</p>
+</li>
+<li>
+<p><strong>Manifest, hashes and lineage.</strong></p>
+</li>
+<li><strong>Read inputs are ordinary <code>node.inputs</code> entries.</strong> The graph, units, <code>parent_map</code>, the unit graph, Airflow assets, OpenLineage inputs (<code>unit_inputs</code>, <a href="../0055-canonical-dataset-identity/">ADR-0055</a>), docs lineage and selectors all see them unchanged.</li>
+<li><strong>New optional node field <code>reads</code>.</strong> It lists the sorted aliases that are bound only by reads and not passed as arguments. It is absent when empty and hashed when present, like <code>columns</code>. The schema stays <code>pipeloom.manifest/1</code>.</li>
+<li><strong>Unaffected projects.</strong> A project using neither <code>ctx.read</code> nor <code>ctx.spark</code> keeps its manifest bytes, plan hash, 1.0 checksum and split checksums.</li>
+<li>
+<p><strong>Effect on <code>plan --diff</code>.</strong></p>
+<ul>
+<li>Turning a parameter into a <code>ctx.read</code> of the same name is a code change only.</li>
+<li>Adding or changing a read changes <code>inputs</code>, which is breaking (ADR-0052) and reaches descendants through <code>upstream</code>.</li>
+<li><code>plan --diff</code> records only <code>ctx.sql</code> literals, so any edit to a <code>ctx.spark.sql</code> query is breaking, which is the safe side. <code>module_tree</code> already normalizes every literal <code>.sql(...)</code> argument, so layout edits stay out of <code>code</code>.</li>
+</ul>
+</li>
+<li>
+<p><strong>Portable models.</strong> Under <code>frame_api: narwhals</code>, <code>ctx.read</code> returns Narwhals frames, and the portable rules and PLX122 apply exactly as for parameters. A model using <code>ctx.spark</code> is not portable.</p>
+</li>
+<li>
+<p><strong>Diagnostics.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Layer, severity</th>
+<th>Title</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PLR211</td>
+<td>L2 E</td>
+<td>Read alias unavailable: taken by another input, or not a valid alias</td>
+<td>new</td>
+</tr>
+<tr>
+<td>PLK607</td>
+<td>L6 E</td>
+<td>Read cannot be resolved at compile time: non-literal argument, unparseable <code>ctx.spark.sql</code> literal, or sqlglot missing</td>
+<td>new</td>
+</tr>
+<tr>
+<td>PLC515</td>
+<td>L5 E</td>
+<td><code>ctx.spark</code> on an engine without a Spark session</td>
+<td>new</td>
+</tr>
+<tr>
+<td>PLC516</td>
+<td>L5 E</td>
+<td><code>ctx.spark.sql</code> names an input with no Spark SQL name (ephemeral model, csv, json or ndjson source)</td>
+<td>new</td>
+</tr>
+<tr>
+<td>PLX123</td>
+<td>Runtime E</td>
+<td><code>ctx.read</code> or <code>ctx.spark</code> names a model or source that is not an input of the model</td>
+<td>new</td>
+</tr>
+<tr>
+<td>PLR201, PLR210</td>
+<td>L2 E</td>
+<td>Also emitted for <code>ctx.read</code> and <code>ctx.spark</code> names</td>
+<td>extended, same meaning</td>
+</tr>
+<tr>
+<td>PLK603</td>
+<td>L6 W</td>
+<td>Counts read aliases as declared</td>
+<td>reused</td>
+</tr>
+<tr>
+<td>PLX101, PLX115, PLX120</td>
+<td>Runtime E</td>
+<td><code>ctx.spark</code> on another engine, in a unit test, in a view</td>
+<td>reused</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><strong>Docs.</strong></p>
+<ul>
+<li>Architecture sections 4 and 5. The principle becomes: dependencies are declared in the decorator, the signature or literal reads in the body, and never traced at run time.</li>
+<li>A new guide, <code>docs/guide/reading-inputs.md</code>.</li>
+<li>The Spark plugin page, the stability page (plugin API 1.2), and the CHANGELOG under Added.</li>
+</ul>
+</li>
+</ol>
+<p>Provenance: designed from the pipeloom code base, the author's earlier prototype (its session wrapper), and the public documentation of dbt <code>ref()</code>, PySpark <code>SparkSession</code> and sqlglot. No code was copied from other projects.</p>
+<p><strong>Example.</strong> polars:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pipeloom</span><span class="w"> </span><span class="kn">import</span> <span class="n">ModelContext</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">source</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nd">@model</span><span class="p">(</span><span class="n">materialized</span><span class="o">=</span><span class="s2">"incremental"</span><span class="p">,</span> <span class="n">incremental</span><span class="o">=</span><span class="p">{</span><span class="s2">"input"</span><span class="p">:</span> <span class="s2">"orders"</span><span class="p">,</span> <span class="s2">"column"</span><span class="p">:</span> <span class="s2">"o_orderdate"</span><span class="p">})</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="k">def</span><span class="w"> </span><span class="nf">orders_enriched</span><span class="p">(</span><span class="n">ctx</span><span class="p">:</span> <span class="n">ModelContext</span><span class="p">):</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">orders</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">source</span><span class="p">(</span><span class="s2">"tpch"</span><span class="p">,</span> <span class="s2">"orders"</span><span class="p">))</span>  <span class="c1"># alias "orders", filtered</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">customer</span> <span class="o">=</span> <span class="n">ctx</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"customer"</span><span class="p">)</span>  <span class="c1"># the model customer</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="k">return</span> <span class="n">orders</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">customer</span><span class="p">,</span> <span class="n">left_on</span><span class="o">=</span><span class="s2">"o_custkey"</span><span class="p">,</span> <span class="n">right_on</span><span class="o">=</span><span class="s2">"c_custkey"</span><span class="p">)</span>
+</code></pre></div>
+<p>Spark: <code>lineitem_revenue</code> and <code>orders_enriched</code> become inputs, and <code>tpch.nation</code> is a source. On Unity Catalog each is replaced with its three-part name.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nd">@model</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">revenue_by_nation</span><span class="p">(</span><span class="n">ctx</span><span class="p">):</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>    <span class="k">return</span> <span class="n">ctx</span><span class="o">.</span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"""</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="s2">        select n.n_name as nation, sum(l.net_revenue) as revenue</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="s2">        from lineitem_revenue l</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="s2">        join orders_enriched o on l.order_key = o.order_key</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="s2">        join tpch.nation n on o.nation = n.n_name</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="s2">        group by n.n_name</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="s2">    """</span><span class="p">)</span>
+</code></pre></div>
+<h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">¶</a></h2>
+<ul>
+<li>Models with many inputs keep short signatures. PySpark code from notebooks moves into <code>ctx.spark</code> almost unchanged, and its table names work on every target.</li>
+<li>Factories declare their inputs in the decorator and read them by alias.</li>
+<li>An f-string in <code>ctx.spark.sql</code> is rejected. Use parameter markers with <code>args=</code> or DataFrame filters instead.</li>
+<li>There are three ways to read an input. The docs recommend parameters for a few inputs, <code>ctx.read</code> for many, and <code>ctx.spark</code> for PySpark code.</li>
+<li><code>ctx.spark.sql</code> names create inputs and <code>ctx.sql</code> names do not. Revisit if users ask.</li>
+<li>Compiling parses every <code>ctx.spark.sql</code> literal with sqlglot. Measure it against the 1.2 budget of 1,000 models.</li>
+<li>ADR-0050 gets an amendment for points 2, 3, 8, 11 and 13.</li>
+</ul>
+<p>Risks:</p>
+<ul>
+<li>A valid Spark query that sqlglot cannot parse fails compile with PLK607. The fallback is <code>ctx.sql</code> or <code>ctx.read</code> with DataFrame code. Pin the sqlglot range in <code>pipeloom-spark</code>.</li>
+<li>Generating the query again changes its layout in Spark error messages, and may differ on dialect edge cases. Tests run the TPC-H queries and the conformance kit through the rewrite.</li>
+<li>A session temp view named like a model is rewritten to the model. A two-part name equal to a declared source wins over a real schema of that name. The docs say both.</li>
+<li>Case-insensitive matching is wrong for a session with <code>spark.sql.caseSensitive=true</code>.</li>
+</ul>
+<h2 id="amendment-decision-134-before-release-splice-do-not-regenerate">Amendment (decision 134, before release): splice, do not regenerate<a class="headerlink" href="#amendment-decision-134-before-release-splice-do-not-regenerate" title="Permanent link">¶</a></h2>
+<p>Point 6 changes in four details, after review:</p>
+<ul>
+<li><strong><code>sql</code> keeps the query text.</strong> sqlglot only finds the table references and their positions. Each resolved name is replaced in the original text, and the rest stays byte for byte: layout, comments, optimizer hints, <code>VERSION AS OF</code> and <code>TIMESTAMP AS OF</code>, <code>TABLESAMPLE</code>, <code>PIVOT</code>, options, <code>QUALIFY</code> and <code>${var}</code> substitutions. A reference without an alias gets <code>AS &lt;written name&gt;</code> after its temporal clause and sample, where Spark expects the alias. The risk "generating the query again changes its layout" no longer applies.</li>
+<li><strong>Hints.</strong> A table named inside an optimizer hint (<code>/*+ BROADCAST(customer) */</code>) is not a name: it is not rewritten and declares nothing.</li>
+<li><strong>CTE scope.</strong> Inside CTE <code>i</code> of a WITH clause only CTEs <code>0..i-1</code> are in scope, so <code>with orders as (select * from orders)</code> reads the input <code>orders</code>. In the query body every CTE is in scope.</li>
+<li><strong>Unit tests.</strong> In <code>pipeloom test</code>, <code>ctx.spark</code> names resolve as the compiler resolved them (case-insensitive, <code>group.table</code> included) and reach the given rows; a name that is not an input fails the case with PLX115 instead of reaching the session.</li>
+</ul>
+<p><code>pipeloom-spark</code> pins sqlglot below its next major, as the risk note asks.</p>
+<h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">¶</a></h2>
+<p>Accepted</p>
+<h2 id="date">Date<a class="headerlink" href="#date" title="Permanent link">¶</a></h2>
+<p>2026-11-29</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.instant", "navigation.top", "navigation.footer", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "search.suggest", "search.highlight"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": true, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>
