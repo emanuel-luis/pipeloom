@@ -65,8 +65,8 @@ def drop_unset(dumped: dict[str, Any]) -> dict[str, Any]:
     return dumped
 
 
-_UNHASHED = ("checksums", "checksum_version", "sql")
-"""Node fields added in 1.2 that stay out of the plan hash, so 1.0 plan hashes hold."""
+_UNHASHED = ("checksums", "checksum_version", "sql", "column_lineage")
+"""Node fields added in 1.2 and 1.7 that stay out of the plan hash, so 1.0 plan hashes hold."""
 
 
 def _node(node: PlanNode, *, hashed: bool = False) -> dict[str, Any]:

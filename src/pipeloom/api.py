@@ -29,6 +29,7 @@ from pipeloom.events.model import (
 from pipeloom.graph.dag import ProjectGraph, build_graph
 from pipeloom.graph.selectors import Selection
 from pipeloom.plan.compile import compile_plan
+from pipeloom.plan.lineage import CACHE_FILE, LineageCache
 from pipeloom.plan.model import Plan
 from pipeloom.platform import Clock, Identity, IdentityProvider, LocalIdentity, SystemClock
 from pipeloom.plugins import PluginRegistry
@@ -103,7 +104,7 @@ class Project:
         self.discovery: Discovery | None = None
         """The project's model discovery, kept so `docs serve` can refresh it."""
         self._validated: Outcome[ProjectGraph] | None = None
-        self._plans: dict[tuple[Selection, str | None], Outcome[Plan]] = {}
+        self._plans: dict[tuple[Selection, str | None, bool], Outcome[Plan]] = {}
         self.invocation_id = invocation_id or uuid.uuid4().hex
 
     @property
@@ -203,11 +204,13 @@ class Project:
         self,
         selection: Selection | None = None,
         boundary: Literal["process", "task"] | None = None,
+        lineage: bool = False,
     ) -> Outcome[Plan]:
         """Validate, then build the plan. Units always cover the whole project; the selection
-        only marks which models are selected. `boundary` defaults to the target's."""
+        only marks which models are selected. `boundary` defaults to the target's. `lineage`
+        adds `column_lineage` to the nodes (ADR-0060), cached under `.pipeloom/cache`."""
         sel = selection or Selection()
-        key = (sel, boundary)
+        key = (sel, boundary, lineage)
         if key not in self._plans:
             validated = self.validate()
             if validated.value is None:
@@ -215,6 +218,11 @@ class Project:
             else:
                 report = Report()
                 report.extend(validated.diagnostics)
+                cache = (
+                    LineageCache(validated.value.project.bound.loaded.project_dir / CACHE_FILE)
+                    if lineage
+                    else None
+                )
                 plan = compile_plan(
                     validated.value,
                     selection=sel,
@@ -224,7 +232,10 @@ class Project:
                     clock=self.clock,
                     invocation_id=self.invocation_id,
                     report=report,
+                    lineage=cache,
                 )
+                if cache is not None:
+                    cache.save()
                 self._plans[key] = Outcome(plan, report.sorted())
         return self._plans[key]
 
