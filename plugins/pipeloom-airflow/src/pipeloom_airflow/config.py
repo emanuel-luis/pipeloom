@@ -159,6 +159,13 @@ def validate_configs(
             hint="use local, virtualenv, kubernetes, databricks or watcher",
         )
     if render.partitioned_assets:
+        report.add(
+            "PLW001",
+            "RenderConfig.partitioned_assets is experimental (ADR-0072) and can change or "
+            "disappear in any release",
+            hint="see docs/reference/stability.md before you depend on it",
+            context={"feature": "partitioned_assets"},
+        )
         if not render.emit_assets:
             bad("partitioned_assets needs emit_assets", "set emit_assets=True")
         if execution.mode not in PARTITIONED_MODES:

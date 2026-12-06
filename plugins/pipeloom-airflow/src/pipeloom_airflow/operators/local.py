@@ -187,31 +187,36 @@ class PipeloomRunOperator(OpenLineageMixin, _ChildOperator):
         self.retry_on = retry_on
         self.partitioned = partitioned
 
-    def _emit_partitions(self, context: Context, keys: object) -> None:
+    def _emit_partitions(self, context: Context, keys: object, outcome: object = None) -> None:
         """Partitioned assets (ADR-0072): tell Airflow which partitions the unit's assets now
         hold. `keys` is the unit's `partition_keys`, None for a unit that is not an interval
-        model. A DAG run that carries a partition key emits that key, even when the unit found
-        nothing to run, so the downstream partition is not stuck."""
+        model. A DAG run that carries a partition key emits that key when the unit ran that
+        window or found it already done (`outcome` is `up_to_date`), so the downstream partition
+        is not stuck; a unit that held the window back emits nothing."""
         if not self.partitioned or not isinstance(keys, list):
             return
         run_key = _partition_key(context)
-        chosen = [run_key] if run_key else [k for k in keys if isinstance(k, str)]
+        if run_key:
+            chosen = [run_key] if run_key in keys or outcome == "up_to_date" else []
+        else:
+            chosen = [k for k in keys if isinstance(k, str)]
         if chosen:
             for outlet in self.outlets:
                 context["outlet_events"][outlet].add_partitions(chosen)
 
-    def _succeeded_keys(self) -> object:
+    def _succeeded(self) -> tuple[object, object]:
+        """(partition_keys, outcome) of this unit's `unit.succeeded` event."""
         for event in self._lineage_events:
             if event.type == "unit.succeeded" and event.unit_id == self.unit_id:
-                return event.data.get("partition_keys")
-        return None
+                return event.data.get("partition_keys"), event.data.get("outcome")
+        return None, None
 
     def execute(self, context: Context) -> None:
         ctx = _context(context, self.group_id, self.task_id, partitioned=self.partitioned)
         argv = self.command.run_argv(_python(self.venv_dir), self.unit_id, ctx, log_format="json")
         code, terminal = self._run(argv)
         if code == 0:
-            self._emit_partitions(context, self._succeeded_keys())
+            self._emit_partitions(context, *self._succeeded())
             return
         detail = ""
         if terminal is not None and (terminal.code or terminal.message):

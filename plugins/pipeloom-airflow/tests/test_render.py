@@ -71,13 +71,15 @@ def test_select_is_evaluated_on_the_full_graph(shop: LoadedPlan) -> None:
     assert plan.leaves == ("top_customers",)
 
 
-def test_a_task_id_does_not_depend_on_the_rest_of_the_selection(models_loaded: Models) -> None:
+def test_task_ids_are_those_of_1_4_and_ignore_the_selection(models_loaded: Models) -> None:
+    """Model names are identifiers, so the plan has no unsafe id; the collision rule over the
+    whole plan is covered on `task_ids` itself (test_naming)."""
     loaded = models_loaded(
         {"models/m.yml": "models:\n  - {name: a_b, sql: select 1}\n  - {name: ab, sql: select 1}\n"}
     )
-    both = {t.unit_id: t.task_id for t in render(loaded)[0].tasks}
+    assert {t.unit_id: t.task_id for t in render(loaded)[0].tasks} == {"a_b": "a_b", "ab": "ab"}
     one = render(loaded, RenderConfig(select=("name:ab",)))[0].tasks
-    assert {t.unit_id: t.task_id for t in one} == {"ab": both["ab"]}
+    assert {t.unit_id: t.task_id for t in one} == {"ab": "ab"}
 
 
 def test_a_selection_that_renders_nothing_is_pla003(shop: LoadedPlan) -> None:

@@ -128,6 +128,19 @@ def test_an_up_to_date_unit_still_emits_the_key_it_was_asked_for(
     assert ctx["outlet_events"].partitions == {o.name: [KEY] for o in op.outlets}
 
 
+def test_a_key_the_unit_neither_ran_nor_found_done_is_not_emitted(
+    af_project: Project, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The unit held the window back or ran another one: no event for the run's key."""
+    d = dag(af_project, monkeypatch)
+    op = task(d, "PipeloomRunOperator")
+    for data in ({"partition_keys": []}, {"partition_keys": ["2026-11-02"]}):
+        fake_child(monkeypatch, succeeded(op.unit_id, **data))
+        ctx = context(op, KEY)
+        op.execute(ctx)
+        assert ctx["outlet_events"].partitions == {}
+
+
 def test_without_a_key_the_windows_the_unit_ran_are_emitted(
     af_project: Project, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -210,7 +223,20 @@ def test_a_watcher_emits_the_partitions_its_unit_ran(
     ctx = context(op, None, **{naming.PRODUCER_ID: "success"})
     op.execute(ctx)
     assert ctx["outlet_events"].partitions == {o.name: ["2026-11-02"] for o in op.outlets}
-    # the same unit for a DAG run that carries a key emits that key
+    # a DAG run that carries a key emits it when the unit ran that window ...
+    row["partition_keys"] = [KEY]
+    attempt.write_text(json.dumps(row), encoding="utf-8")
     again = context(op, KEY, **{naming.PRODUCER_ID: "success"})
     op.execute(again)
     assert again["outlet_events"].partitions == {o.name: [KEY] for o in op.outlets}
+    # ... or found it done, and nothing otherwise
+    row.update(partition_keys=[], outcome="up_to_date")
+    attempt.write_text(json.dumps(row), encoding="utf-8")
+    done = context(op, KEY, **{naming.PRODUCER_ID: "success"})
+    op.execute(done)
+    assert done["outlet_events"].partitions == {o.name: [KEY] for o in op.outlets}
+    row.pop("outcome")
+    attempt.write_text(json.dumps(row), encoding="utf-8")
+    held = context(op, KEY, **{naming.PRODUCER_ID: "success"})
+    op.execute(held)
+    assert held["outlet_events"].partitions == {}

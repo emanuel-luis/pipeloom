@@ -25,6 +25,7 @@ class Layer(StrEnum):
     RUNTIME = "Runtime"
     RENDERER = "Renderers"
     DEPRECATIONS = "Deprecations"
+    EXPERIMENTAL = "Experimental"
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +58,7 @@ _PREFIX_LAYER: Final[Mapping[str, Layer]] = {
     "PLD": Layer.RENDERER,
     "PLA": Layer.RENDERER,
     "PLV": Layer.DEPRECATIONS,
+    "PLW": Layer.EXPERIMENTAL,
 }
 
 E, W = Severity.ERROR, Severity.WARNING
@@ -874,7 +876,7 @@ _ACTIVE_13: Final = (
         "PLM209",
         E,
         "Interval cannot be used",
-        "An interval model cannot run a window: the event_time column is missing from the incremental input or from the model output, it is not a timestamp or date column (hour grain needs a timestamp), or the interval ledger in the state store holds something else. Nothing is read in full and the failing window writes nothing; earlier windows of the unit stay committed. A model output row whose event_time falls outside its window fails the write with PLM206 instead. Permanent.",
+        "An interval model cannot run a window: the event_time column is missing from the incremental input or from the model output, it is not a timestamp or date column (hour grain needs a timestamp), or the interval ledger in the state store holds something else. Nothing is read in full and the failing window writes nothing; earlier windows of the unit stay committed. A model output row whose event_time falls outside its window fails the write with PLM206 instead. Since 1.5, `run --partition-key` also fails here when the key names a window before the model's begin or one that starts after the run's start: such a key is never reported as up to date. Permanent.",
     ),
     (
         "PLM210",
@@ -898,6 +900,12 @@ _ACTIVE_15: Final = (
         E,
         "Partition key format invalid",
         "incremental.interval.partition_format (ADR-0071) is empty, uses a token other than %Y, %m, %d, %H or %%, repeats a token, leaves out a token its grain needs (day needs %Y, %m and %d), or uses one finer than the grain. A key must name exactly one window, and it is read back through an anchored regex built from the format. The message lists each problem.",
+    ),
+    (
+        "PLW001",
+        W,
+        "Experimental feature in use",
+        "The configuration uses a feature marked experimental (docs/reference/stability.md): it is outside the stability guarantees and can change or disappear in any release. Today this is the Airflow plugin's RenderConfig.partitioned_assets (ADR-0072). The message names the feature. The DAG still renders and runs. It is promoted to stable or removed within two minor releases after the one that added it; the CHANGELOG says which.",
     ),
     (
         "PLA010",

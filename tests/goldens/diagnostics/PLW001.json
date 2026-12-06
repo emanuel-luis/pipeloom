@@ -1,0 +1,12 @@
+[
+  {
+    "code": "PLW001",
+    "severity": "warning",
+    "message": "RenderConfig.partitioned_assets is experimental (ADR-0072) and can change or disappear in any release",
+    "hint": "see docs/reference/stability.md before you depend on it",
+    "location": null,
+    "context": {
+      "feature": "partitioned_assets"
+    }
+  }
+]

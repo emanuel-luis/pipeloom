@@ -19,11 +19,12 @@ def test_run_id_vectors() -> None:
     assert airflow_run_id("ab", "c") == "af-6c032e631d39a14d"
 
 
-def test_ids_replace_unsafe_characters_and_say_so_with_a_hash() -> None:
-    out = task_ids(["a b", "c/d", "ok-1.x"], reserved=())
-    assert out["ok-1.x"] == "ok-1.x"
-    assert out["a b"] == "a_b_" + hashlib.sha256(b"a b").hexdigest()[:8]
-    assert out["c/d"].startswith("c_d_") and len(out["c/d"]) == 12
+def test_ids_replace_unsafe_characters() -> None:
+    assert task_ids(["a b", "c/d", "ok-1.x"], reserved=()) == {
+        "a b": "a_b",
+        "c/d": "c_d",
+        "ok-1.x": "ok-1.x",
+    }
 
 
 def test_a_long_id_is_cut_and_hashed() -> None:
@@ -34,18 +35,21 @@ def test_a_long_id_is_cut_and_hashed() -> None:
     assert out.endswith("_086d4a1c")
 
 
-def test_ids_that_clean_to_the_same_text_stay_apart() -> None:
+def test_every_colliding_id_gets_a_suffix() -> None:
     out = task_ids(["a b", "a_b", "c"], reserved=())
-    assert out["c"] == "c" and out["a_b"] == "a_b"
+    assert out["c"] == "c"
     assert out["a b"] != out["a_b"]
+    assert all(out[k].startswith("a_b_") and len(out[k]) == 12 for k in ("a b", "a_b"))
 
 
-def test_an_id_depends_on_its_unit_alone() -> None:
-    """ADR-0072: selecting more or fewer units never renames one."""
-    names = ["a b", "a_b", "x" * 250, FINALIZE_ID, "plain"]
-    alone = {n: task_ids([n], reserved={FINALIZE_ID})[n] for n in names}
-    assert task_ids(names, reserved={FINALIZE_ID}) == alone
-    assert task_ids(names[::-1], reserved={FINALIZE_ID}) == alone
+def test_collisions_are_judged_over_the_whole_plan_not_the_selection() -> None:
+    """ADR-0072: selecting fewer units never renames one."""
+    plan = ["a b", "a_b", "c"]
+    full = task_ids(plan, reserved=(), universe=plan)
+    for chosen in (["a b"], ["a_b"], ["a b", "c"]):
+        part = task_ids(chosen, reserved=(), universe=plan)
+        assert part == {k: full[k] for k in chosen}
+    assert task_ids(["c"], reserved=(), universe=plan) == {"c": "c"}
 
 
 def test_a_reserved_id_gets_a_suffix() -> None:

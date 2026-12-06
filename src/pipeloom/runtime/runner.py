@@ -754,6 +754,19 @@ class ModelRunner:
         row["intervals"] = entries
         try:
             lo, hi = bf.range_for(spec) if bf is not None else (now, now)
+            if bf is not None and bf.partition_key is not None:
+                # a key outside [begin, now) is a mistake of the caller, never an up-to-date unit
+                begun = intervals.truncate(intervals.to_utc(iv.begin), iv.grain)
+                if intervals.to_utc(lo) < begun:
+                    raise IntervalError(
+                        f"partition key '{bf.partition_key}' names a window before begin "
+                        f"({iv.begin.isoformat()})"
+                    )
+                if intervals.to_utc(lo) >= now:
+                    raise IntervalError(
+                        f"partition key '{bf.partition_key}' names a window that has not "
+                        f"started at the run's start ({now.isoformat()})"
+                    )
             if bf is not None and bf.mark_done:  # the range as given, never rounded
                 end = min(intervals.to_utc(hi), now)
                 if intervals.to_utc(lo) < end:

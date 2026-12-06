@@ -316,8 +316,11 @@ def _backfill_refusal(plan: Plan, backfill: Backfill) -> Diagnostic | None:
         or n.config.incremental is None
         or n.config.incremental.interval is None
     )
-    if len(other) < len(picked) and not (backfill.mark_done and other):
+    if backfill.partition_key is not None:
+        # a key runs interval models over one window and every other model as in a normal run
         return _bad_partition_key(picked, other, backfill)
+    if len(other) < len(picked) and not (backfill.mark_done and other):
+        return None
     what = (
         "--mark-done runs nothing, and these selected models have no incremental.interval: "
         + ", ".join(other)

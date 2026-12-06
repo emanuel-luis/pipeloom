@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+from collections import Counter
 from collections.abc import Collection, Sequence
 from typing import Final
 
@@ -28,20 +29,23 @@ def airflow_run_id(dag_id: str, run_id: str, group_id: str | None = None) -> str
     return "af-" + hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()[:16]
 
 
-def task_id(raw: str, *, reserved: Collection[str]) -> str:
-    """Raw name -> Airflow task id, from the name alone (ADR-0072). Unsafe characters become `_`;
-    an id that had any, one above 200 characters, or one equal to a reserved id ends in `_` and 8
-    hex of the sha256 of the raw name. Two units never share an id, and selecting more or fewer
-    units never renames one, so a clear or a history survives a change of `select`."""
-    safe = _UNSAFE.sub("_", raw)
-    if safe != raw or len(safe) > TASK_ID_MAX or safe in reserved:
-        safe = f"{safe[: TASK_ID_MAX - 9]}_{_hash8(raw)}"
-    return safe
-
-
-def task_ids(raw: Sequence[str], *, reserved: Collection[str]) -> dict[str, str]:
-    """Raw name -> Airflow task id, see `task_id`."""
-    return {r: task_id(r, reserved=reserved) for r in dict.fromkeys(raw)}
+def task_ids(
+    raw: Sequence[str], *, reserved: Collection[str], universe: Sequence[str] = ()
+) -> dict[str, str]:
+    """Raw name -> Airflow task id (ADR-0037, amended by ADR-0072). Unsafe characters become `_`;
+    an id above 200 characters, a colliding id or one equal to a reserved id ends in `_` and 8 hex
+    of the sha256 of the raw name. Collisions are looked for over `universe` (every unit of the
+    plan, default `raw`) and not over the selection, so `select` never renames a task; a plan
+    without collisions gets the ids of 1.4."""
+    base = {r: _UNSAFE.sub("_", r) for r in dict.fromkeys([*raw, *universe])}
+    counts = Counter(base.values())
+    out: dict[str, str] = {}
+    for r in dict.fromkeys(raw):
+        b = base[r]
+        if len(b) > TASK_ID_MAX or counts[b] > 1 or b in reserved:
+            b = f"{b[: TASK_ID_MAX - 9]}_{_hash8(r)}"
+        out[r] = b
+    return out
 
 
 PLACEHOLDERS: Final = URI_PLACEHOLDERS

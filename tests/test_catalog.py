@@ -80,7 +80,7 @@ def test_active_codes_and_others_reserved() -> None:
         | {"PLR209", "PLR210"}
         | {"PLX121", "PLU004", "PLX122"}
         | {"PLG309", "PLX130", "PLX131"}
-        | {"PLP418", "PLX133", "PLA010"}
+        | {"PLP418", "PLX133", "PLA010", "PLW001"}
         | {"PLP417", "PLC514", "PLM209", "PLX132", "PLM210"}
         | {"PLS109", "PLV001", "PLR211", "PLK607", "PLC515", "PLC516", "PLX123"}
     )

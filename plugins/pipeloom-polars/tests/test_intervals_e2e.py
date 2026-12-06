@@ -435,6 +435,32 @@ def test_partition_key_runs_exactly_that_window(tmp_path: Path) -> None:
     assert "--partition-key" not in cli(tmp_path, "build", "--help").output
 
 
+def test_partition_key_on_a_selection_without_an_interval_model_runs_it_normally(
+    tmp_path: Path,
+) -> None:
+    setup(tmp_path, {"models/plain.py": "import polars as pl\nfrom pipeloom import model\n\n\n"
+                     "@model\ndef plain(ctx):\n    return pl.LazyFrame({'x': [1]})\n"})  # fmt: skip
+    result = cli(tmp_path, "run", "-s", "plain", "--partition-key", "2026-01-02", "--run-id", "n1")
+    assert result.exit_code == 0, result.output
+    assert "PLX132" not in result.output
+    (row,) = results(tmp_path, "n1")["results"]
+    assert row["status"] == "succeeded"
+
+
+@pytest.mark.parametrize("key", ["2025-06-01", "2099-01-01"])
+def test_a_partition_key_outside_begin_and_now_fails_and_is_never_up_to_date(
+    tmp_path: Path, key: str
+) -> None:
+    setup(tmp_path)
+    feed(tmp_path, 3)
+    result = cli(tmp_path, "run", "-s", "daily", "--partition-key", key, "--run-id", "o1")
+    assert result.exit_code == 1, result.output
+    (row,) = results(tmp_path, "o1")["results"]
+    assert row["status"] == "failed" and row["error"]["code"] == "PLM209"
+    assert key in row["error"]["message"]
+    assert row.get("outcome") is None and ledger(tmp_path) == []
+
+
 def test_partition_key_usage_errors(tmp_path: Path) -> None:
     setup(tmp_path)
     feed(tmp_path, 3)

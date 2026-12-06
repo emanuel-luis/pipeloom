@@ -1,0 +1,2 @@
+warning PLW001 RenderConfig.partitioned_assets is experimental (ADR-0072) and can change or disappear in any release
+      hint: see docs/reference/stability.md before you depend on it

@@ -98,6 +98,18 @@ def pla005(project_dir: Path) -> Sequence[Diagnostic]:
     return report.sorted()
 
 
+def plw001(project_dir: Path) -> Sequence[Diagnostic]:
+    report = Report()
+    validate_configs(
+        ProjectConfig("/p", manifest_path="/p/m.json"),
+        RenderConfig(emit_assets=True, partitioned_assets=True),
+        ExecutionConfig(),
+        {},
+        report,
+    )
+    return report.sorted()
+
+
 def pla010(project_dir: Path) -> Sequence[Diagnostic]:
     report = Report()
     check_partition_support("3.2.2", report)

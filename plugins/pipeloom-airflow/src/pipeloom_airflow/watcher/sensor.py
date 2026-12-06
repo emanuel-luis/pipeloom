@@ -102,7 +102,9 @@ class PipeloomWatcherSensor(PipeloomRunOperator):
         if d.kind == "success":
             assert d.attempt is not None
             self._log_success(paths, d.attempt)
-            self._emit_partitions(context, d.attempt.row.get("partition_keys"))
+            self._emit_partitions(
+                context, d.attempt.row.get("partition_keys"), d.attempt.row.get("outcome")
+            )
             return
         if d.kind == "failed":
             raise AirflowFailException(self._failure(d))

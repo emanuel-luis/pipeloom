@@ -168,10 +168,14 @@ def test_the_error_formats_its_diagnostics() -> None:
 
 def test_partitioned_assets_need_emit_assets_and_a_mode_that_reports_partitions() -> None:
     on = RenderConfig(emit_assets=True, partitioned_assets=True)
-    assert check(render=on) == []
+    assert [c for c, _ in check(render=on)] == ["PLW001"]  # experimental, ADR-0072
+    assert check() == []
     for mode in (ExecutionMode.VIRTUALENV, ExecutionMode.WATCHER):
-        assert check(render=on, execution=ExecutionConfig(mode=mode, virtualenv_dir="/v")) == []
-    codes = check(render=RenderConfig(partitioned_assets=True))
+        found = check(render=on, execution=ExecutionConfig(mode=mode, virtualenv_dir="/v"))
+        assert [c for c, _ in found] == ["PLW001"]
+    codes = [
+        (c, m) for c, m in check(render=RenderConfig(partitioned_assets=True)) if c != "PLW001"
+    ]
     assert [c for c, _ in codes] == ["PLA002"] and "emit_assets" in codes[0][1]
     for mode in (ExecutionMode.KUBERNETES, ExecutionMode.DATABRICKS):
         found = check(render=on, execution=ExecutionConfig(mode=mode))

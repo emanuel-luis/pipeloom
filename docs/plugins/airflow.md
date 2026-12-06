@@ -237,8 +237,7 @@ PLA004.
 
 ## Task ids and selection
 
-A task id is the unit id with characters outside `A-Za-z0-9_.-` replaced by `_`. An id that had such a character, is longer than 200 characters, or equals a reserved id (`pipeloom_finalize`, `pipeloom_launch`, `pipeloom_run`) ends in `_` and 8 hex characters of the sha256 of the unit id. The id never depends on the other units, so changing `select` does not rename a task. `select` and `exclude` are evaluated on the full plan; a rendered unit waits for its nearest rendered ancestors, even through units the selection left out.
-
+A task id is the unit id with characters outside `A-Za-z0-9_.-` replaced by `_`, as in 1.4. An id that collides with another unit's id (judged over the whole plan, not the selection), is longer than 200 characters, or equals a reserved id (`pipeloom_finalize`, `pipeloom_launch`, `pipeloom_run`) ends in `_` and 8 hex characters of the sha256 of the unit id. Changing `select` never renames a task. `select` and `exclude` are evaluated on the full plan; a rendered unit waits for its nearest rendered ancestors, even through units the selection left out.
 ## Run id
 
 All tasks of a DAG run share one pipeloom run id: `af-` plus the first 16 hex characters of the
@@ -276,7 +275,7 @@ carries them.
 
 ## Partitioned assets
 
-Experimental (ADR-0072). With `RenderConfig(emit_assets=True, partitioned_assets=True)`, one DAG run can mean one window of the interval models (ADR-0071).
+Experimental (ADR-0072); using it prints the warning PLW001. With `RenderConfig(emit_assets=True, partitioned_assets=True)`, one DAG run can mean one window of the interval models (ADR-0071).
 
 ```python
 from airflow.sdk import Asset, PartitionedAssetTimetable
@@ -292,7 +291,7 @@ events = PipeloomDag(
 ```
 
 - The schedule is yours. When the DAG run carries a partition key such as `2026-11-01`, each unit runs `pipeloom run --select unit:<id> --partition-key 2026-11-01` (in WATCHER mode the producer gets the flag), so an interval model runs exactly that window. A DAG run without a key runs as before.
-- After an interval unit succeeds, each of its asset outlets gets one partition event: the key of the DAG run, even when the window was already in the ledger (so the downstream partition is not stuck), or else the keys of the windows the unit ran. Units that are not interval models emit no partition.
+- After an interval unit succeeds, each of its asset outlets gets one partition event: the key of the DAG run when the unit ran that window or found it already in the ledger (so the downstream partition is not stuck), or else the keys of the windows the unit ran. A key before the model's `begin` or in the future fails the unit (PLM209) and emits nothing. Units that are not interval models emit no partition.
 - Airflow 3.3 or later is needed, because a task cannot add partitions to an asset event on 3.2 (PLA010). KUBERNETES and DATABRICKS are not supported (PLA002).
 - A key that no selected interval model can read under its partition format is PLX133. Keep one grain and one `partition_format` per partitioned DAG.
 - The Astro example was not run for this option (it needs Docker and a 3.3 runtime); the behavior is covered by tests with a fake task context.
@@ -366,7 +365,7 @@ PLA001 unsupported mode or missing extra, PLA002 invalid configuration, PLA003 t
 no unit, PLA004 a task ended without a unit result, PLA005 unsupported Airflow version, PLA006 the
 compile cache is unusable, PLA007 the target boundary is not `task`, PLA008 the WATCHER artifacts
 root is not resolved or the producer's run left no `run_results.json` under it, PLA009 the WATCHER
-producer ended without run results, PLA010 partitioned assets need Airflow 3.3 or later. See the
+producer ended without run results, PLA010 partitioned assets need Airflow 3.3 or later, PLW001 an experimental feature is in use. See the
 [error code reference](../reference/errors.md).
 
 <figure markdown="span">
