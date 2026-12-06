@@ -72,6 +72,7 @@ Every distribution is released together and carries the same version.
 | `pipeloom-openlineage` | OpenLineage event sink |
 | `pipeloom-dagster` | Dagster assets, checks and partitions |
 | `pipeloom-otel` | OpenTelemetry trace sink |
+| `pipeloom-mcp` | Read-only MCP server over run artifacts (models, runs, nodes, plan diffs, lineage) |
 
 ## Documentation
 
