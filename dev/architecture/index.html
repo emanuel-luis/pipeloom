@@ -1629,6 +1629,8 @@
       
         
       
+        
+      
     
     
     
@@ -1717,6 +1719,34 @@
     
   
     Airflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/dagster/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dagster
   
 
     
@@ -3929,6 +3959,7 @@ From 0.9 models are decorated Python functions, and YAML keeps the project and p
 - Trigger (<code>PipeloomWatcherTrigger</code>): reads files only, every <code>watcher_poll_interval</code>, in a thread. It yields <code>done</code>, <code>run</code>, <code>invisible</code> or, after 300 s, <code>pending</code>; on <code>pending</code> the watcher's <code>execute_complete(context, event, deadline, grace=False)</code> checks the producer's state on a worker and defers again with the remaining deadline. The trigger never reads task states (Airflow 3.2.2 triggerer deadlock fix). On shared storage the reader also opens <code>attempt-1</code> to <code>attempt-&lt;retries + 1&gt;</code> by name, and partial JSON counts as not visible.
 - Rerun: a unit invocation takes no lock and writes no results. Clearing a failed watcher with Downstream reruns its unit; <code>pipeloom_finalize</code> merges the new attempt and overwrites the producer's <code>run_results.json</code>.
 - Consequences: one process start per DAG run, and watchers hold triggerer slots instead of worker slots. A producer worker that dies can leave its child running, so PLA009 and a watcher retry may run a unit twice, and a retry after a watch timeout can rerun a unit the producer finished meanwhile.</p>
+<p><strong><code>pipeloom-dagster</code></strong> (<a href="../adr/0066-dagster-plugin/">ADR-0066</a>) supports <code>dagster&gt;=1.10,&lt;2</code> (a hard dependency, installed through the <code>dagster</code> extra). <code>pipeloom_dagster.definitions()</code> reads the plan without importing model code and builds one <code>multi_asset</code> per unit from the unit graph: asset keys from the dataset identity, one asset check per data test (blocking tests are ERROR, others WARN), and <code>TimeWindowPartitionsDefinition</code> for interval models. A materialization runs the unit command in a child process, with <code>--partition-key</code> for a partition.</p>
 <h2 id="14-security-and-secrets">14. Security and secrets<a class="headerlink" href="#14-security-and-secrets" title="Permanent link">¶</a></h2>
 <ul>
 <li>Secrets never appear as literals in YAML. Fields whose names match secret patterns accept only <code>${secret:...}</code> or <code>${env:...}</code> (PLS104).</li>

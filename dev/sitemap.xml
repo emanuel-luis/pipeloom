@@ -265,6 +265,10 @@
          <lastmod>2026-12-06</lastmod>
     </url>
     <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0066-dagster-plugin/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0067-conformance-kit/</loc>
          <lastmod>2026-12-06</lastmod>
     </url>
@@ -382,6 +386,10 @@
     </url>
     <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/plugins/airflow/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/plugins/dagster/</loc>
          <lastmod>2026-12-06</lastmod>
     </url>
     <url>
