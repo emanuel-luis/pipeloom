@@ -33,4 +33,5 @@ Run ids and invocation ids must be one path segment (`[A-Za-z0-9][A-Za-z0-9._-]*
 - `docs generate` output is byte-identical before and after (checked on `fixtures/shop`).
 - Adding a reader (MCP, UI) means calling the layer, not parsing files.
 - Additive within 1.x: new API names and optional artifact fields only.
+- Open: pipeloom-mcp (ADR-0062) still reads artifacts through its own adapter with its own run id rule; moving it onto `ArtifactReader` is a follow-up.
 - Open: `runs` reads the artifacts root only; the state store stays behind `pipeloom.state`, and the MCP server will pick between the two.

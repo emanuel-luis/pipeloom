@@ -41,6 +41,14 @@ def test_ids_that_are_not_one_segment_are_refused(tmp_path: Path, bad: str) -> N
         reader.events("r1", bad)
 
 
+@pytest.mark.parametrize("good", ["_nightly", "-1"])
+def test_run_ids_the_cli_accepts_are_valid_segments(tmp_path: Path, good: str) -> None:
+    # `pipeloom run --run-id` accepts [A-Za-z0-9._-]{1,64}; only a leading dot is refused here
+    with pytest.raises(ReadError) as info:
+        ArtifactReader(tmp_path).events(good, "i1")
+    assert "is not a" not in str(info.value)
+
+
 def test_missing_and_foreign_files_raise(tmp_path: Path) -> None:
     reader = ArtifactReader(tmp_path)
     with pytest.raises(ReadError):

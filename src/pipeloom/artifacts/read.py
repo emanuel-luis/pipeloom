@@ -22,7 +22,7 @@ from pipeloom.diagnostics import Report
 from pipeloom.plan.manifest import read_manifest
 from pipeloom.plan.model import Plan
 
-_SEGMENT: Final = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+_SEGMENT: Final = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*")
 """A run id or an invocation id: one path segment, never a separator or a leading dot."""
 
 
