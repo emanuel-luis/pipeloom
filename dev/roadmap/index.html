@@ -1635,6 +1635,8 @@
       
         
       
+        
+      
     
     
     
@@ -1723,6 +1725,34 @@
     
   
     Airflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Local viewer
   
 
     
@@ -3275,7 +3305,7 @@ the release.</p>
 <li>A read layer over manifest, run_results, events by offset, runs and catalog, placed in <code>pipeloom.artifacts</code> (below docs in the layer contract) and re-exported from <code>pipeloom.api</code>. Docs, UI and MCP all use it. Done when: <code>docs generate</code> output is byte-identical before and after the refactor, and <code>lint-imports</code> passes.</li>
 <li><code>group_by</code> in unit_graph (additive /1). File and line already exist on plan nodes. Done when: Goldens updated, and the old goldens still validate.</li>
 <li><code>pipeloom-mcp</code>: read-only tools (models, runs, node, explain, plan diff, lineage). No tool runs SQL. Artifact text is wrapped as data, the threat is described in SECURITY.md, and the distribution is separate with an import-linter rule that keeps it out of core. No row data unless the user opts in. ADR: 0062. Done when: An MCP client test lists the tools and asserts none mutates.</li>
-<li><code>pipeloom-ui</code> (1.8.x, moved from 1.1): GET only, 127.0.0.1, run picker, DAG colored by the last run, event tail, <code>ui export</code>, path-traversal guard, never imports user code. Host and Origin allowlist, a random session token in the URL, no CORS. ADR: 0062 (server choice). Done when: A test asserts no non-GET route. A foreign Host is rejected. The traversal fuzz test returns 404, with a Windows corpus (drive letters, backslashes, UNC paths, reserved names, case-insensitive matching). Diffs, partitions, anomalies and lineage for TPC-H are viewable.</li>
+<li><code>pipeloom-ui</code> (1.8.x, moved from 1.1): GET only, 127.0.0.1, run picker, DAG colored by the last run, event tail, <code>ui export</code>, path-traversal guard, never imports user code. Host and Origin allowlist, a random session token in the URL, no CORS. ADR: 0076. Done when: A test asserts no non-GET route. A foreign Host is rejected. The traversal fuzz test returns 404, with a Windows corpus (drive letters, backslashes, UNC paths, reserved names, case-insensitive matching). Diffs, partitions, anomalies and lineage for TPC-H are viewable.</li>
 </ul>
 <p>Plugin API: unchanged.</p>
 <p>Stretch: <code>profile</code> and <code>test scaffold</code>.</p>
@@ -3380,7 +3410,7 @@ and the two 1.0 follow-ups (parse-time budget tests, the Windows Airflow group) 
 <ol>
 <li>Dagster. Decided 2026-11-20: <code>pipeloom-dagster</code> ships as a plugin in 1.5, as the 1.0 roadmap promised. The
    alternative was a recipe over <code>graph --units --output json</code> and a plugin only with a co-maintainer.</li>
-<li><code>pipeloom ui</code>. Decided 2026-11-20: it moves from 1.1 to 1.8.x and is built on the read layer. The alternatives
+<li><code>pipeloom ui</code>. Decided 2026-11-20: it moves from 1.1 to 1.8.x and ships as its own distribution that reads the artifact files (ADR-0076). The alternatives
    were 1.2, or keeping 1.1.</li>
 <li>Version order. Decided 2026-11-20: DuckDB and the kit in 1.1, change intelligence in 1.2, intervals in 1.3. The
    alternatives put intervals or change intelligence first.</li>
