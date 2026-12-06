@@ -39,6 +39,7 @@ databricks = ["pipeloom-databricks==1.4.1"]
 airflow = ["pipeloom-airflow==1.4.1"]
 openlineage = ["pipeloom-openlineage==1.4.1"]
 duckdb = ["pipeloom-duckdb==1.4.1"]
+dagster = ["pipeloom-dagster==1.4.1"]
 sqlglot = ["sqlglot>=26"]
 
 [project.urls]
@@ -90,6 +91,7 @@ pipeloom-databricks = { workspace = true }
 pipeloom-airflow = { workspace = true }
 pipeloom-openlineage = { workspace = true }
 pipeloom-duckdb = { workspace = true }
+pipeloom-dagster = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pipeloom"]
@@ -110,6 +112,7 @@ src = [
     "plugins/pipeloom-airflow/src",
     "plugins/pipeloom-openlineage/src",
     "plugins/pipeloom-duckdb/src",
+    "plugins/pipeloom-dagster/src",
 ]
 
 [tool.ruff.lint]
@@ -134,6 +137,8 @@ files = [
     "plugins/pipeloom-openlineage/tests",
     "plugins/pipeloom-duckdb/src",
     "plugins/pipeloom-duckdb/tests",
+    "plugins/pipeloom-dagster/src",
+    "plugins/pipeloom-dagster/tests",
 ]
 
 [[tool.mypy.overrides]]
@@ -162,7 +167,7 @@ disallow_subclassing_any = false
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 timeout = 60
-testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests"]
+testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests", "plugins/pipeloom-dagster/tests"]
 pythonpath = ["."]
 markers = [
     "spark: needs local Spark (PIPELOOM_TEST_SPARK=classic, Linux or macOS, Java)",
@@ -186,10 +191,11 @@ source = [
   "plugins/pipeloom-airflow/src/pipeloom_airflow",
   "plugins/pipeloom-openlineage/src/pipeloom_openlineage",
   "plugins/pipeloom-duckdb/src/pipeloom_duckdb",
+  "plugins/pipeloom-dagster/src/pipeloom_dagster",
 ]
 
 [tool.importlinter]
-root_packages = ["pipeloom", "pipeloom_databricks", "pipeloom_airflow"]
+root_packages = ["pipeloom", "pipeloom_databricks", "pipeloom_airflow", "pipeloom_dagster"]
 include_external_packages = true
 exclude_type_checking_imports = true
 
@@ -316,6 +322,12 @@ name = "The core never imports the DuckDB plugin or DuckDB"
 type = "forbidden"
 source_modules = ["pipeloom"]
 forbidden_modules = ["pipeloom_duckdb", "duckdb"]
+
+[[tool.importlinter.contracts]]
+name = "The core never imports the Dagster plugin or Dagster"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_dagster", "dagster"]
 
 [[tool.importlinter.contracts]]
 name = "Only pipeloom.engine.portable imports narwhals"
