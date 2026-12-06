@@ -50,6 +50,16 @@ def plain(ctx, raw):
     return raw
 
 
+@model(retries=1, retry_delay=0)
+def broken(ctx):
+    raise ValueError("bad data")
+
+
+@model(retries=1, retry_delay=0, retry_on="any")
+def broken_any(ctx):
+    raise ValueError("bad data")
+
+
 @model(
     inputs={"p": ref("plain")},
     materialized="table",
@@ -92,7 +102,13 @@ def ran(project: Path, run_id: str) -> set[str]:
 def test_one_asset_per_unit_with_lineage(project: Path) -> None:
     defs = definitions(project, "dev")
     specs = {s.key: s for a in assets_of(defs) for s in a.specs}
-    assert set(specs) == {key("daily"), key("plain"), key("checked")}
+    assert set(specs) == {
+        key("daily"),
+        key("plain"),
+        key("checked"),
+        key("broken"),
+        key("broken_any"),
+    }
     assert {d.asset_key for d in specs[key("checked")].deps} == {key("plain")}
     assert specs[key("daily")].partitions_def is not None
     assert specs[key("plain")].partitions_def is None
@@ -211,3 +227,14 @@ def test_a_partition_already_in_the_ledger_does_no_work(project: Path) -> None:
         )
     )
     assert json.loads(attempt.read_text(encoding="utf-8"))["outcome"] == "up_to_date"
+
+
+@pytest.mark.parametrize(("name", "retried"), [("broken", False), ("broken_any", True)])
+def test_retry_on_decides_whether_a_permanent_failure_is_retried(
+    project: Path, name: str, retried: bool
+) -> None:
+    defs = definitions(project, "dev")
+    result = dg.materialize(assets_of(defs), selection=[key(name)], raise_on_error=False)
+    assert not result.success
+    kinds = {e.event_type_value for e in result.all_events}
+    assert ("STEP_UP_FOR_RETRY" in kinds) is retried

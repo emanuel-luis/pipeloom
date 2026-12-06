@@ -68,8 +68,9 @@ fails with the skip reason and the held back keys. No materialization and no che
 ## Retries
 
 A model with `retries` above zero gets a Dagster `RetryPolicy` with that many retries and the
-`retry_delay` of the model. Dagster cannot express `retry_on`, so it retries every failed step, not
-only transient ones.
+`retry_delay` of the model. With `retry_on: transient` (the default), a
+failure whose attempt error category is permanent is raised with `allow_retries=False`, so Dagster
+does not retry it; with `retry_on: any` it does. A failure that left no attempt file is retried.
 
 ## Partitions
 

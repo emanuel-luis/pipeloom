@@ -116,6 +116,7 @@ def _asset(
     cmd: UnitCommand,
     name: str,
     retry: dg.RetryPolicy | None,
+    retry_on: str,
     env: Mapping[str, str] | None,
 ) -> dg.AssetsDefinition:
     interval = node.config.incremental.interval if node.config.incremental else None
@@ -141,6 +142,9 @@ def _asset(
                 description=f"unit {unit_id} exited {outcome.exit_code}: "
                 f"{error.get('code', '')} {error.get('message', '')}".strip(),
                 metadata={"output": outcome.output},
+                allow_retries=not (
+                    error.get("category") == "permanent" and retry_on == "transient"
+                ),
             )
         row = outcome.row
         if row is None or row.get("status") == "skipped":
@@ -240,6 +244,7 @@ def definitions(
                 cmd,
                 _op_name(u.unit_id, taken),
                 dg.RetryPolicy(max_retries=u.retries, delay=u.retry_delay_s) if u.retries else None,
+                u.retry_on,
                 env,
             )
         )

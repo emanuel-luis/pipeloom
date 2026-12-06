@@ -62,7 +62,9 @@ A test with no result in the row is not reported: Dagster shows it as not evalua
 completeness gate of ADR-0071, `upstream_incomplete`), the step raises `Failure` with the skip reason and
 the held back keys, and records no materialization and no check result. A unit that settles
 `up_to_date` succeeds: Dagster records a materialization though no work ran. A model with retries gets
-`RetryPolicy(max_retries, delay=retry_delay)`; Dagster cannot express `retry_on`, so it retries every failure.
+`RetryPolicy(max_retries, delay=retry_delay)`; `retry_on` is applied per failure: with `transient`, a failure whose attempt error category is
+`permanent` raises `Failure(allow_retries=False)` (present in Dagster 1.10.0), as the Airflow LOCAL operator
+does with `AirflowFailException`; with `any`, or without an attempt file, Dagster retries.
 
 **Partitions.** An interval model gets a `TimeWindowPartitionsDefinition` in UTC with the cron of its
 grain, the grain-truncated `begin` as start and the partition format of ADR-0071 as `fmt`; its tokens
