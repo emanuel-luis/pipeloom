@@ -117,8 +117,12 @@ def run_job(
     report: Report,
     redactor: Redactor | None = None,
     versions: Mapping[str, str] | None = None,
+    window: tuple[str, str] | None = None,
 ) -> RunStarted | None:
     """Run the deployed job of `pipeline` now.
+
+    `window` is the `[start, end)` of an interval run (the window_start and window_end job
+    parameters, ADR-0073); SelectionError when the pipeline has no interval model.
 
     PLD007 when no job is deployed and PLD008 when the deployed job differs from the local
     render, unless `ensure` deploys first. With `selection`, only the tasks it reaches (and
@@ -138,6 +142,10 @@ def run_job(
             return None
         job = prepared.job
         keys = task_keys_for(prepared, plan, selection, report)
+        if window is not None and not any(
+            p.name == "window_start" for p in prepared.job.settings.parameters
+        ):
+            raise SelectionError("the pipeline has no interval model, so it takes no window")
         existing = find_job(client, job.job_tag, name=job.settings.name)
         stale = existing is None or existing.tags.get(HASH_TAG) != job.settings_hash
         if stale and not ensure:
@@ -164,6 +172,8 @@ def run_job(
             assert existing is not None
             job_id = existing.job_id
         params = {"full_refresh": "true" if full_refresh else "false"}
+        if window is not None:
+            params["window_start"], params["window_end"] = window
         token = None
         if run_id is not None:
             params["pipeloom_run_id"] = run_id
@@ -211,6 +221,7 @@ def submit_ephemeral(
     versions: Mapping[str, str] | None = None,
     run_id: str | None = None,
     start_ms: int | None = None,
+    window: tuple[str, str] | None = None,
 ) -> RunStarted | None:
     """Run `pipeline` once without a job: upload the project as deploy does, then runs/submit.
 
@@ -230,6 +241,10 @@ def submit_ephemeral(
         if prepared is None:
             return None
         keys = task_keys_for(prepared, plan, selection, report)
+        if window is not None and not any(
+            p.name == "window_start" for p in prepared.job.settings.parameters
+        ):
+            raise SelectionError("the pipeline has no interval model, so it takes no window")
         local_id = run_id or f"eph-{uuid.uuid4().hex[:12]}"
         spec = render_submit(
             plan,
@@ -239,6 +254,7 @@ def submit_ephemeral(
             run_id=local_id,
             full_refresh=full_refresh,
             start_ms=int(time.time() * 1000) if start_ms is None else start_ms,
+            window=window or ("", ""),
             versions=versions,
         )
         if spec is None:

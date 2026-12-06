@@ -38,7 +38,7 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0032 | [Delta writes and idempotency](0032-delta-writes-and-idempotency.md) | Accepted | 2026-11-04 |
 | 0033 | [Delta table state store](0033-delta-table-state-store.md) | Accepted | 2026-11-04 |
 | 0034 | [Core orchestration hooks](0034-core-orchestration-hooks.md) | Accepted. Amended by ADR-0049 (orchestrator protocol). | 2026-11-04 |
-| 0035 | [Databricks rendering and job lifecycle](0035-databricks-rendering-and-job-lifecycle.md) | Accepted. Amended in 0.9 (ADR-0050). | 2026-11-05 |
+| 0035 | [Databricks rendering and job lifecycle](0035-databricks-rendering-and-job-lifecycle.md) | Accepted. Amended in 0.9 (ADR-0050) and in 1.5 (ADR-0073). | 2026-11-05 |
 | 0036 | [Databricks client and connection](0036-databricks-client-and-connection.md) | Accepted | 2026-11-05 |
 | 0037 | [Airflow packaging and rendering](0037-airflow-packaging-and-rendering.md) | Accepted. Amended in 0.9 (ADR-0050). | 2026-11-05 |
 | 0038 | [Airflow execution modes and artifact store](0038-airflow-execution-modes-and-artifact-store.md) | Accepted | 2026-11-05 |
@@ -60,6 +60,7 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0054 | [Interval incrementals and the interval ledger](0054-interval-incrementals.md) | Accepted | 2026-11-21 |
 | 0055 | [Canonical dataset identity](0055-canonical-dataset-identity.md) | Accepted | 2026-11-20 |
 | 0056 | [Run outcome fields](0056-run-outcome-fields.md) | Accepted | 2026-11-21 |
+| 0073 | [Databricks window parameters and the CLI range](0073-databricks-windows-and-cli-range.md) | Accepted | 2026-12-05 |
 | 0071 | [Partition spec and the completeness gate](0071-partition-spec-and-completeness-gate.md) | Accepted | 2026-12-05 |
 | 0072 | [Airflow partitions and watcher settling](0072-airflow-partitions-and-watcher-settling.md) | Accepted | 2026-12-05 |
 | 0067 | [Conformance kit as an opt-in pytest plugin](0067-conformance-kit.md) | Accepted | 2026-11-20 |

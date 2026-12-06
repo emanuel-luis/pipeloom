@@ -1,0 +1,2 @@
+warning PLD016 Databricks CLI 0.200.1 is outside the range pipeloom checks bundles with (0.279.0 up to, not including, 2.0.0)
+      hint: install a CLI in the range before 'databricks bundle validate' or deploy; pipeloom sets no floor in the bundle

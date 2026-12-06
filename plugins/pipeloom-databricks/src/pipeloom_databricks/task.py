@@ -24,17 +24,19 @@ import click
 from pipeloom.diagnostics import Diagnostic, Report, format_diagnostic
 from pipeloom.plan.manifest import read_manifest
 from pipeloom.plan.model import Plan
+from pipeloom.runtime.intervals import Backfill
 from pipeloom_databricks.client import DatabricksClient, connect
 from pipeloom_databricks.finalize_states import unit_states, unit_states_json
 from pipeloom_databricks.grouping import build_tasks, pipeline_units, task_key_map
 from pipeloom_databricks.options import DatabricksDeployOptions
-from pipeloom_databricks.render import deploy_options
+from pipeloom_databricks.render import deploy_options, is_interval
 from pipeloom_databricks.task_values import (
     TASK_VALUE_KEY,
     TaskValues,
     runtime_task_values,
     summary,
 )
+from pipeloom_databricks.window import parse_window
 
 _RUN_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
@@ -130,8 +132,13 @@ def core_argv(
     exclude: Sequence[str] = (),
     ids: Mapping[str, str] | None = None,
     unit_states: str | None = None,
+    backfill: Backfill | None = None,
 ) -> list[str]:
-    """The arguments of the core command `pipeloom run` or `pipeloom finalize`."""
+    """The arguments of the core command `pipeloom run` or `pipeloom finalize`.
+
+    `backfill` is the window of an interval run: the range of `pipeloom backfill`, which the
+    core's `run` takes as JSON (ADR-0073).
+    """
     argv = [
         command,
         f"--project-dir={project_dir}",
@@ -143,6 +150,8 @@ def core_argv(
     ]
     if command == "run":
         argv.append(f"--full-refresh={'true' if full_refresh else 'false'}")
+        if backfill is not None:
+            argv.append(f"--backfill={json.dumps(backfill.to_json())}")
     argv += [f"--select={s}" for s in select]
     argv += [f"--exclude={s}" for s in exclude]
     argv += [f"--orchestrator-id=databricks_{k}={v}" for k, v in (ids or {}).items() if v]
@@ -308,6 +317,26 @@ def _publish(
         click.echo(f"warning: task value not set: {type(exc).__name__}: {exc}", err=True)
 
 
+def _window(
+    start: str, end: str, refresh: bool, given: Mapping[str, str], members: Sequence[str]
+) -> Backfill | None:
+    """The backfill of the window parameters, or None for a normal run.
+
+    Both empty is a normal run. A task with no interval model runs normally inside a window, since
+    the core refuses a backfill of a selection without one (PLX132).
+    """
+    try:
+        span = parse_window(start, end)
+    except ValueError as err:
+        raise click.BadParameter(str(err), param_hint="--window-start") from None
+    if span is None:
+        return None
+    if refresh:
+        raise click.UsageError("a window cannot be a full refresh")
+    plan, _ = _deploy(given["manifest"], given["pipeline"])
+    return Backfill(*span) if any(is_interval(plan, m) for m in members) else None
+
+
 def _common(func: Callable[..., Any]) -> Callable[..., Any]:
     """The options both commands share, in the order the renderer writes them."""
     for flag, required in (
@@ -342,6 +371,8 @@ def cli() -> None:
 @click.option("--task-key", default="", help="Set by the rendered job.")
 @click.option("--group", default=None, help="The task group to run (needs task_grouping).")
 @click.option("--unit", "unit_id", default=None, help="The unit to run.")
+@click.option("--window-start", default="", help="Set by the rendered job; empty is a normal run.")
+@click.option("--window-end", default="", help="Set by the rendered job; empty is a normal run.")
 @click.pass_context
 def unit_command(
     ctx: click.Context,
@@ -350,6 +381,8 @@ def unit_command(
     group: str | None,
     task_key: str,
     task_run_id: str,
+    window_start: str,
+    window_end: str,
     **given: str,
 ) -> None:
     """Run one unit, or every unit of a group, and leave a task value."""
@@ -358,6 +391,7 @@ def unit_command(
     named = {k.replace("_", "-"): v for k, v in given.items()}
     named.update({"task-key": task_key, "task-run-id": task_run_id})
     named.update({"unit": unit_id or "", "group": group or ""})
+    named.update({"window-start": window_start, "window-end": window_end})
     check_resolved(named)
     run_id = resolve_run_id(given["run_id"], given["job_run_id"])
     start = _run_start(ctx, given)
@@ -367,6 +401,7 @@ def unit_command(
         if unit_id is not None
         else _members(given["manifest"], given["pipeline"], group or "")
     )
+    backfill = _window(window_start, window_end, refresh, given, members)
     argv = core_argv(
         "run",
         project_dir=given["project_dir"],
@@ -383,6 +418,7 @@ def unit_command(
             "task_key": task_key,
             "task_run_id": task_run_id,
         },
+        backfill=backfill,
     )
     code = _call_core(argv)
     values = ctx.obj.values if isinstance(ctx.obj, _Context) else runtime_task_values()

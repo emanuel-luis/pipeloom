@@ -213,16 +213,22 @@ def sim(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[..., Sim]:
     ):
         monkeypatch.delenv(name, raising=False)
 
-    def make(grouping: str = "none") -> Sim:
+    def make(grouping: str = "none", models: str = SIM_MODELS, engine: str = "memory") -> Sim:
         root, artifacts, tables = tmp_path / "proj", tmp_path / "art", tmp_path / "tables"
+        project = SIM_PROJECT.format(
+            tables=tables.as_posix(),
+            state=(tmp_path / "state").as_posix(),
+            artifacts=artifacts.as_posix(),
+            grouping=grouping,
+        )
+        if engine != "memory":  # compile only: a test that runs units keeps the memory engine
+            project = re.sub(
+                r"engine: \{kind: memory[^}]*\}", f"engine: {{kind: {engine}}}", project
+            )
+            project = project.replace("catalog: {kind: memory", "catalog: {kind: filesystem")
         files = {
-            "pipeloom.yml": SIM_PROJECT.format(
-                tables=tables.as_posix(),
-                state=(tmp_path / "state").as_posix(),
-                artifacts=artifacts.as_posix(),
-                grouping=grouping,
-            ),
-            "models/m.yml": SIM_MODELS,
+            "pipeloom.yml": project,
+            "models/m.yml": models,
         }
         make_project(root, files)
         plan = compile_dir(root, "prod")

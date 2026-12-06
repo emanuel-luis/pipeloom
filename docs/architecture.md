@@ -903,7 +903,8 @@ Long engine (JVM) traces are trimmed to the first user frame and the root cause.
 **Bundles and direct deploy.**
 - `pipeloom databricks bundle --target prod --out resources/` writes, per pipeline, `pipeloom_<project>_<pipeline>_<target>.job.yml` and a stable manifest next to it. The output must lie inside the bundle; paths use `${workspace.file_path}`; `--check` lists stale files. `databricks bundle deploy` remains the user's step.
 - `pipeloom databricks deploy` renders the same settings, uploads the project (content addressed, only `pipeloom.yml`, model files, `*.py` below `python_paths` and the stable manifest; from 0.9 `pipeloom.yml`, the nodes' `.py` files, every `*.py` below `python_paths`, the properties YAML files and the stable manifest, while `model_packages` modules must be installed in the job environment, [ADR-0035](adr/0035-databricks-rendering-and-job-lifecycle.md) amendment) to `<workspace_root>/<project>/<pipeline>/<target>/<hash>`, then creates or resets the job. A folder with the marker `_pipeloom/complete` is never uploaded again; the current folder and the two newest others are kept.
-- A `load_resources` hook for Python bundle resources is on the roadmap.
+- The `load_resources` hook for Python bundle resources is deferred ([ADR-0073](adr/0073-databricks-windows-and-cli-range.md)). `pipeloom databricks bundle` warns (PLD016) about a Databricks CLI below 0.279.0 or at 2.0.0 and later.
+- A pipeline with an interval model gets the job parameters `window_start` and `window_end` (empty: a normal run); a window runs the task as a backfill range ([ADR-0073](adr/0073-databricks-windows-and-cli-range.md)).
 
 **Run identity and metadata.**
 - An empty `pipeloom_run_id` resolves to `dbx-<job run id>`. Repairs keep the same job run id, so the pipeloom `run_id` is stable and the attempt number increments.
