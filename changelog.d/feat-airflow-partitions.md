@@ -6,7 +6,7 @@
 
 ### Changed
 
-- Airflow task ids keep the 1.4 rule; collisions are now looked for over every unit of the plan, so `select` never renames a task. A plan without collisions renders the ids of 1.4.1 ([ADR-0037](docs/adr/0037-airflow-packaging-and-rendering.md) amendment).
+- Airflow task ids keep the 1.4 rule; collisions are now looked for over every unit of the plan, so `select` never renames a task. A plan without collisions renders the ids of 1.4.1. In a plan where two unit names clean to the same id and only one of them was selected, that task now gets the hashed id once, the same id it gets when both are selected ([ADR-0037](docs/adr/0037-airflow-packaging-and-rendering.md) amendment).
 - Airflow `select` and `exclude` keep the ordering between rendered units that depend on each other through units the selection left out.
 
 ### Fixed
