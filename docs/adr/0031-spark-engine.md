@@ -17,7 +17,7 @@ Amends [ADR-0002](0002-engine-abstraction.md) and [ADR-0005](0005-packaging.md).
 
 ## Decision
 
-`pipeloom-spark` depends only on `pipeloom`. The extra `local` is `pyspark[connect]>=4.0.1,<4.3` and `delta-spark>=4.1,<4.5`, and `pipeloom[spark]` pulls `pipeloom-spark[local]`. The floor is pyspark 4.0.1; the upper bounds follow the newest Delta release that supports the Spark version. Connect-only clients may install `pyspark-client` instead.
+`pipeloom-spark` depends only on `pipeloom`. The extra `local` is `pyspark[connect]>=4.0.1,<4.3` and `delta-spark>=4.4,<4.5` (raised from 4.1 in 1.4.1: delta-spark 4.1 resolves next to newer pyspark releases it has no build for), and `pipeloom[spark]` pulls `pipeloom-spark[local]`. The floor is pyspark 4.0.1; the upper bounds follow the newest Delta release that supports the Spark version. Connect-only clients may install `pyspark-client` instead.
 
 The spec module imports no Spark library. The engine and catalog modules also import pyspark only inside functions, so a Databricks environment without extras loads them.
 

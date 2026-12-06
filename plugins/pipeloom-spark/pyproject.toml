@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipeloom-spark"
-version = "1.4.0"
+version = "1.4.1"
 description = "Spark engine for pipeloom: DataFrames, Spark SQL and Delta tables, local or through Spark Connect."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -29,7 +29,7 @@ classifiers = [
 dependencies = ["pipeloom[sqlglot]~=1.4.0", "sqlglot>=26,<31"]
 
 [project.optional-dependencies]
-local = ["pyspark[connect]>=4.0.1,<4.4", "delta-spark>=4.1,<4.5"]
+local = ["pyspark[connect]>=4.0.1,<4.3", "delta-spark>=4.4,<4.5"]
 
 [project.urls]
 Repository = "https://github.com/emanuel-luis/pipeloom"
