@@ -44,9 +44,24 @@ def test_contract_validates_and_lossy_mappings_warn(tmp_path: Path) -> None:
     props = {p["name"]: p for p in obj["properties"]}
     assert props["id"]["required"] is True and props["id"]["logicalType"] == "integer"
     assert "logicalType" not in props["blob"] and props["blob"]["physicalType"] == "binary"
+    assert props["id"]["logicalTypeOptions"] == {"minimum": 1, "maximum": 9}
     assert {q["metric"] for q in obj["quality"]} == {"duplicateValues", "rowCount"}
     codes = [json.loads(ln)["data"].get("code") for ln in result.stderr.splitlines()]
     assert "PLQ355" in codes and "PLQ356" in codes
+
+
+def test_range_on_a_string_column_is_lossy(tmp_path: Path) -> None:
+    model = MODEL.replace('"column": "id", "min"', '"column": "name", "min"')
+    project = make_project(tmp_path, {"pipeloom.yml": PROJECT, "models/m.py": model}, convert=False)
+    result = _export(project, "--log-format", "json")
+    assert result.exit_code == 0, result.stderr
+    doc = yaml.safe_load(result.stdout)
+    props = {p["name"]: p for p in doc["schema"][0]["properties"]}
+    assert "logicalTypeOptions" not in props["name"] and "logicalTypeOptions" not in props["id"]
+    assert any(
+        "Check rng" in json.loads(ln)["data"].get("message", "")
+        for ln in result.stderr.splitlines()
+    )
 
 
 def test_output_json_out_and_version(tmp_path: Path) -> None:

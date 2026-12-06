@@ -124,8 +124,14 @@ def export_contract(
             )
         if check.range:
             r = check.range
-            bounds = {k: v for k, v in (("minValue", r.min), ("maxValue", r.max)) if v is not None}
-            on(r.column, _rule(name, "invalidValues", severity, zero, **bounds))
+            prop = props.get(r.column)
+            if prop is not None and prop.get("logicalType") in ("integer", "number"):
+                bounds = {
+                    k: v for k, v in (("minimum", r.min), ("maximum", r.max)) if v is not None
+                }
+                prop.setdefault("logicalTypeOptions", {}).update(bounds)
+            else:
+                skip(name, "a range check on a column that is not a declared integer or number")
         if check.row_count:
             for op, v in ((">=", check.row_count.min), ("<=", check.row_count.max)):
                 if v is not None:

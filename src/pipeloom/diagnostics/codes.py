@@ -994,7 +994,7 @@ _ACTIVE_16: Final = (
         "PLQ356",
         W,
         "Check not exported to ODCS",
-        "pipeloom contract export (ADR-0074) skipped a check ODCS cannot express: freshness, an expr check, or a relationships data test. The message names the check. The rest of the contract is exported.",
+        "pipeloom contract export (ADR-0074) skipped a check ODCS cannot express: freshness, an expr check, a relationships data test, or a range check on a column that is not a declared integer or number. The message names the check. The rest of the contract is exported.",
     ),
 )
 
