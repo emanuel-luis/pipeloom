@@ -1,0 +1,43 @@
+files:
+  pipeloom.yml: |
+    config_version: 1
+    name: shop
+    targets:
+      dev:
+        engine:
+          kind: memory
+        catalog:
+          kind: memory
+        naming:
+          kind: none
+
+  models/m.py: |
+    from pipeloom import model
+
+
+    @model(
+        description="Orders.",
+        columns=[
+            {"name": "id", "dtype": "int64", "nullable": False},
+            {"name": "name", "dtype": "string"},
+            {"name": "blob", "dtype": "binary"},
+            {"name": "ts", "dtype": "timestamp[us, UTC]"},
+        ],
+        expectations=[
+            {"name": "ids", "check": {"not_null": ["id"]}},
+            {"name": "uniq", "check": {"unique": ["id"]}, "on_violation": "warn"},
+            {"name": "pair", "check": {"unique": ["id", "name"]}},
+            {"name": "rng", "check": {"range": {"column": "id", "min": 1, "max": 9}}},
+            {"name": "vals", "check": {"accepted_values": {"column": "name", "values": ["a", "b"]}}},
+            {"name": "rx", "check": {"regex": {"column": "name", "pattern": "^a"}}},
+            {"name": "rows", "check": {"row_count": {"min": 1, "max": 100}}},
+            {"name": "fresh", "check": {"freshness": {"column": "ts", "max_age": "1d"}}},
+        ],
+    )
+    def orders(ctx):
+        return ctx.sql("select 1 as id")
+
+cli:
+- contract
+- export
+- orders

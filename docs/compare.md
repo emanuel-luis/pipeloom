@@ -45,6 +45,6 @@ pipeloom is designed to sit next to these tools rather than replace them:
 
 - **Airflow** runs a pipeloom project as a DAG with one task or one watcher per model ([Airflow plugin](plugins/airflow.md)).
 - **Databricks** runs it as one job per pipeline ([Databricks plugin](plugins/databricks.md)).
-- **Dagster** support is planned as a plugin in 1.5 ([roadmap](roadmap.md)).
+- **Dagster** loads a project as one asset per model, with data tests as asset checks and interval models as time partitions ([Dagster plugin](plugins/dagster.md)).
 - **OpenLineage** consumers such as Marquez receive its lineage ([OpenLineage guide](guide/openlineage.md)).
 - Any other orchestrator can follow the [orchestrator protocol](guide/orchestrators.md).

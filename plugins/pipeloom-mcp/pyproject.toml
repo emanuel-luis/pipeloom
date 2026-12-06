@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipeloom-mcp"
-version = "1.4.1"
+version = "1.5.0"
 description = "Read-only MCP server for pipeloom: models, runs, nodes, plan diffs and lineage from run artifacts."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,7 +23,7 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Typing :: Typed",
 ]
-dependencies = ["pipeloom~=1.4.0", "mcp>=2.3,<3"]
+dependencies = ["pipeloom~=1.5.0", "mcp>=2.3,<3"]
 
 [project.urls]
 Repository = "https://github.com/emanuel-luis/pipeloom"
