@@ -17,9 +17,10 @@ from datetime import datetime
 from typing import Any, Final
 
 from opentelemetry import trace
+from opentelemetry.context import Context
 from opentelemetry.sdk.resources import Resource
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor, SpanExporter
+from opentelemetry.sdk.trace import ReadableSpan, SpanProcessor, TracerProvider
+from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 from opentelemetry.sdk.trace.id_generator import IdGenerator
 from opentelemetry.trace import NonRecordingSpan, SpanContext, Status, StatusCode, TraceFlags
 
@@ -54,6 +55,24 @@ def run_span_id(run_id: str) -> int:
 
 def unit_span_id(run_id: str, unit_id: str, attempt: int) -> int:
     return _digest(f"span:unit:{run_id}:{unit_id}:{attempt}", 8)
+
+
+class _RaisingProcessor(SpanProcessor):
+    """Exports each span as it ends and raises when the export fails, so the event bus counts the
+    failure against the sink (SimpleSpanProcessor logs and swallows it)."""
+
+    def __init__(self, exporter: SpanExporter) -> None:
+        self._exporter = exporter
+
+    def on_end(self, span: ReadableSpan) -> None:
+        if self._exporter.export((span,)) is SpanExportResult.FAILURE:
+            raise RuntimeError("OpenTelemetry span export failed")
+
+    def shutdown(self) -> None:
+        self._exporter.shutdown()
+
+    def force_flush(self, timeout_millis: int = 30000) -> bool:
+        return True
 
 
 class _Ids(IdGenerator):
@@ -147,7 +166,7 @@ class OtelSink:
                 resource=Resource.create({"service.name": self._service_name}),
                 id_generator=self._ids,
             )
-            self._provider.add_span_processor(SimpleSpanProcessor(exporter))
+            self._provider.add_span_processor(_RaisingProcessor(exporter))
         return self._provider.get_tracer("pipeloom_otel")
 
     def _record(
@@ -165,7 +184,7 @@ class OtelSink:
             tracer = self._tracer()
             if tracer is None:
                 return
-            context = None
+            context = Context()  # never the ambient span: the run span is a root
             if parent is not None:
                 ctx = SpanContext(trace_, parent, False, TraceFlags(TraceFlags.SAMPLED))
                 context = trace.set_span_in_context(NonRecordingSpan(ctx))

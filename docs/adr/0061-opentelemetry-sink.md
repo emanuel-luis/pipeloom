@@ -22,6 +22,8 @@ Roadmap 1.7 asks for `pipeloom-otel`: the run is the root span, attempts are chi
 
 **Options.** `service_name`, `endpoint`, `headers`. A `headers` value holding a `${secret:...}` reference sends nothing (a command that never resolves secrets).
 
+**Context and failures.** Spans start from an empty context, so an application span active in the same process never becomes the parent of the run span. Spans go through a small processor that raises when the exporter reports failure, so the bus failure budget and `sink.disabled` apply (the SDK's simple processor would log and swallow it). Use `buffered: true` so a slow collector does not block the run.
+
 **Verification.** A 3-unit run on the process executor (`boundary: task`) into an in-memory exporter yields one trace with the root span and 3 child spans.
 
 ## Consequences

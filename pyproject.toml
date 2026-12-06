@@ -318,6 +318,12 @@ source_modules = ["pipeloom"]
 forbidden_modules = ["pipeloom_openlineage", "openlineage"]
 
 [[tool.importlinter.contracts]]
+name = "The core never imports the OpenTelemetry plugin or SDK"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_otel", "opentelemetry"]
+
+[[tool.importlinter.contracts]]
 name = "The core never imports the DuckDB plugin or DuckDB"
 type = "forbidden"
 source_modules = ["pipeloom"]
