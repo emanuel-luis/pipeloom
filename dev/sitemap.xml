@@ -269,6 +269,10 @@
          <lastmod>2026-12-06</lastmod>
     </url>
     <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0062-mcp-and-ui-surface/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0066-dagster-plugin/</loc>
          <lastmod>2026-12-06</lastmod>
     </url>
@@ -406,6 +410,10 @@
     </url>
     <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/plugins/duckdb/</loc>
+         <lastmod>2026-12-06</lastmod>
+    </url>
+    <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/plugins/mcp/</loc>
          <lastmod>2026-12-06</lastmod>
     </url>
     <url>
