@@ -6,6 +6,7 @@ from pipeloom.cli._ext import PipeloomGroup
 from pipeloom.cli.backfill import backfill
 from pipeloom.cli.build import build
 from pipeloom.cli.compile import compile_
+from pipeloom.cli.contract import contract
 from pipeloom.cli.demo import demo
 from pipeloom.cli.diff import diff
 from pipeloom.cli.docs import docs
@@ -53,5 +54,6 @@ main.add_command(explain)
 main.add_command(plugins)
 main.add_command(diff)
 main.add_command(sources)
+main.add_command(contract)
 
 __all__ = ["main"]

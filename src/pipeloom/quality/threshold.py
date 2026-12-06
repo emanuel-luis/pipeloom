@@ -1,13 +1,12 @@
-"""A comparison against a number, shared by the history checks and the contract export."""
+"""A comparison with a number, shared by the anomaly checks and the ODCS export (ADR-0074)."""
 
 from __future__ import annotations
 
 import operator
-from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Final, Literal
+from typing import Literal
 
-_OPS: Final[dict[str, Callable[[float, float], bool]]] = {
+_OPS = {
     "<": operator.lt,
     "<=": operator.le,
     ">": operator.gt,
@@ -23,5 +22,4 @@ class Threshold:
     value: float
 
     def passes(self, x: float) -> bool:
-        """True when `x <op> value` holds."""
-        return _OPS[self.op](x, self.value)
+        return bool(_OPS[self.op](x, self.value))

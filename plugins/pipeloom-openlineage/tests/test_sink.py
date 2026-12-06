@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import copy
+import json
 import uuid
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
@@ -9,10 +11,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from jsonschema import Draft202012Validator
 from openlineage.client import OpenLineageClient
 from openlineage.client.event_v2 import RunEvent, RunState
 from openlineage.client.serde import Serde
 from openlineage.client.transport import Transport
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
 from tests.runtime.test_runner import shop
 
 from pipeloom.api import Project, ProjectOptions
@@ -381,3 +386,131 @@ def test_the_spec_builds_a_sink_that_waits_for_secrets() -> None:
         bus.plan_ready(PlanInfo(MANIFEST, Path("/p")))
         emit_unit(bus)  # no client is built while the URL is a reference
     assert repr(sink) == "OpenLineageSink()"
+
+
+def lineage_manifest() -> dict[str, Any]:
+    manifest = copy.deepcopy(MANIFEST)
+    node = manifest["nodes"]["model.p.m"]
+    node["sql"] = {
+        "shell": "x",
+        "queries": [{"sql": "select id from s", "dialect": "duckdb"}],
+        "returned": True,
+    }
+    node["column_lineage"] = {
+        "id": {
+            "complete": True,
+            "inputs": [{"node": "source.p.s", "column": "id", "kind": "direct", "subtype": None}],
+        },
+        "gone": {
+            "complete": True,
+            "inputs": [
+                {"node": "source.p.s", "column": "ts", "kind": "indirect", "subtype": "filter"}
+            ],
+        },
+    }
+    return manifest
+
+
+def test_sql_and_column_lineage_facets_come_from_the_manifest() -> None:
+    sink, transport = make_sink()
+    with EventBus([(sink, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:
+        bus.plan_ready(PlanInfo(lineage_manifest(), Path("/p")))
+        emit_unit(bus)
+    done = transport.events[-1]
+    sql = facet(done.job.facets, "sql")
+    assert (sql.query, sql.dialect) == ("select id from s", "duckdb")
+    assert done.outputs is not None
+    fields = facet(done.outputs[0].facets, "columnLineage").fields
+    [direct] = fields["id"].inputFields
+    assert (direct.namespace, direct.name, direct.field) == ("s3://bucket", "raw/s", "id")
+    assert direct.transformations is not None and direct.transformations[0].type == "DIRECT"
+    [indirect] = fields["gone"].inputFields
+    assert indirect.transformations is not None
+    assert (indirect.transformations[0].type, indirect.transformations[0].subtype) == (
+        "INDIRECT",
+        "FILTER",
+    )
+
+
+def test_unknown_transformation_subtypes_map_or_drop() -> None:
+    manifest = lineage_manifest()
+    inputs = manifest["nodes"]["model.p.m"]["column_lineage"]["gone"]["inputs"]
+    base = inputs[0]
+    inputs[:] = [{**base, "subtype": s} for s in ("group", "Group_By", "window", "weird", None)]
+    sink, transport = make_sink()
+    with EventBus([(sink, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:
+        bus.plan_ready(PlanInfo(manifest, Path("/p")))
+        emit_unit(bus)
+    out = transport.events[-1].outputs
+    assert out is not None
+    got = [
+        f.transformations[0].subtype  # type: ignore[index]
+        for f in facet(out[0].facets, "columnLineage").fields["gone"].inputFields
+    ]
+    assert got == ["GROUP_BY", "GROUP_BY", "WINDOW", None, None]
+
+
+def test_every_emitted_facet_validates_against_the_pinned_schemas() -> None:
+    schemas = {}
+    for path in (Path(__file__).parent / "schemas").glob("*.json"):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        schemas[path.stem] = doc
+    base = "https://openlineage.io/spec/2-0-2/OpenLineage.json"
+    stub = {
+        "$defs": {
+            n: {"type": "object"}
+            for n in ("JobFacet", "RunFacet", "DatasetFacet", "InputDatasetFacet")
+        }
+    }
+    registry: Registry[Any] = Registry().with_resource(
+        base, Resource.from_contents(stub, DRAFT202012)
+    )
+    for doc in schemas.values():
+        registry = registry.with_resource(doc["$id"], Resource.from_contents(doc, DRAFT202012))
+    sink, transport = make_sink()
+    with EventBus([(sink, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:
+        bus.plan_ready(PlanInfo(lineage_manifest(), Path("/p")))
+        emit_unit(bus)
+    done = json.loads(Serde.to_json(transport.events[-1]))
+    emitted = {
+        "SQLJobFacet": done["job"]["facets"]["sql"],
+        "JobTypeJobFacet": done["job"]["facets"]["jobType"],
+        "ParentRunFacet": done["run"]["facets"]["parent"],
+        "ColumnLineageDatasetFacet": done["outputs"][0]["facets"]["columnLineage"],
+        "DataQualityAssertionsDatasetFacet": done["outputs"][0]["facets"]["dataQualityAssertions"],
+    }
+    for name, payload in emitted.items():
+        schema = schemas[name]
+        assert payload["_schemaURL"] == schema["$id"] + "#/$defs/" + name
+        Draft202012Validator(
+            {"$ref": schema["$id"] + "#/$defs/" + name}, registry=registry
+        ).validate(payload)
+
+
+def test_a_manifest_without_them_has_neither_facet() -> None:
+    sink, transport = make_sink()
+    with EventBus([(sink, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:
+        bus.plan_ready(PlanInfo(MANIFEST, Path("/p")))
+        emit_unit(bus)
+    done = transport.events[-1]
+    assert "sql" not in (done.job.facets or {})
+    assert done.outputs is not None and "columnLineage" not in (done.outputs[0].facets or {})
+
+
+class Throwing(Transport):
+    kind = "throwing"
+
+    def emit(self, event: Any) -> None:
+        raise OSError("backend down")
+
+
+def test_a_throwing_sink_never_changes_the_exit_code(tmp_path: Path) -> None:
+    sink = OpenLineageSink(client=OpenLineageClient(transport=Throwing()))
+    project = Project(
+        ProjectOptions(project_dir=shop(tmp_path), target="ci", env={"PIPELOOM_USER": "tester"}),
+        clock=CLOCK,
+        invocation_id="inv",
+    )
+    with EventBus([(sink, 2)], clock=CLOCK, invocation_id="inv") as bus:
+        outcome = project.run(RunOptions(Selection(()), run_id="run1", workers=1), bus)
+    assert outcome.exit_code == 0
