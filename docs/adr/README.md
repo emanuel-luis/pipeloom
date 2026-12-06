@@ -60,6 +60,7 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0054 | [Interval incrementals and the interval ledger](0054-interval-incrementals.md) | Accepted | 2026-11-21 |
 | 0055 | [Canonical dataset identity](0055-canonical-dataset-identity.md) | Accepted | 2026-11-20 |
 | 0056 | [Run outcome fields](0056-run-outcome-fields.md) | Accepted | 2026-11-21 |
+| 0071 | [Partition spec and the completeness gate](0071-partition-spec-and-completeness-gate.md) | Accepted | 2026-12-05 |
 | 0067 | [Conformance kit as an opt-in pytest plugin](0067-conformance-kit.md) | Accepted | 2026-11-20 |
 | 0068 | [pandas runs ctx.sql through DuckDB](0068-pandas-sql-through-duckdb.md) | Accepted | 2026-11-21 |
 | 0069 | [ctx.read and ctx.spark: inputs named inside the model body](0069-ctx-read.md) | Accepted | 2026-11-29 |

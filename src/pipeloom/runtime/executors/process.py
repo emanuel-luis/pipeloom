@@ -342,7 +342,9 @@ class ProcessExecutor:
             raw = paths.attempt(unit_id, numbers[-1]).read_bytes().decode("utf-8")
             row: dict[str, Any] = json.loads(raw)
             error = ErrorInfo.model_validate(row["error"]) if row.get("error") else None
-            status: Literal["succeeded", "failed", "timed_out", "cancelled"] = row["status"]
+            status: Literal["succeeded", "failed", "timed_out", "cancelled", "skipped"] = row[
+                "status"
+            ]
             return UnitCompletion(
                 handle,
                 status,

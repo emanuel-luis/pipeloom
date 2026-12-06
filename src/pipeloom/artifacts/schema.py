@@ -215,6 +215,9 @@ def event_schema() -> dict[str, Any]:
     conditions = []
     for payload in event_payloads():
         defs[payload.__name__] = _model(payload, defs)
+        if payload.OPTIONAL:  # fields added after 1.0 stay optional (ADR-0049)
+            req = defs[payload.__name__].get("required", [])
+            defs[payload.__name__]["required"] = [r for r in req if r not in payload.OPTIONAL]
         conditions.append(
             {
                 "if": {"properties": {"type": {"const": payload.TYPE}}, "required": ["type"]},
@@ -224,7 +227,8 @@ def event_schema() -> dict[str, Any]:
     # Skip reasons are an open set, as in the run_results row `skip_reason`.
     defs["UnitSkipped"]["properties"]["reason"] = {
         "type": "string",
-        "description": "upstream_failed, fail_fast, not_run, or a reason added later (ADR-0056).",
+        "description": "upstream_failed, fail_fast, not_run, upstream_incomplete, or a "
+        "reason added later (ADR-0056, ADR-0071).",
     }
     body = {
         "description": "One event: the envelope, and a data object per event type.",
@@ -283,7 +287,7 @@ def _row() -> dict[str, Any]:
         "skip_reason": {
             **_nullable("string"),
             "description": "An open set (ADR-0056). Failing: upstream_failed, fail_fast. "
-            "Non-failing: not_run, not_selected, up_to_date, not_due, upstream_incomplete, an "
+            "Non-failing: not_run, not_selected, up_to_date, not_due, upstream_incomplete (since 1.5), an "
             "orchestrator's own reason, and any value a reader does not know.",
         },
         "orchestrator_ids": _ORCHESTRATOR_IDS,
@@ -303,6 +307,11 @@ def _row() -> dict[str, Any]:
                         "description": "The token was already applied: nothing was written.",
                     },
                     "rows_written": counter,
+                    "partition_key": {
+                        **_STRING,
+                        "description": "Since 1.5 (ADR-0071): the window's partition key, such "
+                        "as 2026-11-01 for a day. Absent on rows of earlier runs.",
+                    },
                     "failed": {
                         **_BOOLEAN,
                         "description": "Since 1.3: the window failed; the unit's error names it. "
@@ -311,6 +320,22 @@ def _row() -> dict[str, Any]:
                 },
                 "required": ["interval_id", "start", "end", "idempotency_token"],
             },
+        },
+        "partition_keys": {
+            **_STRINGS,
+            "description": "Interval models only (since 1.5, ADR-0071): the partition keys of the "
+            "windows the unit ran, first to last. Empty when nothing ran. Absent on other rows.",
+        },
+        "held_back": {
+            **_STRINGS,
+            "description": "Interval models only (since 1.5, ADR-0071): the partition keys of "
+            "windows the unit was due to run and did not, because an upstream interval model has "
+            "not processed them yet. Absent when none was held back.",
+        },
+        "outcome": {
+            **_STRING,
+            "description": "Since 1.5 (ADR-0071): up_to_date on an interval unit that had "
+            "nothing to run (its status stays succeeded). An open set. Absent otherwise.",
         },
         "failed_upstream": {
             **_STRING,

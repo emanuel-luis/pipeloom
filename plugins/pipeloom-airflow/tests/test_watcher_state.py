@@ -51,6 +51,13 @@ def attempt(
     path.write_text(json.dumps(row), encoding="utf-8")
 
 
+def skipped_attempt(tmp_path: Path, reason: str | None) -> None:
+    path = run_dir(tmp_path) / "units" / "u" / "attempt-1.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    row = {"unit_id": "u", "status": "skipped", "attempt": 1, "skip_reason": reason}
+    path.write_text(json.dumps(row), encoding="utf-8")
+
+
 def results(tmp_path: Path, rows: list[dict[str, Any]]) -> None:
     path = run_dir(tmp_path) / "run_results.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -89,6 +96,24 @@ def test_retries_used_up_fails(tmp_path: Path) -> None:
 def test_timed_out_and_cancelled_attempts_fail(tmp_path: Path, status: str) -> None:
     attempt(tmp_path, 1, status, category="transient", code="PLX103")
     assert verdict(tmp_path).kind == "failed"
+
+
+@pytest.mark.parametrize("reason", ["upstream_incomplete", "up_to_date", "their_own"])
+def test_an_attempt_skipped_with_a_non_failing_reason_is_final_success(
+    tmp_path: Path, reason: str
+) -> None:
+    skipped_attempt(tmp_path, reason)
+    results(tmp_path, [{"unit_id": "u", "status": "skipped", "skip_reason": reason}])
+    d = verdict(tmp_path, ended=True)
+    assert d.kind == "success" and d.attempt is not None and d.attempt.number == 1
+
+
+@pytest.mark.parametrize("reason", [None, "upstream_failed", "fail_fast"])
+def test_an_attempt_skipped_with_a_failing_reason_is_not_success(
+    tmp_path: Path, reason: str | None
+) -> None:
+    skipped_attempt(tmp_path, reason)
+    assert verdict(tmp_path).kind == "wait"
 
 
 def test_a_skipped_row_runs_here(tmp_path: Path) -> None:

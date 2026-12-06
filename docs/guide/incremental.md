@@ -223,7 +223,8 @@ Which windows run:
 - A later run runs the windows the ledger does not cover yet, plus `lookback` windows before the
   first of them. The partial window of the previous run counts as covered only up to that run's
   start, so the next run processes it again in full.
-- When nothing is missing, nothing runs and the row reports zero rows written.
+- When nothing is missing, nothing runs. The unit still succeeds, as in 1.4, and since 1.5 its row
+  has `outcome: up_to_date` and an empty `partition_keys`.
 
 The windows run first to last inside one execution unit, so the DAG and the orchestrator
 renderers do not change. If a window fails, the unit stops there and the earlier windows stay
@@ -242,6 +243,42 @@ In `run_results.json`, an interval model's row has an `intervals` array with one
 `interval_id`, `start`, `end`, `idempotency_token`, `skipped` and `rows_written`. The row's counts
 are the sums over its windows.
 Each entry of a failed window also has `failed: true`.
+
+### Partition keys and the completeness gate
+
+Since 1.5 each window has a partition key ([ADR-0071](../adr/0071-partition-spec-and-completeness-gate.md)),
+the window start written in a format that fits the grain: `2026-11-01` for a day or a week
+(the Monday), `2026-11` for a month, `2026` for a year, `2026-11-01T13` for an hour. Orchestrator
+integrations use the key to name one partition. The row has `partition_keys` (the windows the unit
+ran), each `intervals` entry has `partition_key`, and the events `unit.succeeded`,
+`unit.failed` and `unit.skipped` carry `partition_keys` too. The OpenLineage sink adds them as the
+run facet `pipeloom_partitions`.
+
+To change the spelling, set `partition_format` with the tokens `%Y`, `%m`, `%d` and `%H`:
+
+```yaml
+incremental:
+  input: raw
+  interval:
+    event_time: ts
+    grain: day
+    begin: "2026-01-01"
+    partition_format: "%Y%m%d"
+```
+
+Every token the grain needs must appear once, and none finer than the grain may. A bad format is
+PLP418 at validate time.
+
+When an interval model reads another interval model, a completeness gate judges each window
+before the unit runs. A complete window is ready when the upstream ledger covers all of it. The
+current, partial window is ready when the upstream has recorded some of it, so an upstream that
+ran an hour ago does not block a downstream that runs now; the downstream records its own ledger
+only up to what the upstream had, and the next run redoes the rest. The unit runs every ready
+window. Windows that are not ready are listed in `held_back` and in a warning, and a later run
+takes them. Only when no window is ready does the unit settle as skipped with
+`upstream_incomplete`; its descendants are skipped the same way, and the run does not fail. A
+window that starts before the upstream's `begin` can never be ready; the message says so, and
+moving a `begin` fixes it.
 
 ## Backfilling a range
 

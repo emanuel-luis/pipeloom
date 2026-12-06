@@ -153,6 +153,10 @@ class Decision:
     message: str | None = None
 
 
+_FAILING_SKIPS: Final = (None, "upstream_failed", "fail_fast")
+"""Skip reasons that fail a run (ADR-0056); every other reason is final success."""
+
+
 def _failed(attempt: AttemptView) -> Decision:
     return Decision("failed", attempt, attempt.code, attempt.message)
 
@@ -164,6 +168,8 @@ def decide(view: UnitView, policy: UnitPolicy, *, producer_ended: bool) -> Decis
     if latest is not None:
         if latest.status == "succeeded":
             return Decision("success", latest)
+        if latest.status == "skipped" and latest.row.get("skip_reason") not in _FAILING_SKIPS:
+            return Decision("success", latest)  # settled itself, non-failing (ADR-0071)
         if latest.status in ("timed_out", "cancelled"):
             return _failed(latest)
         used = latest.row.get("retries_used")

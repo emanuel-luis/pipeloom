@@ -14,6 +14,7 @@ from typing import Any, Literal, NoReturn
 from pipeloom.artifacts.io import write_json_once
 from pipeloom.artifacts.layout import RunPaths
 from pipeloom.artifacts.results import listed, result_row, schema_hash
+from pipeloom.config.partitions import PartitionSpec
 from pipeloom.config.resolve import model_id, source_id
 from pipeloom.diagnostics import JsonValue, Location
 from pipeloom.diagnostics.codes import DOCS_BASE_URL
@@ -55,9 +56,11 @@ from pipeloom.events.model import (
     ModelWritten,
     StateWatermarkCommitted,
     UnitFailed,
+    UnitSkipped,
     UnitStarted,
     UnitSucceeded,
 )
+from pipeloom.plan.identity import input_assets
 from pipeloom.plan.model import Plan, PlanNode, PlanSource, PythonBody, default_strategy
 from pipeloom.platform import is_absolute_location
 from pipeloom.quality import (
@@ -69,7 +72,7 @@ from pipeloom.quality import (
     quarantine_target,
     quarantine_token,
 )
-from pipeloom.runtime import incremental, intervals
+from pipeloom.runtime import incremental, intervals, partitions
 from pipeloom.runtime.context import ModelContext, RuntimeContext
 from pipeloom.runtime.control import CancelToken, Reason, UnitInterrupted, interrupt_error
 from pipeloom.runtime.errors import ErrorInfo, Phase, build_error, full_traceback
@@ -106,7 +109,7 @@ class ModelResult:
     """What a unit reports to the scheduler: its results row and, on failure, why."""
 
     unit_id: str
-    status: Literal["succeeded", "failed", "timed_out", "cancelled"]
+    status: Literal["succeeded", "failed", "timed_out", "cancelled", "skipped"]
     attempt: int
     row: Mapping[str, Any]
     error: ErrorInfo | None = None
@@ -126,6 +129,14 @@ class _Fail(Exception):
             message,
             hint,
         )
+
+
+class _Skip(Exception):
+    """The unit settles as skipped, which does not fail the run (ADR-0071)."""
+
+    def __init__(self, reason: str, message: str, upstream: str | None = None) -> None:
+        super().__init__(message)
+        self.reason, self.message, self.upstream = reason, message, upstream
 
 
 def _iso(value: datetime) -> str:
@@ -348,6 +359,7 @@ class ModelRunner:
         error: ErrorInfo | None = None
         trace: str | None = None
         interrupted: Reason | None = None
+        skip: _Skip | None = None
         try:
             # One scope from the first read to the end of the write: engines that run lazily
             # (Spark) do their work at the write, and cancel must find it.
@@ -367,6 +379,8 @@ class ModelRunner:
                 session=self._session,
             )
             trace = full_traceback(fail.cause, rt.project_dir)
+        except _Skip as settled:
+            skip = settled
         except Exception as exc:  # noqa: BLE001 - a bug in the runner still ends the unit cleanly
             error = self._unexpected(exc, node)
             trace = full_traceback(exc, rt.project_dir)
@@ -375,8 +389,8 @@ class ModelRunner:
                 self._memo.release(unit_id)
         if interrupted is None and error is not None and token.is_set():
             interrupted = token.reason  # the failure is what the stop looked like to the engine
-        status: Literal["succeeded", "failed", "timed_out", "cancelled"] = (
-            "failed" if error else "succeeded"
+        status: Literal["succeeded", "failed", "timed_out", "cancelled", "skipped"] = (
+            "failed" if error else "skipped" if skip else "succeeded"
         )
         if interrupted is None and not token.finish():
             interrupted = token.final_reason or "timeout"  # the scheduler won the race
@@ -390,6 +404,9 @@ class ModelRunner:
         ended = rt.clock.now()
         duration_ms = max(0, int((rt.clock.monotonic() - t0) * 1000))
         self._rows.pop(handle, None)
+        if skip is not None and status == "skipped":
+            row["skip_reason"] = skip.reason
+            row["warnings"].append(f"{skip.reason}: {skip.message}")
         row.update(
             status=status,
             ended_at=_iso(ended),
@@ -428,6 +445,17 @@ class ModelRunner:
             raise
         if interrupted is not None:
             pass  # the scheduler emits unit.timed_out and unit.cancelled
+        elif skip is not None:
+            self._bus.emit(
+                UnitSkipped(
+                    reason=skip.reason,
+                    upstream=skip.upstream,
+                    partition_keys=row.get("held_back"),
+                ),
+                unit_id=unit_id,
+                model=node.name,
+                attempt=attempt,
+            )
         elif error is None:
             self._bus.emit(
                 UnitSucceeded(
@@ -438,6 +466,8 @@ class ModelRunner:
                     rows_inserted=row["rows_inserted"],
                     bytes_written=row["bytes_written"],
                     duration_ms=duration_ms,
+                    partition_keys=row.get("partition_keys"),
+                    outcome=row.get("outcome"),
                 ),
                 unit_id=unit_id,
                 model=node.name,
@@ -445,7 +475,12 @@ class ModelRunner:
             )
         else:
             self._bus.emit(
-                UnitFailed(error=error, duration_ms=duration_ms, traceback=trace),
+                UnitFailed(
+                    error=error,
+                    duration_ms=duration_ms,
+                    traceback=trace,
+                    partition_keys=row.get("partition_keys"),
+                ),
                 unit_id=unit_id,
                 model=node.name,
                 attempt=attempt,
@@ -748,6 +783,10 @@ class ModelRunner:
             else intervals.in_range(iv.begin, now, iv.grain, ledger, bf.start, bf.end)
         )
         row["is_incremental"] = bool(ledger) and not rt.full_refresh
+        spec = iv.partition_spec()
+        ready = self._gate(unit_id, node, todo, now, row, spec)
+        through = {w.id: t for w, t in ready}
+        todo = [w for w, _ in ready]
         totals: dict[str, int] = {}
         rows_read: dict[str, int | None] = {}
         row["rows_read"] = rows_read
@@ -777,7 +816,7 @@ class ModelRunner:
                         entries,
                         totals,
                         quality,
-                        now,
+                        through[window.id],
                         key,
                     )
                 except _Fail as fail:
@@ -800,7 +839,77 @@ class ModelRunner:
             )
         if not todo:
             row["rows_written"] = 0
+            if not row.get("held_back"):  # nothing was missing: still succeeded (ADR-0071)
+                row["outcome"] = "up_to_date"
         self._data_tests(unit_id, node, attempt, row)
+
+    def _gate(
+        self,
+        unit_id: str,
+        node: PlanNode,
+        todo: list[Window],
+        now: datetime,
+        row: dict[str, Any],
+        spec: PartitionSpec,
+    ) -> list[tuple[Window, datetime]]:
+        """The completeness gate (ADR-0071), judged per window: a window is ready when every
+        upstream interval model has processed it. Returns the ready windows, each with the time
+        its data is complete up to. Held-back windows are listed in `held_back` and recorded
+        nowhere, so a later run takes them. With no ready window the unit settles as skipped,
+        upstream_incomplete."""
+        plan = self._plan
+        ups: list[partitions.Upstream] = []
+        try:
+            for uid in input_assets(plan, unit_id):
+                up = plan.nodes.get(uid)
+                cfg = None if up is None else up.config.incremental
+                if up is None or cfg is None or cfg.interval is None:
+                    continue
+                if up.materialized != "incremental":
+                    continue
+                ups.append(
+                    partitions.Upstream(
+                        up.name,
+                        cfg.interval.grain,
+                        cfg.interval.begin,
+                        intervals.load(self._state, self._key(up)),
+                    )
+                )
+        except IntervalError as exc:
+            self._interval_fail(node, exc, str(exc))
+        ready: list[tuple[Window, datetime]] = []
+        held: list[tuple[Window, partitions.Completeness]] = []
+        for w in todo:
+            c = partitions.completeness(w, now, ups)
+            if c.satisfied:
+                ready.append((w, c.through or min(w.end, now)))
+            else:
+                held.append((w, c))
+        row["partition_keys"] = [spec.key(w.start) for w, _ in ready]
+        if not held:
+            return ready
+        row["held_back"] = [spec.key(w.start) for w, _ in held]
+        first = held[0][1]
+        tail = "; move its begin or the upstream's" if first.unreachable else ""
+        message = f"{len(held)} of {len(todo)} windows are not ready: {first.reason}{tail}"
+        if self._rt.full_refresh:  # the table is rebuilt: the ledger must not claim these
+            try:
+                for w, _ in held:
+                    intervals.record(
+                        self._state,
+                        self._key(node),
+                        w.start,
+                        w.end,
+                        run_id=self._rt.run_id,
+                        clock=self._rt.clock,
+                        forget=True,
+                    )
+            except IntervalError as exc:
+                self._interval_fail(node, exc, str(exc))
+        if not ready:
+            raise _Skip("upstream_incomplete", message, first.upstream)
+        row["warnings"].append(f"upstream_incomplete: {message}")
+        return ready
 
     def _interval_step(
         self,
@@ -815,15 +924,18 @@ class ModelRunner:
         entries: list[dict[str, JsonValue]],
         totals: dict[str, int],
         quality: _QualitySum,
-        now: datetime,
+        through: datetime,
         key: StateKey,
     ) -> None:
         """One window: replay or run it, add its counts, then record it in the ledger."""
         rt = self._rt
         self._check()
         token = f"{rt.run_id}:{node.name}:{window.id}"
+        inc = node.config.incremental
+        assert inc is not None and inc.interval is not None
         entry: dict[str, JsonValue] = {
             "interval_id": window.id,
+            "partition_key": inc.interval.partition_spec().key(window.start),
             "start": _iso(window.start),
             "end": _iso(window.end),
             "idempotency_token": token,
@@ -854,7 +966,7 @@ class ModelRunner:
                 self._state,
                 key,
                 window.start,
-                min(window.end, now),
+                through,
                 run_id=rt.run_id,
                 clock=rt.clock,
             )

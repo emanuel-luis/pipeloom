@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pipeloom.config.models import DataTestConfig, ResolvedModelConfig
+from pipeloom.config.partitions import check_format
 from pipeloom.config.resolve import ResolvedModel, ResolvedProject
 from pipeloom.diagnostics import JsonValue, Location, Report
 from pipeloom.engine.types import SCD2_COLUMNS
@@ -55,6 +56,14 @@ def _interval_problems(m: ResolvedModel) -> list[str]:
     if m.entry.columns is not None and inc.interval.event_time not in names:
         out.append(f"the contract has no event_time column '{inc.interval.event_time}'")
     return out
+
+
+def _partition_problems(m: ResolvedModel) -> list[str]:
+    """PLP418: what is wrong with incremental.interval.partition_format (ADR-0071)."""
+    inc = m.config.incremental
+    if inc is None or inc.interval is None or inc.interval.partition_format is None:
+        return []
+    return check_format(inc.interval.grain, inc.interval.partition_format)
 
 
 def _scd2_problems(m: ResolvedModel) -> list[str]:
@@ -147,6 +156,16 @@ def _check_model(project: ResolvedProject, m: ResolvedModel, report: Report) -> 
             "an interval model is materialized incremental, appends (each window replaces its "
             "own range) and places rows by incremental.interval.event_time only",
             "/interval",
+        )
+    bad_format = _partition_problems(m)
+    if bad_format:
+        err(
+            "PLP418",
+            f"partition_format of model '{m.name}' is invalid: {'; '.join(bad_format)}",
+            "incremental",
+            "write the key with %Y, %m, %d and %H tokens, each needed one once and none finer "
+            "than the grain, for example %Y-%m-%d for a day",
+            "/interval/partition_format",
         )
     for i, e in enumerate(c.expectations):
         aggregate = e.check is not None and any(

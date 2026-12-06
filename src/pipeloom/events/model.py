@@ -58,6 +58,8 @@ class EventPayload(BaseModel):
 
     TYPE: ClassVar[str]
     LEVEL: ClassVar[Level] = Level.INFO
+    OPTIONAL: ClassVar[tuple[str, ...]] = ()
+    """Fields added after 1.0: left out of `data` while None, and optional in the schema."""
 
     def event_level(self) -> Level:
         """The level this payload emits at; payloads with a variable level override it."""
@@ -65,6 +67,9 @@ class EventPayload(BaseModel):
 
     def to_data(self) -> dict[str, Any]:
         out: dict[str, Any] = self.model_dump(mode="json")
+        for name in self.OPTIONAL:
+            if out.get(name) is None:
+                out.pop(name, None)
         return out
 
 
@@ -155,9 +160,17 @@ class UnitQueued(EventPayload):
 class UnitSkipped(EventPayload):
     TYPE = "unit.skipped"
 
-    reason: Literal["upstream_failed", "fail_fast", "not_run"]
+    OPTIONAL = ("partition_keys",)
+
+    reason: str
+    """An open set (ADR-0056, ADR-0071): upstream_failed, fail_fast, not_run, upstream_incomplete,
+    up_to_date."""
     upstream: str | None
-    """The failed unit that caused the skip; None for `fail_fast`."""
+    """The unit that caused the skip: the failed one, or the one whose partitions are incomplete;
+    None for `fail_fast` and `up_to_date`."""
+    partition_keys: list[str] | None = None
+    """Interval models only (since 1.5, ADR-0071): the partitions the unit was asked to run and
+    did not (upstream_incomplete)."""
 
 
 class UnitCancelled(EventPayload):
@@ -276,6 +289,7 @@ class UnitStarted(EventPayload):
 
 class UnitSucceeded(EventPayload):
     TYPE = "unit.succeeded"
+    OPTIONAL = ("partition_keys", "outcome")
 
     materialization: str
     strategy: str | None
@@ -284,16 +298,23 @@ class UnitSucceeded(EventPayload):
     rows_inserted: int | None
     bytes_written: int | None
     duration_ms: int
+    partition_keys: list[str] | None = None
+    """Interval models only (since 1.5, ADR-0071): the partitions the unit ran."""
+    outcome: str | None = None
+    """Since 1.5 (ADR-0071): `up_to_date` when an interval unit had nothing to run."""
 
 
 class UnitFailed(EventPayload):
     TYPE = "unit.failed"
     LEVEL = Level.ERROR
+    OPTIONAL = ("partition_keys",)
 
     error: ErrorInfo
     duration_ms: int
     traceback: str | None = None
     """The full traceback; the only place it appears."""
+    partition_keys: list[str] | None = None
+    """Interval models only (since 1.5, ADR-0071): the partitions the unit was running."""
 
 
 class ModelInputRead(EventPayload):

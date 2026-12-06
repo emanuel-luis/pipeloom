@@ -891,6 +891,17 @@ _ACTIVE_13: Final = (
 )
 
 
+# Active since 1.5.
+_ACTIVE_15: Final = (
+    (
+        "PLP418",
+        E,
+        "Partition key format invalid",
+        "incremental.interval.partition_format (ADR-0071) is empty, uses a token other than %Y, %m, %d, %H or %%, repeats a token, leaves out a token its grain needs (day needs %Y, %m and %d), or uses one finer than the grain. A key must name exactly one window, and it is read back through an anchored regex built from the format. The message lists each problem.",
+    ),
+)
+
+
 # Active since 1.4.
 _ACTIVE_14: Final = (
     (
@@ -972,6 +983,7 @@ def _build() -> Mapping[str, CodeInfo]:
         ("1.2", _ACTIVE_12),
         ("1.3", _ACTIVE_13),
         ("1.4", _ACTIVE_14),
+        ("1.5", _ACTIVE_15),
     ):
         for code, sev, title, expl in table:
             retired = _RETIRED.get(code)

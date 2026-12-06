@@ -19,8 +19,10 @@ class UnitState(StrEnum):
     SKIPPED = "skipped"
 
 
-SkipReason = Literal["upstream_failed", "fail_fast", "not_run"]
-"""`not_run` is only written by `pipeloom finalize`: no result and no orchestrator state."""
+SkipReason = Literal["upstream_failed", "fail_fast", "not_run", "upstream_incomplete"]
+"""`not_run` is only written by `pipeloom finalize`: no result and no orchestrator state.
+`upstream_incomplete` (ADR-0071) is a scheduler skip of the descendants of a unit that settled
+with it; the unit itself, and an `up_to_date` one, report their own reason."""
 
 _S = UnitState
 
@@ -28,7 +30,9 @@ _S = UnitState
 TRANSITIONS: Final[Mapping[UnitState, frozenset[UnitState]]] = {
     _S.PENDING: frozenset({_S.QUEUED, _S.SKIPPED, _S.CANCELLED}),
     _S.QUEUED: frozenset({_S.RUNNING, _S.SKIPPED, _S.CANCELLED}),
-    _S.RUNNING: frozenset({_S.SUCCEEDED, _S.FAILED, _S.TIMED_OUT, _S.CANCELLED, _S.RETRYING}),
+    _S.RUNNING: frozenset(
+        {_S.SUCCEEDED, _S.FAILED, _S.TIMED_OUT, _S.CANCELLED, _S.RETRYING, _S.SKIPPED}
+    ),
     _S.RETRYING: frozenset({_S.RUNNING, _S.CANCELLED}),
     _S.SUCCEEDED: frozenset(),
     _S.FAILED: frozenset(),

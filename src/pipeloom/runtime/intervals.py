@@ -12,11 +12,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Final, Literal, NamedTuple
 
+from pipeloom.config.partitions import Grain
 from pipeloom.platform import Clock
 from pipeloom.runtime.incremental import family
 from pipeloom.state.types import StateKey, StateStore, Watermark
-
-Grain = Literal["hour", "day", "week", "month", "year"]
 
 LEDGER_TYPE: Final = "pipeloom.intervals/1"
 """The document type of a ledger, stored as the dtype of its state record."""
