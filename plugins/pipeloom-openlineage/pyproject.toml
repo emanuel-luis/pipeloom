@@ -34,6 +34,9 @@ Changelog = "https://github.com/emanuel-luis/pipeloom/blob/main/CHANGELOG.md"
 [project.entry-points."pipeloom.sinks"]
 openlineage = "pipeloom_openlineage.spec:SPEC"
 
+[project.entry-points."pipeloom.commands"]
+openlineage = "pipeloom_openlineage.cli:openlineage"
+
 [tool.uv.sources]
 pipeloom = { workspace = true }
 

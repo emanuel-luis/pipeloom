@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import uuid
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
@@ -381,3 +382,76 @@ def test_the_spec_builds_a_sink_that_waits_for_secrets() -> None:
         bus.plan_ready(PlanInfo(MANIFEST, Path("/p")))
         emit_unit(bus)  # no client is built while the URL is a reference
     assert repr(sink) == "OpenLineageSink()"
+
+
+def lineage_manifest() -> dict[str, Any]:
+    manifest = copy.deepcopy(MANIFEST)
+    node = manifest["nodes"]["model.p.m"]
+    node["sql"] = {
+        "shell": "x",
+        "queries": [{"sql": "select id from s", "dialect": "duckdb"}],
+        "returned": True,
+    }
+    node["column_lineage"] = {
+        "id": {
+            "complete": True,
+            "inputs": [{"node": "source.p.s", "column": "id", "kind": "direct", "subtype": None}],
+        },
+        "gone": {
+            "complete": True,
+            "inputs": [
+                {"node": "source.p.s", "column": "ts", "kind": "indirect", "subtype": "filter"}
+            ],
+        },
+    }
+    return manifest
+
+
+def test_sql_and_column_lineage_facets_come_from_the_manifest() -> None:
+    sink, transport = make_sink()
+    with EventBus([(sink, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:
+        bus.plan_ready(PlanInfo(lineage_manifest(), Path("/p")))
+        emit_unit(bus)
+    done = transport.events[-1]
+    sql = facet(done.job.facets, "sql")
+    assert (sql.query, sql.dialect) == ("select id from s", "duckdb")
+    assert done.outputs is not None
+    fields = facet(done.outputs[0].facets, "columnLineage").fields
+    [direct] = fields["id"].inputFields
+    assert (direct.namespace, direct.name, direct.field) == ("s3://bucket", "raw/s", "id")
+    assert direct.transformations is not None and direct.transformations[0].type == "DIRECT"
+    [indirect] = fields["gone"].inputFields
+    assert indirect.transformations is not None
+    assert (indirect.transformations[0].type, indirect.transformations[0].subtype) == (
+        "INDIRECT",
+        "FILTER",
+    )
+
+
+def test_a_manifest_without_them_has_neither_facet() -> None:
+    sink, transport = make_sink()
+    with EventBus([(sink, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:
+        bus.plan_ready(PlanInfo(MANIFEST, Path("/p")))
+        emit_unit(bus)
+    done = transport.events[-1]
+    assert "sql" not in (done.job.facets or {})
+    assert done.outputs is not None and "columnLineage" not in (done.outputs[0].facets or {})
+
+
+class Throwing(Transport):
+    kind = "throwing"
+
+    def emit(self, event: Any) -> None:
+        raise OSError("backend down")
+
+
+def test_a_throwing_sink_never_changes_the_exit_code(tmp_path: Path) -> None:
+    sink = OpenLineageSink(client=OpenLineageClient(transport=Throwing()))
+    project = Project(
+        ProjectOptions(project_dir=shop(tmp_path), target="ci", env={"PIPELOOM_USER": "tester"}),
+        clock=CLOCK,
+        invocation_id="inv",
+    )
+    with EventBus([(sink, 2)], clock=CLOCK, invocation_id="inv") as bus:
+        outcome = project.run(RunOptions(Selection(()), run_id="run1", workers=1), bus)
+    assert outcome.exit_code == 0
