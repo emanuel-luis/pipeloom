@@ -135,6 +135,19 @@ def _node_column_lineage(node: Mapping[str, Any]) -> Mapping[str, Mapping[str, A
     return lineage or None
 
 
+_SUBTYPES: Final = frozenset({"JOIN", "GROUP_BY", "FILTER", "SORT", "WINDOW", "CONDITIONAL"})
+_SUBTYPE_ALIASES: Final = {"GROUP": "GROUP_BY", "GROUPBY": "GROUP_BY"}
+
+
+def _subtype(value: object) -> str | None:
+    """A producer's subtype as an OpenLineage one, or None when it maps to none."""
+    if value is None:
+        return None
+    name = str(value).strip().upper().replace("-", "_").replace(" ", "_")
+    name = _SUBTYPE_ALIASES.get(name, name)
+    return name if name in _SUBTYPES else None
+
+
 def _source_location(source: Mapping[str, Any]) -> tuple[str | None, str | None]:
     """(location, table) of a source."""
     return source.get("location"), source.get("table")
@@ -350,16 +363,14 @@ class OpenLineageSink:
                 if dataset is None:
                     continue
                 kind = "INDIRECT" if ref.get("kind") == "indirect" else "DIRECT"
-                subtype = ref.get("subtype")
+                subtype = _subtype(ref.get("subtype"))
                 inputs.append(
                     column_lineage_dataset.InputField(
                         namespace=dataset.namespace,
                         name=dataset.name,
                         field=str(ref["column"]),
                         transformations=[
-                            column_lineage_dataset.Transformation(
-                                type=kind, subtype=None if subtype is None else str(subtype).upper()
-                            )
+                            column_lineage_dataset.Transformation(type=kind, subtype=subtype)
                         ],
                     )
                 )

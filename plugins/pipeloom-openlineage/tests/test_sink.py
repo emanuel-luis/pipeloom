@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import uuid
 from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
@@ -10,10 +11,13 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from jsonschema import Draft202012Validator
 from openlineage.client import OpenLineageClient
 from openlineage.client.event_v2 import RunEvent, RunState
 from openlineage.client.serde import Serde
 from openlineage.client.transport import Transport
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
 from tests.runtime.test_runner import shop
 
 from pipeloom.api import Project, ProjectOptions
@@ -426,6 +430,61 @@ def test_sql_and_column_lineage_facets_come_from_the_manifest() -> None:
         "INDIRECT",
         "FILTER",
     )
+
+
+def test_unknown_transformation_subtypes_map_or_drop() -> None:
+    manifest = lineage_manifest()
+    inputs = manifest["nodes"]["model.p.m"]["column_lineage"]["gone"]["inputs"]
+    base = inputs[0]
+    inputs[:] = [{**base, "subtype": s} for s in ("group", "Group_By", "window", "weird", None)]
+    sink, transport = make_sink()
+    with EventBus([(sink, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:
+        bus.plan_ready(PlanInfo(manifest, Path("/p")))
+        emit_unit(bus)
+    out = transport.events[-1].outputs
+    assert out is not None
+    got = [
+        f.transformations[0].subtype  # type: ignore[index]
+        for f in facet(out[0].facets, "columnLineage").fields["gone"].inputFields
+    ]
+    assert got == ["GROUP_BY", "GROUP_BY", "WINDOW", None, None]
+
+
+def test_every_emitted_facet_validates_against_the_pinned_schemas() -> None:
+    schemas = {}
+    for path in (Path(__file__).parent / "schemas").glob("*.json"):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        schemas[path.stem] = doc
+    base = "https://openlineage.io/spec/2-0-2/OpenLineage.json"
+    stub = {
+        "$defs": {
+            n: {"type": "object"}
+            for n in ("JobFacet", "RunFacet", "DatasetFacet", "InputDatasetFacet")
+        }
+    }
+    registry: Registry[Any] = Registry().with_resource(
+        base, Resource.from_contents(stub, DRAFT202012)
+    )
+    for doc in schemas.values():
+        registry = registry.with_resource(doc["$id"], Resource.from_contents(doc, DRAFT202012))
+    sink, transport = make_sink()
+    with EventBus([(sink, 1)], clock=CLOCK, invocation_id="i", run_id="r") as bus:
+        bus.plan_ready(PlanInfo(lineage_manifest(), Path("/p")))
+        emit_unit(bus)
+    done = json.loads(Serde.to_json(transport.events[-1]))
+    emitted = {
+        "SQLJobFacet": done["job"]["facets"]["sql"],
+        "JobTypeJobFacet": done["job"]["facets"]["jobType"],
+        "ParentRunFacet": done["run"]["facets"]["parent"],
+        "ColumnLineageDatasetFacet": done["outputs"][0]["facets"]["columnLineage"],
+        "DataQualityAssertionsDatasetFacet": done["outputs"][0]["facets"]["dataQualityAssertions"],
+    }
+    for name, payload in emitted.items():
+        schema = schemas[name]
+        assert payload["_schemaURL"] == schema["$id"] + "#/$defs/" + name
+        Draft202012Validator(
+            {"$ref": schema["$id"] + "#/$defs/" + name}, registry=registry
+        ).validate(payload)
 
 
 def test_a_manifest_without_them_has_neither_facet() -> None:

@@ -6,7 +6,7 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, cast
 
 import click
 from openlineage.client.serde import Serde
@@ -19,6 +19,7 @@ from pipeloom.diagnostics import Report
 from pipeloom.events.model import Event
 from pipeloom.runtime.run import artifacts_root
 from pipeloom_openlineage.sink import replay
+from pipeloom_openlineage.spec import OpenLineageOptions
 
 _RUN_ID: Final = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 
@@ -48,11 +49,15 @@ def openlineage() -> None:
 )
 @click.option(
     "--namespace",
-    default="pipeloom.{target}",
-    show_default=True,
-    help="Job namespace; {project} and {target} are filled in.",
+    default=None,
+    help="Job namespace; {project} and {target} are filled in. Default: the openlineage sink's "
+    "namespace in pipeloom.yml, else pipeloom.{target}.",
 )
-@click.option("--dataset-namespace", default=None, help="Namespace of catalog relations.")
+@click.option(
+    "--dataset-namespace",
+    default=None,
+    help="Namespace of catalog relations. Default: the openlineage sink's dataset_namespace.",
+)
 @log_format_option
 @plugin_option
 @target_option
@@ -60,7 +65,7 @@ def openlineage() -> None:
 def export(
     run_id: str,
     out: Path | None,
-    namespace: str,
+    namespace: str | None,
     dataset_namespace: str | None,
     log_format: str,
     plugins: tuple[str, ...],
@@ -85,6 +90,13 @@ def export(
     if bound is None:
         inv.finish(outcome.diagnostics, 1)
         return
+    for sink in bound.sinks:
+        if sink.kind == "openlineage":
+            opts = cast(OpenLineageOptions, sink.options)
+            namespace = namespace or opts.namespace
+            dataset_namespace = dataset_namespace or opts.dataset_namespace
+            break
+    namespace = namespace or OpenLineageOptions().namespace
     paths = RunPaths(artifacts_root(bound, project_dir), run_id)
     if not _RUN_ID.fullmatch(run_id) or not paths.manifest.is_file():
         report = Report()
