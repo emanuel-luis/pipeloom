@@ -1833,6 +1833,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#interval-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interval windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#repair" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2605,6 +2616,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#interval-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Interval windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#repair" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2847,10 +2869,10 @@ inside the bundle, next to <code>databricks.yml</code>, and the job files must b
 Terraform and the direct deployment engine accept. They were checked with <code>databricks bundle
 validate</code> on CLI 1.18.0, with no unknown-field warning. CLI 1.20.0 removed the Terraform engine,
 so a bundle that sets <code>bundle.engine: terraform</code> fails there; remove the setting or pin CLI 1.19.
-pipeloom does not set a CLI floor. To require one, set <code>bundle.databricks_cli_version</code> in your own
+<code>pipeloom databricks bundle</code> warns with PLD016 when the CLI on the path is below 0.279.0 (the first with the direct engine) or 2.0.0 and later; it still writes the files. CI validates a generated bundle on the direct engine with CLI 0.279.0 and the latest release (ADR-0073). pipeloom does not set a CLI floor in the bundle. To require one, set <code>bundle.databricks_cli_version</code> in your own
 <code>databricks.yml</code>; an included file overrides the root's value, which is why pipeloom writes none.
-pipeloom never runs the CLI: <code>deploy</code>, <code>run</code> and <code>repair</code> use the Databricks SDK, so it has no
-CLI version check.</p>
+<code>deploy</code>, <code>run</code> and <code>repair</code> use the Databricks SDK and never run the CLI. Python bundle
+resources (<code>load_resources</code>) are not generated; the YAML files cover the same need.</p>
 <p><strong>Direct deploy.</strong> <code>pipeloom databricks deploy --target prod</code> uploads the project and creates or
 resets one job per pipeline. The job is found by its <code>pipeloom_job</code> tag (two matches are PLD006).
 The upload is content addressed, under <code>&lt;workspace_root&gt;/&lt;project&gt;/&lt;pipeline&gt;/&lt;target&gt;/&lt;hash&gt;</code>,
@@ -2882,8 +2904,21 @@ page URL.</p>
   the start. <code>--timeout SECONDS</code> (default 24 hours) stops the wait with exit 1; the run keeps
   going.</li>
 </ul>
+<h2 id="interval-windows">Interval windows<a class="headerlink" href="#interval-windows" title="Permanent link">¶</a></h2>
+<p>A pipeline with at least one interval model gets two job parameters, <code>window_start</code> and <code>window_end</code>,
+empty by default, which every unit task passes on. Empty means a normal run. With both set, a task
+that holds an interval model runs it over the range like <code>pipeloom backfill</code> does: each window of
+the range the ledger does not hold, then recorded in it, so repeating or repairing a run does not
+write a window twice. A task with no interval model runs normally.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="gp">$ </span>pipeloom<span class="w"> </span>databricks<span class="w"> </span>run<span class="w"> </span>--target<span class="w"> </span>prod<span class="w"> </span>--pipeline<span class="w"> </span>daily<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span>--window-start<span class="w"> </span><span class="m">2026</span>-11-01<span class="w"> </span>--window-end<span class="w"> </span><span class="m">2026</span>-11-08
+</code></pre></div>
+<p>The values are ISO dates or date-times, UTC when naive; the start must be before the end, and a
+window cannot be a full refresh (exit 2). The same two parameters can be filled on the job page.
+A job of such a pipeline changes once with this feature, so redeploy it or pass <code>--ensure</code>
+(PLD008 otherwise).</p>
 <h2 id="repair">Repair<a class="headerlink" href="#repair" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="gp">$ </span>pipeloom<span class="w"> </span>databricks<span class="w"> </span>repair<span class="w"> </span>--target<span class="w"> </span>prod<span class="w"> </span>--pipeline<span class="w"> </span>daily<span class="w"> </span>--run-id<span class="w"> </span>RID
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="gp">$ </span>pipeloom<span class="w"> </span>databricks<span class="w"> </span>repair<span class="w"> </span>--target<span class="w"> </span>prod<span class="w"> </span>--pipeline<span class="w"> </span>daily<span class="w"> </span>--run-id<span class="w"> </span>RID
 </code></pre></div>
 <p>Name the run with <code>--run-id</code> (the pipeloom id) or <code>--job-run-id</code> (the Databricks id), exactly one.
 Repair reruns the tasks that failed, timed out, were cancelled or were skipped, plus finalize. The

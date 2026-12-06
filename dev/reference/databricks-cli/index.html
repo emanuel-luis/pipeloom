@@ -2618,8 +2618,9 @@ there is nothing to repair), 1 a diagnostic or a repair that did not succeed, 2 
 <h3 id="pipeloom-databricks-run">pipeloom databricks run<a class="headerlink" href="#pipeloom-databricks-run" title="Permanent link">¶</a></h3>
 <p>Run the deployed job of a pipeline, or run it once without a job (--ephemeral).</p>
 <p>Prints {job_id, job_run_id, run_id, run_page_url} as one JSON line. --select and --exclude
-pick units: only their tasks (and finalize) run. Exit codes: 0 ok, 1 a diagnostic or a run
-that did not succeed, 2 bad usage.</p>
+pick units: only their tasks (and finalize) run. --window-start and --window-end run the interval
+models over that range. Exit codes: 0 ok, 1 a diagnostic or a run that did not succeed, 2 bad
+usage.</p>
 <p><strong>Usage:</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pipeloom databricks run [OPTIONS]
 </code></pre></div>
@@ -2645,15 +2646,21 @@ that did not succeed, 2 bad usage.</p>
 <a id="__codelineno-9-19" name="__codelineno-9-19" href="#__codelineno-9-19"></a>                            underscores or hyphens) and make the start
 <a id="__codelineno-9-20" name="__codelineno-9-20" href="#__codelineno-9-20"></a>                            idempotent. Default: dbx-&lt;job run id&gt;.
 <a id="__codelineno-9-21" name="__codelineno-9-21" href="#__codelineno-9-21"></a>  --full-refresh            Rebuild append tables from scratch.
-<a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>  --ensure                  Deploy the job first when it is missing or out of
-<a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>                            date, instead of stopping.
-<a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a>  --ephemeral               Run once without a job: upload the project and
-<a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>                            submit the run. Serverless only.
-<a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a>  --wait / --no-wait        Wait for the run to end (polling every 15 seconds)
-<a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a>                            and exit 1 unless it succeeded.  [default: wait]
-<a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a>  --timeout SECONDS         With --wait, stop waiting after this long and exit
-<a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a>                            1. The run keeps going.  [default: 86400; x&gt;=1]
-<a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a>  --help                    Show this message and exit.
+<a id="__codelineno-9-22" name="__codelineno-9-22" href="#__codelineno-9-22"></a>  --window-start ISO        With --window-end, run the interval models over
+<a id="__codelineno-9-23" name="__codelineno-9-23" href="#__codelineno-9-23"></a>                            [start, end) like pipeloom backfill (the
+<a id="__codelineno-9-24" name="__codelineno-9-24" href="#__codelineno-9-24"></a>                            window_start job parameter, ADR-0073). An ISO date
+<a id="__codelineno-9-25" name="__codelineno-9-25" href="#__codelineno-9-25"></a>                            or date-time; naive is UTC.
+<a id="__codelineno-9-26" name="__codelineno-9-26" href="#__codelineno-9-26"></a>  --window-end ISO          End of the window, exclusive. Needs --window-
+<a id="__codelineno-9-27" name="__codelineno-9-27" href="#__codelineno-9-27"></a>                            start.
+<a id="__codelineno-9-28" name="__codelineno-9-28" href="#__codelineno-9-28"></a>  --ensure                  Deploy the job first when it is missing or out of
+<a id="__codelineno-9-29" name="__codelineno-9-29" href="#__codelineno-9-29"></a>                            date, instead of stopping.
+<a id="__codelineno-9-30" name="__codelineno-9-30" href="#__codelineno-9-30"></a>  --ephemeral               Run once without a job: upload the project and
+<a id="__codelineno-9-31" name="__codelineno-9-31" href="#__codelineno-9-31"></a>                            submit the run. Serverless only.
+<a id="__codelineno-9-32" name="__codelineno-9-32" href="#__codelineno-9-32"></a>  --wait / --no-wait        Wait for the run to end (polling every 15 seconds)
+<a id="__codelineno-9-33" name="__codelineno-9-33" href="#__codelineno-9-33"></a>                            and exit 1 unless it succeeded.  [default: wait]
+<a id="__codelineno-9-34" name="__codelineno-9-34" href="#__codelineno-9-34"></a>  --timeout SECONDS         With --wait, stop waiting after this long and exit
+<a id="__codelineno-9-35" name="__codelineno-9-35" href="#__codelineno-9-35"></a>                            1. The run keeps going.  [default: 86400; x&gt;=1]
+<a id="__codelineno-9-36" name="__codelineno-9-36" href="#__codelineno-9-36"></a>  --help                    Show this message and exit.
 </code></pre></div>
 
 
