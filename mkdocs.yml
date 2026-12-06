@@ -110,6 +110,7 @@ nav:
       - Platforms:
           - Databricks: plugins/databricks.md
           - Airflow: plugins/airflow.md
+          - Dagster: plugins/dagster.md
           - Lineage with OpenLineage: guide/openlineage.md
           - Orchestrator protocol: guide/orchestrators.md
   - Reference:
