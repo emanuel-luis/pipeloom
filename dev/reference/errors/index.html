@@ -3329,6 +3329,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#plq355" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLQ355
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plq356" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLQ356
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#plx101" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5476,6 +5498,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#plq355" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLQ355
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plq356" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLQ356
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#plx101" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6429,6 +6473,12 @@
 <h3 id="plq303">PLQ303<a class="headerlink" href="#plq303" title="Permanent link">¶</a></h3>
 <p>Data test failed. Severity: error. Status: active. Since: 0.9.</p>
 <p>A data test with on_violation: fail found violations in the written table: nulls, duplicate keys, or child keys with no parent row. Data tests run after the write and the watermark commit, so the data stays written; the unit fails, its descendants are skipped and the run exits 1. Permanent: only retry_on: any retries it.</p>
+<h3 id="plq355">PLQ355<a class="headerlink" href="#plq355" title="Permanent link">¶</a></h3>
+<p>Column type has no ODCS logical type. Severity: warning. Status: active. Since: 1.6.</p>
+<p>pipeloom contract export (ADR-0074) found a contract column whose type (binary, null or duration) has no ODCS logical type. The column is exported with its physicalType only. The contract is still valid ODCS.</p>
+<h3 id="plq356">PLQ356<a class="headerlink" href="#plq356" title="Permanent link">¶</a></h3>
+<p>Check not exported to ODCS. Severity: warning. Status: active. Since: 1.6.</p>
+<p>pipeloom contract export (ADR-0074) skipped a check ODCS cannot express: freshness, an expr check, a relationships data test, or a range check on a column that is not a declared integer or number. The message names the check. The rest of the contract is exported.</p>
 <h3 id="plx101">PLX101<a class="headerlink" href="#plx101" title="Permanent link">¶</a></h3>
 <p>Model raised. Severity: error. Status: active. Since: 0.2.</p>
 <p>A model's body raised, or returned a value its engine cannot use as a relation.</p>
