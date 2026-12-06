@@ -1,0 +1,24 @@
+[
+  {
+    "schema": "pipeloom.event/1",
+    "run_id": null,
+    "seq": 3,
+    "type": "diagnostic",
+    "level": "error",
+    "unit_id": null,
+    "model": null,
+    "attempt": null,
+    "data": {
+      "code": "PLQ340",
+      "severity": "error",
+      "message": "source 'raw.t' is stale: 2.18692e+08s old, max 3600s",
+      "hint": "load the source again, or raise freshness.max_age",
+      "location": null,
+      "context": {
+        "source": "raw.t"
+      },
+      "explain_url": "https://emanuel-luis.github.io/pipeloom/latest/reference/errors/#plq340"
+    },
+    "context": {}
+  }
+]

@@ -197,6 +197,30 @@ PLP415, as is a relationships parent that is the model itself, one of its descen
 ephemeral model, an intermediate model, or a model that closes a cycle among input and
 relationship edges.
 
+## Reconcile
+
+A `reconcile` check compares an aggregate of the written table, per group, with another model or
+source (since 1.6, [ADR-0057](../adr/0057-history-checks-and-reconcile.md)):
+
+```yaml
+data_tests:
+  - name: revenue_matches_orders
+    on_violation: warn
+    check:
+      reconcile:
+        to: {ref: orders}
+        group_by: [region]
+        measure: revenue
+        parent_measure: amount
+        where: [{column: status, op: "!=", value: cancelled}]
+        rel_tolerance: 0.001
+```
+
+`agg` is `sum` by default (also `count`, `min`, `max`, `mean`). A group matches within
+`abs_tolerance`, or within `rel_tolerance` times the parent's absolute value. A group on only one
+side counts as a difference. The warning gives counts, never group values. It runs on polars,
+pandas and DuckDB, not on the in-memory test engine.
+
 ## Data tests on the decorator
 
 `data_tests` also has a decorator keyword, which takes `DataTest` objects or plain dicts. The

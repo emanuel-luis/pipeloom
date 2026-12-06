@@ -114,6 +114,30 @@ Aggregate checks look at the whole batch and can only warn or fail (a `drop` is 
 | `row_count` with `min` and `max` | the number of rows is outside the bounds |
 | `freshness` with `column` and `max_age` | the newest value is older than `max_age`; an all-null column fails |
 
+### Checks against history
+
+`row_count` can also compare with earlier runs (since 1.6, [ADR-0057](../adr/0057-history-checks-and-reconcile.md)):
+
+```yaml
+expectations:
+  - name: volume
+    on_violation: warn
+    check:
+      row_count:
+        change_vs_last: {op: "<=", value: 0.5}   # at most 50% up or down from the last run
+        anomaly: {window: 14, sigma: 3, warmup: 7}
+```
+
+The baseline holds the counts of earlier runs of the same target that succeeded. Retries, backfills
+and full refreshes are left out, and a change of the model's config starts the baseline again.
+Fewer than 2 points give no score, and fewer than `warmup` points give no verdict.
+
+### Source freshness
+
+A source table can declare `freshness: {column: loaded_at, max_age: 6h}`. `pipeloom sources
+freshness` reads the newest value of the column and exits 1 with PLQ340 when it is older than
+`max_age`, or PLX140 when the source cannot be read.
+
 Aggregates see the rows that are left after drops. For an incremental model that means the new
 rows of this run, not the whole table.
 
