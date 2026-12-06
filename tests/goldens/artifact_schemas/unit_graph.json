@@ -34,6 +34,28 @@
       "title": "Finalize",
       "type": "object"
     },
+    "GroupBy": {
+      "description": "Where a unit sits for an orchestrator that nests tasks in visual groups (ADR-0075).",
+      "properties": {
+        "folder": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Folder",
+          "type": "array"
+        },
+        "tag": {
+          "title": "Tag",
+          "type": "string"
+        }
+      },
+      "required": [
+        "folder",
+        "tag"
+      ],
+      "title": "GroupBy",
+      "type": "object"
+    },
     "Relation": {
       "properties": {
         "catalog": {
@@ -103,6 +125,41 @@
           },
           "title": "Assets",
           "type": "array"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "File"
+        },
+        "group_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GroupBy"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "line": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line"
         },
         "materialized": {
           "title": "Materialized",

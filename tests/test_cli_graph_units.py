@@ -214,3 +214,10 @@ def test_the_argvs_run_the_project_end_to_end(tmp_path: Path) -> None:
         u["unit_id"] for u in doc["units"]
     )
     assert {r["status"] for r in data["results"]} == {"succeeded"}
+
+
+def test_units_carry_file_line_and_group_keys() -> None:
+    for unit in units(*SHOP)["units"]:
+        assert unit["file"].endswith(".py") or unit["file"].endswith(".yml")
+        assert isinstance(unit["group_by"]["folder"], list) and unit["group_by"]["folder"]
+        assert unit["group_by"]["tag"]
