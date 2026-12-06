@@ -914,6 +914,12 @@ _ACTIVE_15: Final = (
         "RenderConfig.partitioned_assets (experimental, ADR-0072) needs Airflow 3.3 or later: Airflow 3.2 has partitioned timetables but tasks cannot add partitions to their asset events. The message names the installed version. Upgrade Airflow, or leave partitioned_assets off. Other misuse (no emit_assets, or the kubernetes or databricks mode) is PLA002.",
     ),
     (
+        "PLD016",
+        W,
+        "Databricks CLI outside the tested range",
+        "pipeloom databricks bundle found a Databricks CLI on the path whose version is below 0.279.0 (the first with the direct deployment engine) or 2.0.0 and later (not tested yet). pipeloom writes the bundle anyway and sets no CLI floor in it. Install a CLI in the range before validating or deploying the bundle (ADR-0073).",
+    ),
+    (
         "PLX133",
         E,
         "Partition key names no window",

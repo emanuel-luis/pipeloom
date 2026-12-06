@@ -94,6 +94,8 @@ class _Parts:
     tasks: tuple[Task, ...]
     environments: tuple[JobEnvironment, ...]
     clusters: tuple[JobCluster, ...]
+    windowed: bool
+    """Whether a unit of the pipeline is an interval model, so tasks take a window."""
 
 
 @dataclass(frozen=True)
@@ -104,6 +106,10 @@ class _Run:
     full_refresh: str
     job: tuple[str, ...]
     start_ms: str
+    window_start: str = ""
+    window_end: str = ""
+    """The window of an interval run (ADR-0073): a job parameter reference, or the literal value of
+    a one-time run. Empty means a normal run."""
 
 
 _JOB_RUN: Final = _Run(
@@ -111,6 +117,8 @@ _JOB_RUN: Final = _Run(
     "{{job.parameters.full_refresh}}",
     ("--job-id={{job.id}}", "--job-run-id={{job.run_id}}"),
     "{{job.start_time.timestamp_ms}}",
+    "{{job.parameters.window_start}}",
+    "{{job.parameters.window_end}}",
 )
 
 
@@ -197,8 +205,20 @@ def _pins(plan: Plan, versions: Mapping[str, str] | None) -> dict[str, str]:
     return dict(sorted(pins.items()))
 
 
+def is_interval(plan: Plan, unit_id: str) -> bool:
+    """Whether the unit runs an interval model (incremental.interval, ADR-0054)."""
+    inc = plan.nodes[plan.units[unit_id].nodes[-1]].config.incremental
+    return inc is not None and inc.interval is not None
+
+
 def _args(
-    plan: Plan, pipeline: str, locs: Locations, run: _Run, command: str, selector: str | None
+    plan: Plan,
+    pipeline: str,
+    locs: Locations,
+    run: _Run,
+    command: str,
+    selector: str | None,
+    windowed: bool = False,
 ) -> tuple[str, ...]:
     out = [
         command,
@@ -215,6 +235,8 @@ def _args(
         f"--full-refresh={run.full_refresh}",
         *run.job,
     ]
+    if windowed and selector is not None:
+        out += [f"--window-start={run.window_start}", f"--window-end={run.window_end}"]
     if selector is not None:
         out += ["--task-key={{task.name}}", "--task-run-id={{task.run_id}}"]
     out.append(f"--start-ms={run.start_ms}")
@@ -241,6 +263,7 @@ def _assemble(
     units = build_tasks(plan, opts, pipeline, report)
     if report.error_count > before:
         return None
+    windowed = any(is_interval(plan, u) for t in units for u in t.units)
     used = sorted({u.compute for u in units} | {opts.default_compute})
     serverless = [c for c in used if isinstance(opts.compute[c], ServerlessCompute)]
     if len(serverless) > MAX_ENVIRONMENTS:
@@ -300,7 +323,9 @@ def _assemble(
                 job_cluster_key=cluster_key,
                 libraries=libraries,
                 python_wheel_task=PythonWheelTask(
-                    PACKAGE_NAME, ENTRY_POINT, _args(plan, pipeline, locs, run, "unit", selector)
+                    PACKAGE_NAME,
+                    ENTRY_POINT,
+                    _args(plan, pipeline, locs, run, "unit", selector, windowed),
                 ),
                 max_retries=retries,
                 min_retry_interval_millis=(
@@ -333,7 +358,7 @@ def _assemble(
             disable_auto_optimization=True if env_key else None,
         )
     )
-    return _Parts(opts, units, tuple(tasks), tuple(environments), tuple(clusters))
+    return _Parts(opts, units, tuple(tasks), tuple(environments), tuple(clusters), windowed)
 
 
 def render_job(
@@ -365,7 +390,15 @@ def render_job(
     settings = JobSettings(
         name=job_name(plan, pipeline),
         tags=dict(sorted(tags.items())),
-        parameters=(JobParameter("pipeloom_run_id", ""), JobParameter("full_refresh", "false")),
+        parameters=(
+            JobParameter("pipeloom_run_id", ""),
+            JobParameter("full_refresh", "false"),
+            *(
+                (JobParameter("window_start", ""), JobParameter("window_end", ""))
+                if parts.windowed
+                else ()
+            ),
+        ),
         max_concurrent_runs=1,
         queue=QueueSettings(),
         environments=parts.environments,
@@ -388,10 +421,11 @@ def render_submit(
     run_id: str,
     full_refresh: bool,
     start_ms: int,
+    window: tuple[str, str] = ("", ""),
     versions: Mapping[str, str] | None = None,
 ) -> SubmitSpec | None:
-    """The body of a one-time run: serverless only, the run id and start given literally."""
-    run = _Run(run_id, "true" if full_refresh else "false", (), str(start_ms))
+    """The body of a one-time run: serverless only, the run id, start and window given literally."""
+    run = _Run(run_id, "true" if full_refresh else "false", (), str(start_ms), *window)
     parts = _assemble(plan, pipeline, locs, report, versions, run, ephemeral=True)
     if parts is None:
         return None

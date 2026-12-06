@@ -149,10 +149,10 @@ inside the bundle, next to `databricks.yml`, and the job files must be in its `i
 Terraform and the direct deployment engine accept. They were checked with `databricks bundle
 validate` on CLI 1.18.0, with no unknown-field warning. CLI 1.20.0 removed the Terraform engine,
 so a bundle that sets `bundle.engine: terraform` fails there; remove the setting or pin CLI 1.19.
-pipeloom does not set a CLI floor. To require one, set `bundle.databricks_cli_version` in your own
+`pipeloom databricks bundle` warns with PLD016 when the CLI on the path is below 0.279.0 (the first with the direct engine) or 2.0.0 and later; it still writes the files. CI validates a generated bundle on the direct engine with CLI 0.279.0 and the latest release (ADR-0073). pipeloom does not set a CLI floor in the bundle. To require one, set `bundle.databricks_cli_version` in your own
 `databricks.yml`; an included file overrides the root's value, which is why pipeloom writes none.
-pipeloom never runs the CLI: `deploy`, `run` and `repair` use the Databricks SDK, so it has no
-CLI version check.
+`deploy`, `run` and `repair` use the Databricks SDK and never run the CLI. Python bundle
+resources (`load_resources`) are not generated; the YAML files cover the same need.
 
 **Direct deploy.** `pipeloom databricks deploy --target prod` uploads the project and creates or
 resets one job per pipeline. The job is found by its `pipeloom_job` tag (two matches are PLD006).
@@ -188,6 +188,24 @@ page URL.
   units from `run_results.json` and exits 1 unless the run succeeded. `--no-wait` returns after
   the start. `--timeout SECONDS` (default 24 hours) stops the wait with exit 1; the run keeps
   going.
+
+## Interval windows
+
+A pipeline with at least one interval model gets two job parameters, `window_start` and `window_end`,
+empty by default, which every unit task passes on. Empty means a normal run. With both set, a task
+that holds an interval model runs it over the range like `pipeloom backfill` does: each window of
+the range the ledger does not hold, then recorded in it, so repeating or repairing a run does not
+write a window twice. A task with no interval model runs normally.
+
+```console
+$ pipeloom databricks run --target prod --pipeline daily \
+    --window-start 2026-11-01 --window-end 2026-11-08
+```
+
+The values are ISO dates or date-times, UTC when naive; the start must be before the end, and a
+window cannot be a full refresh (exit 2). The same two parameters can be filled on the job page.
+A job of such a pipeline changes once with this feature, so redeploy it or pass `--ensure`
+(PLD008 otherwise).
 
 ## Repair
 

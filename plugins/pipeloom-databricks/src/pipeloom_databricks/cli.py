@@ -29,6 +29,7 @@ from pipeloom.graph.selectors import Selection
 from pipeloom.plan.model import Plan
 from pipeloom.runtime.run import DEFAULT_CANCEL_GRACE
 from pipeloom_databricks.bundle import Runtime, find_bundle_root, relative_to_root, render_bundle
+from pipeloom_databricks.cli_check import check_cli_version, cli_version_text
 from pipeloom_databricks.client import (
     ConnectionNotConfigured,
     DatabricksClient,
@@ -50,6 +51,7 @@ from pipeloom_databricks.run import (
     submit_ephemeral,
     wait_for_run,
 )
+from pipeloom_databricks.window import parse_window
 
 CONNECTION_KEY: Final = "pipeloom_databricks.connection"
 SLEEP_KEY: Final = "pipeloom_databricks.sleep"
@@ -257,6 +259,7 @@ def bundle(
         out_rel=out_rel,
         report=report,
     )
+    check_cli_version(report, cli_version_text())
     diagnostics = report.sorted()
     if files is None:
         inv.finish(diagnostics, 1, bound=bound)
@@ -386,6 +389,19 @@ def _wait_options(func: Callable[..., Any]) -> Callable[..., Any]:
 )
 @click.option("--full-refresh", is_flag=True, help="Rebuild append tables from scratch.")
 @click.option(
+    "--window-start",
+    default="",
+    metavar="ISO",
+    help="With --window-end, run the interval models over [start, end) like pipeloom backfill "
+    "(the window_start job parameter, ADR-0073). An ISO date or date-time; naive is UTC.",
+)
+@click.option(
+    "--window-end",
+    default="",
+    metavar="ISO",
+    help="End of the window, exclusive. Needs --window-start.",
+)
+@click.option(
     "--ensure",
     is_flag=True,
     help="Deploy the job first when it is missing or out of date, instead of stopping.",
@@ -410,6 +426,8 @@ def run(
     pipeline: str | None,
     run_id: str | None,
     full_refresh: bool,
+    window_start: str,
+    window_end: str,
     ensure: bool,
     ephemeral: bool,
     wait: bool,
@@ -418,8 +436,9 @@ def run(
     """Run the deployed job of a pipeline, or run it once without a job (--ephemeral).
 
     Prints {job_id, job_run_id, run_id, run_page_url} as one JSON line. --select and --exclude
-    pick units: only their tasks (and finalize) run. Exit codes: 0 ok, 1 a diagnostic or a run
-    that did not succeed, 2 bad usage.
+    pick units: only their tasks (and finalize) run. --window-start and --window-end run the interval
+    models over that range. Exit codes: 0 ok, 1 a diagnostic or a run that did not succeed, 2 bad
+    usage.
     """
     inv = Invocation("databricks run", log_format)
     plan, bound, runtime, report = _load(inv, project_dir, target, vars_, plugins)
@@ -430,6 +449,13 @@ def run(
     name = _pipeline(pipeline, opts)
     if ephemeral and ensure:
         raise click.UsageError("--ensure deploys a job; --ephemeral runs without one")
+    try:
+        span = parse_window(window_start, window_end)
+    except ValueError as err:
+        raise click.UsageError(f"--window-start and --window-end: {err}") from err
+    if span is not None and full_refresh:
+        raise click.UsageError("--window-start cannot be a full refresh")
+    window = None if span is None else (span[0].isoformat(), span[1].isoformat())
     client = _connect(ctx, inv, report, bound)
     selection = Selection(select, exclude)
     try:
@@ -444,6 +470,7 @@ def run(
                 full_refresh=full_refresh,
                 report=report,
                 run_id=run_id,
+                window=window,
             )
         else:
             started = run_job(
@@ -457,6 +484,7 @@ def run(
                 full_refresh=full_refresh,
                 ensure=ensure,
                 report=report,
+                window=window,
             )
     except SelectionError as err:
         raise click.UsageError(str(err)) from err

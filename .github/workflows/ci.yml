@@ -263,6 +263,52 @@ jobs:
           "$RUNNER_TEMP/af-33/bin/python" -m pytest -q -p no:cacheprovider \
             plugins/pipeloom-airflow/tests -m "not airflow_e2e"
 
+  databricks-bundle:
+    # Not a required check yet: two green runs on main first. The rendered bundle must validate on
+    # the direct deployment engine with the oldest and the newest Databricks CLI (ADR-0073). The
+    # leg names are the check names; the CLI floor is plugins/pipeloom-databricks cli_check.MIN_CLI
+    # (a test keeps the two equal). Validation runs against a stand-in on 127.0.0.1, never a workspace.
+    needs: [lint]
+    name: databricks-bundle (${{ matrix.leg }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - leg: min
+            version: 0.279.0
+          - leg: latest
+            version: latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      # setup-cli takes an exact version (it builds the release URL from it), so "latest" is
+      # resolved to the newest databricks/cli release tag first.
+      - name: Resolve the CLI version
+        id: cli
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ matrix.version }}
+        run: |
+          if [ "$WANTED" = "latest" ]; then
+            WANTED="$(gh release view -R databricks/cli --json tagName -q .tagName)"
+          fi
+          echo "version=${WANTED#v}" >> "$GITHUB_OUTPUT"
+      - uses: databricks/setup-cli@1bca69a5e7bb003a1e8185ee32366bf05d3acbad # v1.30.0
+        with:
+          version: ${{ steps.cli.outputs.version }}
+      - run: databricks --version
+      - run: uv sync --locked --all-packages
+      - name: Bundle validate on the direct engine
+        env:
+          PIPELOOM_TEST_DATABRICKS_CLI: "1"
+        run: uv run pytest -q -p no:cacheprovider plugins/pipeloom-databricks/tests/test_bundle_cli.py
+
   build:
     needs: [lint]
     runs-on: ubuntu-latest
