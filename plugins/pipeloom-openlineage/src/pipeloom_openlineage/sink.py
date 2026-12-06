@@ -30,6 +30,7 @@ from openlineage.client.facet_v2 import (
     JobFacet,
     OutputDatasetFacet,
     RunFacet,
+    column_lineage_dataset,
     data_quality_assertions_dataset,
     error_message_run,
     job_type_job,
@@ -37,6 +38,7 @@ from openlineage.client.facet_v2 import (
     parent_run,
     schema_dataset,
     source_code_location_job,
+    sql_job,
 )
 from openlineage.client.transport import Transport
 
@@ -112,6 +114,38 @@ def _node_columns(node: Mapping[str, Any]) -> list[Mapping[str, Any]] | None:
 
 def _node_location(node: Mapping[str, Any]) -> tuple[str, int | None]:
     return str(node["file"]), node.get("line")
+
+
+def _node_sql(node: Mapping[str, Any]) -> tuple[str, str | None] | None:
+    """(query text, dialect) of a model's literal `ctx.sql` queries; None without any. The dialect
+    is None when the queries disagree."""
+    queries = [q for q in (node.get("sql") or {}).get("queries") or () if q.get("sql")]
+    if not queries:
+        return None
+    dialects = {q.get("dialect") for q in queries}
+    return ";\n".join(str(q["sql"]) for q in queries), (
+        dialects.pop() if len(dialects) == 1 else None
+    )
+
+
+def _node_column_lineage(node: Mapping[str, Any]) -> Mapping[str, Mapping[str, Any]] | None:
+    """The optional `column_lineage` of a node: output column to `{"complete": bool, "inputs":
+    [{"node": unique_id, "column": str, "kind": "direct" | "indirect", "subtype": str | None}]}`."""
+    lineage: Mapping[str, Mapping[str, Any]] | None = node.get("column_lineage")
+    return lineage or None
+
+
+_SUBTYPES: Final = frozenset({"JOIN", "GROUP_BY", "FILTER", "SORT", "WINDOW", "CONDITIONAL"})
+_SUBTYPE_ALIASES: Final = {"GROUP": "GROUP_BY", "GROUPBY": "GROUP_BY"}
+
+
+def _subtype(value: object) -> str | None:
+    """A producer's subtype as an OpenLineage one, or None when it maps to none."""
+    if value is None:
+        return None
+    name = str(value).strip().upper().replace("-", "_").replace(" ", "_")
+    name = _SUBTYPE_ALIASES.get(name, name)
+    return name if name in _SUBTYPES else None
 
 
 def _source_location(source: Mapping[str, Any]) -> tuple[str | None, str | None]:
@@ -294,6 +328,9 @@ class OpenLineageSink:
                 node = _node(self._manifest, nodes[-1])
                 if node is not None:
                     job_facets["sourceCodeLocation"] = _code_location(node)
+                    sql = _node_sql(node)
+                    if sql is not None:
+                        job_facets["sql"] = sql_job.SQLJobFacet(query=sql[0], dialect=sql[1])
                     output = self._output(node, state, unit_id, event, ns)
                     if output is not None:
                         outputs.append(output)
@@ -309,6 +346,37 @@ class OpenLineageSink:
         )
 
     # -- datasets -----------------------------------------------------------------------------
+
+    def _column_lineage(
+        self, node: Mapping[str, Any], job_ns: str
+    ) -> column_lineage_dataset.ColumnLineageDatasetFacet | None:
+        """The columnLineage facet from `nodes[].column_lineage`, when the manifest has it. An
+        input that maps to no dataset is left out."""
+        lineage = _node_column_lineage(node)
+        if lineage is None:
+            return None
+        fields: dict[str, column_lineage_dataset.Fields] = {}
+        for column, entry in lineage.items():
+            inputs: list[column_lineage_dataset.InputField] = []
+            for ref in entry.get("inputs") or ():
+                dataset = self._input(str(ref["node"]), job_ns)
+                if dataset is None:
+                    continue
+                kind = "INDIRECT" if ref.get("kind") == "indirect" else "DIRECT"
+                subtype = _subtype(ref.get("subtype"))
+                inputs.append(
+                    column_lineage_dataset.InputField(
+                        namespace=dataset.namespace,
+                        name=dataset.name,
+                        field=str(ref["column"]),
+                        transformations=[
+                            column_lineage_dataset.Transformation(type=kind, subtype=subtype)
+                        ],
+                    )
+                )
+            if inputs:
+                fields[str(column)] = column_lineage_dataset.Fields(inputFields=inputs)
+        return column_lineage_dataset.ColumnLineageDatasetFacet(fields=fields) if fields else None
 
     def _relation_namespace(self, job_ns: str) -> str:
         return self._dataset_namespace or job_ns
@@ -364,6 +432,9 @@ class OpenLineageSink:
                     for i, c in enumerate(columns, start=1)
                 ]
             )
+        column_lineage = self._column_lineage(node, job_ns)
+        if column_lineage is not None:
+            facets["columnLineage"] = column_lineage
         if state is RunState.COMPLETE:
             rows, size = event.data.get("rows_written"), event.data.get("bytes_written")
             if rows is not None or size is not None:
@@ -481,6 +552,29 @@ class _Capture(Transport):
         self.events.append(event)
 
 
+def replay(
+    manifest: Mapping[str, Any],
+    project_dir: Path,
+    events: Sequence[Event],
+    *,
+    namespace: str = "pipeloom.{target}",
+    dataset_namespace: str | None = None,
+) -> list[RunEvent]:
+    """The OpenLineage events the sink sends for these pipeloom events, in order, with the sink's
+    Airflow filter off. `pipeloom openlineage export` writes them."""
+    transport = _Capture()
+    sink = OpenLineageSink(
+        namespace=namespace,
+        dataset_namespace=dataset_namespace,
+        inside_airflow="emit",
+        client=OpenLineageClient(transport=transport),
+    )
+    sink.plan_ready(PlanInfo(manifest, project_dir))
+    for event in events:
+        sink.emit(event)
+    return transport.events
+
+
 def unit_lineage(
     manifest: Mapping[str, Any],
     project_dir: Path,
@@ -493,40 +587,41 @@ def unit_lineage(
     """The last OpenLineage event the sink sends for one unit, given that unit's pipeloom events.
     Without a terminal event among them it is a START built from the manifest alone (the static
     datasets a KUBERNETES task or a task that has not run yet reports)."""
-    transport = _Capture()
-    sink = OpenLineageSink(
+    ol_events = replay(
+        manifest,
+        project_dir,
+        [e for e in events if e.unit_id == unit_id],
         namespace=namespace,
         dataset_namespace=dataset_namespace,
-        inside_airflow="emit",
-        client=OpenLineageClient(transport=transport),
     )
-    sink.plan_ready(PlanInfo(manifest, project_dir))
-    for event in events:
-        if event.unit_id == unit_id:
-            sink.emit(event)
-    if not transport.events or transport.events[-1].eventType is RunState.START:
-        transport.events.clear()
-        sink.emit(
-            Event(
-                id="static",
-                run_id="static",
-                invocation_id="static",
-                seq=0,
-                ts=datetime.now(UTC),
-                type="unit.started",
-                level=Level.INFO,
-                unit_id=unit_id,
-                attempt=1,
-                data={},
-            )
+    if not ol_events or ol_events[-1].eventType is RunState.START:
+        static = Event(
+            id="static",
+            run_id="static",
+            invocation_id="static",
+            seq=0,
+            ts=datetime.now(UTC),
+            type="unit.started",
+            level=Level.INFO,
+            unit_id=unit_id,
+            attempt=1,
+            data={},
         )
-    return transport.events[-1]
+        ol_events = replay(
+            manifest,
+            project_dir,
+            [static],
+            namespace=namespace,
+            dataset_namespace=dataset_namespace,
+        )
+    return ol_events[-1]
 
 
 __all__ = [
     "AIRFLOW_KEY",
     "PRODUCER",
     "OpenLineageSink",
+    "replay",
     "run_uuid",
     "unit_lineage",
     "unit_uuid",
