@@ -124,8 +124,8 @@ def _unit_parents(plan: Plan, data_tests: bool) -> dict[str, tuple[str, ...]]:
         return parents
     for u, unit in plan.units.items():
         for test in plan.nodes[unit.nodes[-1]].data_tests or ():
-            check = test.check.relationships
-            ref = None if check is None else check.to.ref
+            parent = test.check.parent()
+            ref = None if parent is None else parent.ref
             if ref is not None and ref in plan.units and ref != u:
                 parents[u] = (*parents[u], ref)
     return parents

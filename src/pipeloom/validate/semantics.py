@@ -273,8 +273,8 @@ def _check_data_tests(pg: ProjectGraph, ephemeral: frozenset[str], report: Repor
     intermediate = {u for u, m in project.models.items() if m.config.materialized == "intermediate"}
 
     def parent_of(test: DataTestConfig) -> str | None:
-        rel = test.check.relationships
-        return None if rel is None or rel.to.ref is None else by_name.get(rel.to.ref)
+        to = test.check.parent()
+        return None if to is None or to.ref is None else by_name.get(to.ref)
 
     extra = {
         uid: tuple(p for t in m.entry.data_tests or () if (p := parent_of(t)) is not None)
