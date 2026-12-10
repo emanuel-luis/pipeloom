@@ -156,6 +156,8 @@ nav:
           - OpenTelemetry: plugins/otel.md
       - Agents:
           - MCP server: plugins/mcp.md
+      - Editors:
+          - Language server: plugins/lsp.md
   - Reference:
       - Command line: reference/cli.md
       - Databricks commands: reference/databricks-cli.md

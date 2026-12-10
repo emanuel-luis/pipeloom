@@ -43,6 +43,7 @@ dagster = ["pipeloom-dagster==1.6.0"]
 otel = ["pipeloom-otel==1.6.0"]
 mcp = ["pipeloom-mcp==1.6.0"]
 ui = ["pipeloom-ui==1.6.0"]
+lsp = ["pipeloom-lsp==1.6.0"]
 sqlglot = ["sqlglot>=26,<31"]
 delta = ["deltalake>=1.0,<2"]
 
@@ -108,6 +109,7 @@ pipeloom-duckdb = { workspace = true }
 pipeloom-ui = { workspace = true }
 pipeloom-dagster = { workspace = true }
 pipeloom-mcp = { workspace = true }
+pipeloom-lsp = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pipeloom"]
@@ -132,6 +134,7 @@ src = [
     "plugins/pipeloom-ui/src",
     "plugins/pipeloom-dagster/src",
     "plugins/pipeloom-mcp/src",
+    "plugins/pipeloom-lsp/src",
 ]
 
 [tool.ruff.lint]
@@ -164,6 +167,8 @@ files = [
     "plugins/pipeloom-dagster/tests",
     "plugins/pipeloom-mcp/src",
     "plugins/pipeloom-mcp/tests",
+    "plugins/pipeloom-lsp/src",
+    "plugins/pipeloom-lsp/tests",
 ]
 
 [[tool.mypy.overrides]]
@@ -192,7 +197,7 @@ disallow_subclassing_any = false
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 timeout = 60
-testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests", "plugins/pipeloom-dagster/tests", "plugins/pipeloom-otel/tests", "plugins/pipeloom-mcp/tests", "plugins/pipeloom-ui/tests"]
+testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests", "plugins/pipeloom-dagster/tests", "plugins/pipeloom-otel/tests", "plugins/pipeloom-mcp/tests", "plugins/pipeloom-ui/tests", "plugins/pipeloom-lsp/tests"]
 pythonpath = ["."]
 markers = [
     "spark: needs local Spark (PIPELOOM_TEST_SPARK=classic, Linux or macOS, Java)",
@@ -220,6 +225,7 @@ source = [
   "plugins/pipeloom-ui/src/pipeloom_ui",
   "plugins/pipeloom-dagster/src/pipeloom_dagster",
   "plugins/pipeloom-mcp/src/pipeloom_mcp",
+  "plugins/pipeloom-lsp/src/pipeloom_lsp",
 ]
 
 [tool.importlinter]
@@ -375,6 +381,12 @@ name = "The core never imports the MCP server or the MCP SDK"
 type = "forbidden"
 source_modules = ["pipeloom"]
 forbidden_modules = ["pipeloom_mcp", "mcp"]
+
+[[tool.importlinter.contracts]]
+name = "The core never imports the language server or pygls"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_lsp", "pygls", "lsprotocol"]
 
 # The server reads artifacts only (ADR-0062): no engine, plugin, runtime or user-code loader.
 [[tool.importlinter.contracts]]

@@ -138,7 +138,7 @@ To start your own project, run `pipeloom init my_project`, then `pipeloom valida
 | Anything else | `pipeloom` | The [orchestrator protocol](https://emanuel-luis.github.io/pipeloom/latest/guide/orchestrators/) |
 
 Lineage goes out through `pipeloom-openlineage`, traces through `pipeloom-otel`, and `pipeloom-ui` is a read-only
-local viewer of runs.
+local viewer of runs. `pipeloom-lsp` is a language server for editors.
 
 ## What is in the box
 
