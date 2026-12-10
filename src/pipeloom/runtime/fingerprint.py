@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Final
 
-from pipeloom.engine.protocols import Catalog, VersionedCatalog
+from pipeloom.engine.protocols import Catalog
 from pipeloom.engine.types import TargetRef
 from pipeloom.plan.manifest import canonical_json
 from pipeloom.plan.model import Plan, PlanSource
@@ -22,13 +22,13 @@ from pipeloom.state.types import StateKey, StateStore, Watermark
 
 SUFFIX: Final = "#fingerprint"
 DIRTY: Final = "dirty"
+_SKIP_DIRS: Final = frozenset({"__pycache__", "target", "node_modules", "venv", "site-packages"})
 
 
 def data_version(catalog: Catalog, target: TargetRef) -> str | None:
     """The catalog's data version of `target`, None when it cannot tell (ADR-0058)."""
-    if not isinstance(catalog, VersionedCatalog):
-        return None
-    return catalog.data_version(target)
+    probe = getattr(catalog, "data_version", None)  # the optional VersionedCatalog member
+    return None if probe is None else probe(target)
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,8 @@ class Stamp:
     fingerprint: str
     own: str | None
     """The data version of the unit's own target right after its write."""
+    tested: bool = True
+    """False when the unit had data tests that this run did not run."""
 
 
 def _local_digest(path: Path) -> str | None:
@@ -67,7 +69,10 @@ class Fingerprints:
         now: Callable[[], datetime],
         to_ref: Callable[[str], TargetRef],
         deferred: frozenset[str],
+        python_paths: tuple[str, ...] = (".",),
     ) -> None:
+        self._python_paths = python_paths
+        self._code: str | None = None
         self._plan = plan
         self._catalog = catalog
         self._state = state
@@ -90,7 +95,7 @@ class Fingerprints:
             return None
         try:
             doc = json.loads(wm.value)
-            return Stamp(doc["fp"], doc.get("own"))
+            return Stamp(doc["fp"], doc.get("own"), bool(doc.get("tested", False)))
         except (ValueError, KeyError, TypeError):
             return None
 
@@ -103,10 +108,10 @@ class Fingerprints:
         """Called before a unit runs: a failed write must not leave the old stamp valid."""
         self._put(unit_id, DIRTY)
 
-    def remember(self, unit_id: str, fingerprint: str) -> None:
+    def remember(self, unit_id: str, fingerprint: str, tested: bool) -> None:
         node = self._plan.nodes[self._plan.units[unit_id].nodes[-1]]
         own = None if node.relation is None else data_version(self._catalog, node.relation)
-        self._put(unit_id, json.dumps({"fp": fingerprint, "own": own}))
+        self._put(unit_id, json.dumps({"fp": fingerprint, "own": own, "tested": tested}))
 
     def own_version(self, unit_id: str) -> tuple[bool, str | None]:
         """(target exists, its data version)."""
@@ -114,6 +119,29 @@ class Fingerprints:
         if node.relation is None:
             return False, None
         return self._catalog.exists(node.relation), data_version(self._catalog, node.relation)
+
+    def _code_digest(self) -> str:
+        """A digest of the project's Python files that hold no model, so an edited helper module
+        counts. A model file is covered by its node checksum and must not rerun the others."""
+        if self._code is None:
+            h = hashlib.sha256()
+            models = {n.file for n in self._plan.nodes.values()}
+            seen: set[Path] = set()
+            for root in self._python_paths:
+                base = self._dir / root
+                for f in sorted(base.rglob("*.py")) if base.is_dir() else []:
+                    rel = f.relative_to(base).parts
+                    if (
+                        f in seen
+                        or f.relative_to(self._dir).as_posix() in models
+                        or any(p in _SKIP_DIRS or p.startswith(".") for p in rel[:-1])
+                    ):
+                        continue
+                    seen.add(f)
+                    h.update(f.relative_to(self._dir).as_posix().encode() + b"|")
+                    h.update(f.read_bytes() + b"|")
+            self._code = h.hexdigest()
+        return self._code
 
     def _source(self, source: PlanSource) -> str | None:
         if source.table is not None:
@@ -128,7 +156,7 @@ class Fingerprints:
         """(fingerprint, None), or (None, the reason the unit cannot be fingerprinted)."""
         plan = self._plan
         unit = plan.units[unit_id]
-        parts: list[Any] = [self._engine, self._vars]
+        parts: list[Any] = [self._engine, self._vars, self._code_digest()]
         for uid in unit.nodes:
             node = plan.nodes[uid]
             parts.append(
@@ -154,5 +182,7 @@ class Fingerprints:
             version = (
                 None if pnode.relation is None else data_version(self._catalog, pnode.relation)
             )
+            if version is None:
+                return None, f"parent '{parent}' reports no data version"
             parts.append([parent, stamp.fingerprint, version])
         return hashlib.sha256(canonical_json(parts)).hexdigest(), None

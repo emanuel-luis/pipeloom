@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
 from click.testing import CliRunner
 
 from pipeloom.builtins.filesystem import FilesystemCatalog
@@ -26,14 +27,16 @@ def {name}(ctx{arg}):
 """
 
 
-def _project(tmp_path: Path, tag: str = "v1") -> Path:
+def _project(
+    tmp_path: Path, tag: str = "v1", extra: dict[str, str] | None = None, helper: str = "1"
+) -> Path:
     store = (tmp_path / "store").as_posix()
     yml = (
         "config_version: 1\nname: shop\ndefault_target: dev\ntargets:\n  dev:\n"
         f"    engine: {{kind: memory, root: '{store}'}}\n"
         f"    catalog: {{kind: memory, root: '{store}'}}\n"
     )
-    files = {"pipeloom.yml": yml}
+    files = {"pipeloom.yml": yml, "helpers.py": f"VALUE = {helper}\n", **(extra or {})}
     for name, arg, frm, n in (
         ("a", "", "", 1),
         ("b", ", a", " from a", 2),
@@ -130,3 +133,50 @@ def test_builtin_catalogs_report_data_versions(tmp_path: Path) -> None:
     assert first is not None and first == mem.data_version(ref)
     mem.store[ref.relation_name] = ({"id": 2},)
     assert mem.data_version(ref) != first
+
+
+def test_a_catalog_without_data_versions_never_skips(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delattr(MemoryCatalog, "data_version")
+    root = _project(tmp_path)
+    first = _run(root, "--skip-unchanged", "--run-id", "r1")
+    assert first.exit_code == 0, first.output
+    assert _run(root, "--skip-unchanged", "--run-id", "r2").exit_code == 0
+    assert _status(root, "r2") == {"a": RAN, "b": RAN, "c": RAN}
+
+
+def test_a_plain_run_invalidates_the_stamp(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    assert _run(root, "--skip-unchanged", "--run-id", "r1").exit_code == 0
+    assert _run(root, "--vars", "{x: 1}", "--run-id", "r2").exit_code == 0
+    assert _run(root, "--skip-unchanged", "--run-id", "r3").exit_code == 0
+    assert _status(root, "r3") == {"a": RAN, "b": RAN, "c": RAN}
+
+
+TESTS = """\
+models:
+  - name: b
+    data_tests:
+      - name: id_unique
+        check:
+          unique:
+            - id
+"""
+
+
+def test_an_untested_stamp_does_not_skip_a_tested_run(tmp_path: Path) -> None:
+    root = _project(tmp_path, extra={"models/props.yml": TESTS})
+    assert _run(root, "--skip-unchanged", "--run-id", "r1", cmd="run").exit_code == 0
+    assert _run(root, "--skip-unchanged", "--run-id", "r2").exit_code == 0
+    assert _status(root, "r2")["b"] == RAN  # the data tests had not run for the stamp
+    assert _run(root, "--skip-unchanged", "--run-id", "r3").exit_code == 0
+    assert _status(root, "r3")["b"] == SKIPPED
+
+
+def test_an_edited_helper_module_reruns_everything(tmp_path: Path) -> None:
+    root = _project(tmp_path)
+    assert _run(root, "--skip-unchanged", "--run-id", "r1").exit_code == 0
+    _project(tmp_path, helper="2")  # same models, another helpers.py
+    assert _run(root, "--skip-unchanged", "--run-id", "r2").exit_code == 0
+    assert _status(root, "r2") == {"a": RAN, "b": RAN, "c": RAN}

@@ -305,22 +305,23 @@ class ModelRunner:
         self._tls = threading.local()
         self._rows: dict[UnitHandle, tuple[dict[str, Any], datetime]] = {}
         self._first: dict[str, int] = {}
-        self._fps: Fingerprints | None = None
-        if skip_unchanged:
-            self._fps = Fingerprints(
-                plan=plan,
-                catalog=catalog,
-                state=state,
-                project=rt.project,
-                target=rt.target,
-                project_dir=rt.project_dir,
-                vars=json.loads(json.dumps(dict(rt.vars), default=str)),
-                engine=f"{engine.name} {engine.version}",
-                run_id=rt.run_id,
-                now=rt.clock.now,
-                to_ref=_target_ref,
-                deferred=frozenset(self._deferred),
-            )
+        self._skip_unchanged = skip_unchanged
+        # Built for every run: a plain run must invalidate the stamps of the units it rewrites.
+        self._fps: Fingerprints | None = Fingerprints(
+            plan=plan,
+            catalog=catalog,
+            state=state,
+            project=rt.project,
+            target=rt.target,
+            project_dir=rt.project_dir,
+            vars=json.loads(json.dumps(dict(rt.vars), default=str)),
+            engine=f"{engine.name} {engine.version}",
+            run_id=rt.run_id,
+            now=rt.clock.now,
+            to_ref=_target_ref,
+            deferred=frozenset(self._deferred),
+            python_paths=plan.metadata.python_paths,
+        )
 
     # -- the unit ---------------------------------------------------------------------------
 
@@ -664,14 +665,16 @@ class ModelRunner:
         row: dict[str, Any],
     ) -> None:
         fps = self._fps
-        if fps is None:
+        if fps is None or not self._skip_unchanged:
+            if fps is not None:
+                fps.mark_dirty(unit_id)  # the table changes: an old stamp no longer describes it
             self._execute_node(unit_id, node, strategy, attempt, started, row)
             return
         fingerprint = self._decide(fps, unit_id, node, attempt)  # raises _Skip when unchanged
         fps.mark_dirty(unit_id)
         self._execute_node(unit_id, node, strategy, attempt, started, row)
         if fingerprint is not None:
-            fps.remember(unit_id, fingerprint)
+            fps.remember(unit_id, fingerprint, self._run_data_tests or not node.data_tests)
 
     def _decide(self, fps: Fingerprints, unit_id: str, node: PlanNode, attempt: int) -> str | None:
         """`build --skip-unchanged` (ADR-0058): raise _Skip(up_to_date), or return the
@@ -693,6 +696,10 @@ class ModelRunner:
                 reason = "no earlier fingerprint"
             elif not exists:
                 reason = "its target is missing"
+            elif own is None:
+                reason = "its table reports no data version"
+            elif self._run_data_tests and node.data_tests and not stamp.tested:
+                reason = "its data tests have not run"
             elif stamp.fingerprint != fingerprint:
                 reason = "code, config or an input changed"
             elif stamp.own != own:

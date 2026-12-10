@@ -38,7 +38,7 @@ pipeloom = { workspace = true }
 
 [tool.pipeloom]
 config-version = 1
-plugin-api = "1.2"
+plugin-api = "1.3"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pipeloom_ui"]
