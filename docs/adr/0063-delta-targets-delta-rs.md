@@ -1,6 +1,6 @@
 # ADR-0063: Delta targets through delta-rs
 
-Architecture: [Section 5, Core protocols](../architecture.md#5-core-protocols). Builds on [ADR-0022](0022-filesystem-table-format.md) and [ADR-0025](0025-filesystem-tables-v2.md), which rejected Delta for the default catalog because it needed a heavy dependency.
+Architecture: [Internals, section 5, Core protocols](../internals.md#5-core-protocols). Builds on [ADR-0022](0022-filesystem-table-format.md) and [ADR-0025](0025-filesystem-tables-v2.md), which rejected Delta for the default catalog because it needed a heavy dependency.
 
 ## Context
 
