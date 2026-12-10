@@ -6,7 +6,7 @@ Models are Python functions marked with `@model`; YAML holds the project and the
 polars, PySpark, DuckDB or later engines, and runs locally, as one Databricks job, or as an Airflow DAG.
 Every run produces a single event stream and artifacts you can query.
 
-**Status: 1.4, stable.** From 1.0 the config, the plugin API, the artifact
+**Status: 1.5, stable.** From 1.0 the config, the plugin API, the artifact
 schemas and the CLI are stable within the major version; see
 [Stability and deprecations](docs/reference/stability.md). pipeloom discovers the `@model` functions of a project, validates it in
 layers (YAML, schema, references, graph, plan semantics, engine capabilities, Python callables),
@@ -65,10 +65,14 @@ Every distribution is released together and carries the same version.
 | `pipeloom-polars` | polars engine |
 | `pipeloom-pandas` | pandas engine |
 | `pipeloom-duckdb` | DuckDB engine (SQL pushdown, database file catalog, Delta reads) |
+| `pipeloom-ui` | Read-only local viewer: run picker, DAG colored by status, event tail, static export |
 | `pipeloom-spark` | PySpark engine (Delta and Spark Connect) |
 | `pipeloom-databricks` | Databricks job renderer and runner |
 | `pipeloom-airflow` | Airflow DAG integration |
 | `pipeloom-openlineage` | OpenLineage event sink |
+| `pipeloom-dagster` | Dagster assets, checks and partitions |
+| `pipeloom-otel` | OpenTelemetry trace sink |
+| `pipeloom-mcp` | Read-only MCP server over run artifacts (models, runs, nodes, plan diffs, lineage) |
 
 ## Documentation
 
@@ -96,8 +100,8 @@ Every distribution is released together and carries the same version.
 | 1.1 | DuckDB engine (`pipeloom-duckdb`), conformance kit, portable models guide, `pipeloom demo`, Airflow 3.4 |
 | 1.2 | Split checksums and `state:modified.<part>`, `plan --diff`, `pipeloom diff`, canonical dataset identity, machine-readable output and `AGENTS.md`, `ctx.sql` on pandas through DuckDB, docs overhaul |
 | 1.3 | Interval incrementals and ledger, `pipeloom backfill`, run outcome fields, `on_cursor_value_missing`, plugin API (1, 1) |
-| 1.4 (current) | `ctx.read`, `ctx.spark.table` and `ctx.spark.sql` with physical-name resolution, sources as a list with `enabled`, plugin API (1, 2) |
-| 1.5 | Planned: partitions in artifacts, Airflow and Databricks updates, `pipeloom-dagster` |
+| 1.4 | `ctx.read`, `ctx.spark.table` and `ctx.spark.sql` with physical-name resolution, sources as a list with `enabled`, plugin API (1, 2) |
+| 1.5 (current) | Partition keys in artifacts and `run --partition-key`, Airflow partitioned assets (experimental), Databricks window parameters, `pipeloom-dagster` |
 | 1.6 | Planned: freshness, anomaly and reconcile checks, `--skip-unchanged`, schema contracts |
 | 1.7 | Planned: column lineage, OpenLineage facets, OpenTelemetry sink |
 | 1.8 | Planned: read layer, MCP server, `pipeloom ui` as 1.8.x |

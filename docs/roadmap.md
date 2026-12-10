@@ -1,6 +1,6 @@
 # Roadmap
 
-Status: plan as of 2026-12-05, written against 1.4.0. Versions 0.8 to 1.4 are delivered; this page now plans 1.5 to
+Status: plan as of 2026-12-06, written against 1.5.0. Versions 0.8 to 1.5 are delivered; this page now plans 1.6 to
 1.10 and lists the breaking changes the stability policy holds back. Section 16 of [architecture.md](architecture.md#16-roadmap) keeps the record of what each
 delivered version contains. The market research behind the plan is in [Market landscape](landscape.md). Items that
 change a decision name the ADR they need: ADRs up to 0050 exist and are accepted, and new ones continue from 0051.
@@ -122,7 +122,7 @@ Summary by version:
 | 1.2 | Know what a change does before it merges | See the effect of a change with plan diff and table diff before merging | Delivered |
 | 1.3 | Intervals and backfills | Backfill a date range and rerun only the missing windows | Delivered |
 | 1.4 | Read inputs in the model body, sources as a list | Read a model or source inside the body, and name it in Spark SQL | Delivered |
-| 1.5 | Orchestrators run partitions | Run one partition from Airflow, Databricks or Dagster | Planned |
+| 1.5 | Orchestrators run partitions | Run one partition from Airflow, Databricks or Dagster | Delivered |
 | 1.6 | Run history does the work | Catch stale or unusual data from run history | Planned |
 | 1.7 | Lineage and telemetry from the manifest | Read column lineage and follow a run as a trace | Planned |
 | 1.8 | One read layer for people and agents | Browse runs in a local viewer and query them from an agent (the UI ships as 1.8.x) | Planned |
@@ -141,6 +141,7 @@ Summary by version:
 | 1.2 | Delivered in 1.2.0: split checksums and `state:modified.<part>` ([ADR-0052](adr/0052-split-checksums-and-change-categories.md)), `plan --diff`, `pipeloom diff` ([ADR-0053](adr/0053-table-diff.md)), canonical dataset identity ([ADR-0055](adr/0055-canonical-dataset-identity.md)), machine-readable output and generated `AGENTS.md`, `ctx.sql` on pandas through DuckDB ([ADR-0068](adr/0068-pandas-sql-through-duckdb.md)), performance budget, docs overhaul. The stretch items Slim CI recipe on DuckDB, `validate --dry-run`, `llms.txt` and the Coming from dbt guide did not ship and stay stretch for a later minor |
 | 1.3 | Delivered in 1.3.0: interval incrementals, interval ledger and `replace_range` writes ([ADR-0054](adr/0054-interval-incrementals.md)), Spark/Delta windows ([ADR-0032](adr/0032-delta-writes-and-idempotency.md) amendment), `pipeloom backfill` and the Migrating within 1.x guide, run outcome fields ([ADR-0056](adr/0056-run-outcome-fields.md)), `on_cursor_value_missing` ([ADR-0027](adr/0027-incremental-models.md) amendment), plugin API (1, 1). The stretch items `sequence_by` and ignore-null updates, an EL-then-T recipe with dlt and SIGTERM process-group signaling did not ship and stay stretch for a later minor |
 | 1.4 | Delivered in 1.4.0: `ctx.read`, `ctx.spark.table` and `ctx.spark.sql` with physical-name resolution ([ADR-0069](adr/0069-ctx-read.md)), sources as a list with `enabled` ([ADR-0070](adr/0070-sources-as-a-list.md)), native DataFrame examples, plugin API (1, 2). This work was added to the plan on 2026-11-29; the partition work planned for 1.4 moves to 1.5 and every later version moves up by one |
+| 1.5 | Delivered in 1.5.0: partition spec and completeness gate ([ADR-0071](adr/0071-partition-spec-and-completeness-gate.md)), `run --partition-key` and experimental Airflow partitioned assets ([ADR-0072](adr/0072-airflow-partitions-and-watcher-settling.md)), Databricks window parameters and CLI range check ([ADR-0073](adr/0073-databricks-windows-and-cli-range.md)), `pipeloom-dagster` ([ADR-0066](adr/0066-dagster-plugin.md)). The stretch items DOCKER mode, the `airflow` secret provider, an orchestrator conformance kit and a Prefect recipe did not ship |
 
 The full list per version is in the CHANGELOG and in section 16 of the architecture.
 
@@ -194,7 +195,7 @@ the release.
 - A read layer over manifest, run_results, events by offset, runs and catalog, placed in `pipeloom.artifacts` (below docs in the layer contract) and re-exported from `pipeloom.api`. Docs, UI and MCP all use it. Done when: `docs generate` output is byte-identical before and after the refactor, and `lint-imports` passes.
 - `group_by` in unit_graph (additive /1). File and line already exist on plan nodes. Done when: Goldens updated, and the old goldens still validate.
 - `pipeloom-mcp`: read-only tools (models, runs, node, explain, plan diff, lineage). No tool runs SQL. Artifact text is wrapped as data, the threat is described in SECURITY.md, and the distribution is separate with an import-linter rule that keeps it out of core. No row data unless the user opts in. ADR: 0062. Done when: An MCP client test lists the tools and asserts none mutates.
-- `pipeloom-ui` (1.8.x, moved from 1.1): GET only, 127.0.0.1, run picker, DAG colored by the last run, event tail, `ui export`, path-traversal guard, never imports user code. Host and Origin allowlist, a random session token in the URL, no CORS. ADR: 0062 (server choice). Done when: A test asserts no non-GET route. A foreign Host is rejected. The traversal fuzz test returns 404, with a Windows corpus (drive letters, backslashes, UNC paths, reserved names, case-insensitive matching). Diffs, partitions, anomalies and lineage for TPC-H are viewable.
+- `pipeloom-ui` (1.8.x, moved from 1.1): GET only, 127.0.0.1, run picker, DAG colored by the last run, event tail, `ui export`, path-traversal guard, never imports user code. Host and Origin allowlist, a random session token in the URL, no CORS. ADR: 0076. Done when: A test asserts no non-GET route. A foreign Host is rejected. The traversal fuzz test returns 404, with a Windows corpus (drive letters, backslashes, UNC paths, reserved names, case-insensitive matching). Diffs, partitions, anomalies and lineage for TPC-H are viewable.
 
 Plugin API: unchanged.
 
@@ -311,7 +312,7 @@ Ordered by impact. All were decided on 2026-11-20; each item names the alternati
 
 1. Dagster. Decided 2026-11-20: `pipeloom-dagster` ships as a plugin in 1.5, as the 1.0 roadmap promised. The
    alternative was a recipe over `graph --units --output json` and a plugin only with a co-maintainer.
-2. `pipeloom ui`. Decided 2026-11-20: it moves from 1.1 to 1.8.x and is built on the read layer. The alternatives
+2. `pipeloom ui`. Decided 2026-11-20: it moves from 1.1 to 1.8.x and ships as its own distribution that reads the artifact files (ADR-0076). The alternatives
    were 1.2, or keeping 1.1.
 3. Version order. Decided 2026-11-20: DuckDB and the kit in 1.1, change intelligence in 1.2, intervals in 1.3. The
    alternatives put intervals or change intelligence first.
