@@ -53,4 +53,11 @@ def test_unqualifiable_and_unparsable_sql_is_incomplete_not_an_error() -> None:
     assert not two["complete"] and "no table" in two["reason"]
     bad = analyse("selec nonsense (", None, {})
     assert not bad["complete"] and bad["columns"] == {}
-    assert not analyse("create table t as select 1", None, {})["complete"] or True
+    ctas = analyse("create table t as select 1", None, {})
+    assert ctas["complete"] and ctas["columns"] == {"1": {"complete": True, "sources": []}}
+
+
+def test_table_function_source_is_an_unsupported_source_not_a_crash() -> None:
+    out = analyse("select u.c as k from x, unnest(x.arr) as u(c)", None, {})
+    assert not out["complete"]
+    assert "unsupported source" in out["columns"]["k"]["reason"]

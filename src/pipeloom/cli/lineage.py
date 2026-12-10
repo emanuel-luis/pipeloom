@@ -12,6 +12,7 @@ from pipeloom.api import Project, ProjectOptions
 from pipeloom.cli._events import Invocation
 from pipeloom.cli._options import log_format_option, plugin_option, project_options, target_option
 from pipeloom.cli.compile import USAGE
+from pipeloom.plan.lineage import _sqlglot_version
 from pipeloom.plan.model import Plan
 
 
@@ -73,6 +74,8 @@ def lineage(
 ) -> None:
     """Print the input columns that feed MODEL.COLUMN, followed upstream through every model
     whose SQL is a literal ctx.sql query. Needs the sqlglot extra."""
+    if _sqlglot_version() == "":
+        raise click.UsageError("lineage needs sqlglot: install the extra, pipeloom[sqlglot]")
     inv = Invocation("lineage", log_format)
     opts = ProjectOptions(
         project_dir=project_dir, target=target, vars=vars_, plugins=plugins, env=os.environ

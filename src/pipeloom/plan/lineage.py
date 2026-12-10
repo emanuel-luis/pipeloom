@@ -98,12 +98,12 @@ def analyse(sql: str, dialect: str | None, schema: Schema) -> dict[str, Any]:
             scope, src, outer = outer, outer.sources.get(name), outer.parent
         if isinstance(src, exp.Table):
             return {(table_name(src), col.name, "IDENTITY")}, []
-        if not isinstance(src, exp.Table) and hasattr(src, "expression"):
+        if isinstance(getattr(src, "expression", None), exp.Query):  # not UNNEST or a function
             names = src.expression.named_selects
             if col.name not in names:
                 return set(), [f"column '{col.name}' is not in '{name}'"]
             return leaves(src, names.index(col.name))
-        return set(), [f"'{name}' is not a table or a subquery"]
+        return set(), [f"'{name}' is an unsupported source (a table function or UNNEST)"]
 
     def own(scope: Any, node: Any) -> tuple[list[exp.Column], list[Any]]:
         """The columns and the subqueries of this scope inside `node`."""

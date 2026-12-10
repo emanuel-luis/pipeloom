@@ -624,6 +624,31 @@
           "description": "Split checksums (since 1.2): code, config, contract, tests and upstream. Absent in 1.0 manifests; not part of plan_hash.",
           "type": "object"
         },
+        "column_lineage": {
+          "additionalProperties": {
+            "properties": {
+              "complete": {
+                "type": "boolean"
+              },
+              "inputs": {
+                "items": {
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "complete",
+              "inputs"
+            ],
+            "type": "object"
+          },
+          "description": "Since 1.7 (ADR-0060). Absent unless compiled with lineage; not part of plan_hash.",
+          "type": "object"
+        },
         "columns": {
           "items": {
             "$ref": "#/$defs/ColumnConfig"

@@ -70,7 +70,7 @@ Evidence for each row is in [Market landscape](landscape.md). The pipeloom 1.0 c
 | Backfills | watermark plus lookback | no interval windows, no interval ledger, no backfill command | 1.3 |
 | Partitions in orchestrators | assets per unit | no partition keys in artifacts, no partitioned Airflow assets | 1.5 |
 | History-based checks | `list_runs`, expectations with warn, drop or fail | no freshness, no volume change, no anomaly score, no reconciliation | 1.6 |
-| Column lineage | none | `nodes[].column_lineage` not computed | 1.7 |
+| Column lineage | `nodes[].column_lineage` and `lineage --column`, outside the plan hash | none | 1.7 |
 | Agent and UI surface | docs site | no generated agent skills, no read layer, no MCP server, no `pipeloom ui` | 1.2, 1.8 |
 | Open table formats | Delta through Spark | no Delta without a cluster, no Iceberg | 1.9 |
 | Editor support | JSON Schema and modeline | no language server | 1.10 |

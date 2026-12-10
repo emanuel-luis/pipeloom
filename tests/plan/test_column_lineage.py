@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -108,6 +109,17 @@ def test_cache_is_reused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
     # Project.compile saves the cache; the second compile reads it
     second = Project(opts).compile(lineage=True).value
     assert second is not None and second.nodes == first.nodes
+
+
+def test_lineage_command_without_sqlglot_names_the_extra(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys.modules["pipeloom.cli.lineage"], "_sqlglot_version", lambda: "")
+    root = project(tmp_path)
+    result = CliRunner().invoke(
+        main, ["lineage", "--project-dir", str(root), "--column", "fct.total"]
+    )
+    assert result.exit_code == 2 and "pipeloom[sqlglot]" in result.output
 
 
 def test_lineage_command_traces_upstream(tmp_path: Path) -> None:
