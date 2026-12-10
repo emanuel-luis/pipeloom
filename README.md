@@ -86,9 +86,14 @@ sources:
         location: orders.csv
 targets:
   dev:
-    engine: {kind: duckdb}
-    catalog: {kind: duckdb, path: target/warehouse.duckdb}
-    state: {kind: json, path: .pipeloom/state}
+    engine:
+      kind: duckdb
+    catalog:
+      kind: duckdb
+      path: target/warehouse.duckdb
+    state:
+      kind: json
+      path: .pipeloom/state
 ```
 
 `uvx` does not put `pipeloom` on your PATH, so run later commands through it from inside the folder:
