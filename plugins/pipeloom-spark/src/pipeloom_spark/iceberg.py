@@ -10,7 +10,8 @@ counts, as for Delta. Metrics come from the snapshot summary.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Mapping
+import re
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from typing import Any, Final
@@ -48,6 +49,18 @@ _RESULT: Final = "pipeloom.result"
 _FIELDS: Final = ("rows_written", "rows_inserted", "rows_updated", "rows_deleted", "bytes_written")
 _UTC_TS: Final = "timestamp[us, UTC]"
 _MERGE: Final = "spark.merge-into.num-target-rows-"
+_RETYPE: Final = "__pipeloom_retype_"
+_DEC: Final = re.compile(r"decimal\((\d+),(\d+)\)")
+
+
+def _promotes(old: str, new: str) -> bool:
+    """Type changes Iceberg makes in place: int to long, float to double, wider decimal."""
+    if new == "int64":
+        return old in ("int8", "int16", "int32")
+    if new == "float64":
+        return old == "float32"
+    o, n = _DEC.fullmatch(old), _DEC.fullmatch(new)
+    return bool(o and n and o.group(2) == n.group(2) and int(n.group(1)) >= int(o.group(1)))
 
 
 def _int(summary: Mapping[str, str], key: str) -> int | None:
@@ -200,13 +213,17 @@ class IcebergWriter:
     def _prepare(self, frame: Any, target: TargetRef, cfg: WriteConfig) -> Schema | None:
         """Create a missing table (empty, partitioned as asked) and return None; else bring an
         existing table to the wanted columns and return its schema before the change. Each change
-        is its own commit and rerunning it is safe."""
+        is its own commit; a copy-through retype interrupted by a crash is finished or undone first,
+        so rerunning is safe."""
         existing = self._host.catalog.table_schema(target)
         if existing is None:
             self._create(frame, target, cfg)
             return None
-        wanted = cfg.columns if cfg.columns is not None else schema_of(frame)
         ident = self._host.catalog.ident(target)
+        if self._recover_retype(ident, existing):
+            existing = self._host.catalog.table_schema(target)
+            assert existing is not None
+        wanted = cfg.columns if cfg.columns is not None else schema_of(frame)
         q = sqltext.quote_ident
         for ch in diff_schemas(existing, wanted).changes:
             col = q(ch.column)
@@ -215,15 +232,34 @@ class IcebergWriter:
                 self._spark.sql(f"ALTER TABLE {ident} ADD COLUMN {col} {spark_ddl(ch.new)}")
             elif ch.kind == "removed":
                 self._spark.sql(f"ALTER TABLE {ident} DROP COLUMN {col}")
-            else:  # Iceberg only promotes a few types in place: copy through a new column
+            elif ch.old is not None and _promotes(ch.old, ch.new):
                 assert ch.new is not None
-                tmp = q(f"__pipeloom_retype_{ch.column}")
+                self._spark.sql(f"ALTER TABLE {ident} ALTER COLUMN {col} TYPE {spark_ddl(ch.new)}")
+            else:  # any other change: copy through a new column
+                assert ch.new is not None
+                tmp = q(f"{_RETYPE}{ch.column}")
                 ddl = spark_ddl(ch.new)
                 self._spark.sql(f"ALTER TABLE {ident} ADD COLUMN {tmp} {ddl} AFTER {col}")
                 self._spark.sql(f"UPDATE {ident} SET {tmp} = CAST({col} AS {ddl})")
                 self._spark.sql(f"ALTER TABLE {ident} DROP COLUMN {col}")
                 self._spark.sql(f"ALTER TABLE {ident} RENAME COLUMN {tmp} TO {col}")
         return existing
+
+    def _recover_retype(self, ident: str, existing: Schema) -> bool:
+        """Finish or undo a copy-through retype that a crash interrupted. The steps are ADD tmp,
+        UPDATE, DROP col, RENAME tmp. With the column gone, the UPDATE is complete: rename. With
+        both present the UPDATE may be partial: drop tmp, the diff redoes it."""
+        names = {c.name for c in existing}
+        done = False
+        for name in sorted(n for n in names if n.startswith(_RETYPE)):
+            col = name[len(_RETYPE) :]
+            q = sqltext.quote_ident
+            if col in names:
+                self._spark.sql(f"ALTER TABLE {ident} DROP COLUMN {q(name)}")
+            else:
+                self._spark.sql(f"ALTER TABLE {ident} RENAME COLUMN {q(name)} TO {q(col)}")
+            done = True
+        return done
 
     # -- strategies -----------------------------------------------------------------------------
 
@@ -303,13 +339,32 @@ class IcebergWriter:
         cfg: WriteConfig,
         token: str,
         predicate: str | None,
+        on: Sequence[str],
     ) -> WriteResult:
-        """One MERGE commit: the target rows matching `predicate` go and the batch comes in. With
-        `ON false` nothing matches, so every target row is "not matched by source", and that clause
-        sees target columns only. None replaces nothing: only the token commit."""
+        """One commit: the target rows matching `predicate` go and the batch comes in. None
+        replaces nothing: only the token commit.
+
+        When `on`, the columns the predicate tests, are all identity partition columns of the
+        table, the predicate selects whole files: `overwrite(predicate)` drops just those and
+        writes the batch. Otherwise a MERGE with `ON false`: every target row is "not matched by
+        source", that clause sees target columns only, and copy on write rewrites every data file
+        of the table, matching or not."""
+        from pyspark.sql import functions as F
+
         self._prepare(batch, target, cfg)
         if predicate is None:
             return self._token_commit(batch, target, ident, cfg, token, merge_result(None))
+        if set(on) <= self._identity_columns(ident):
+            props = self._props(token, cfg.commit_meta, None)
+            return self._commit(
+                batch,
+                target,
+                ident,
+                cfg,
+                token,
+                props,
+                lambda: self._writer(batch, target, props).overwrite(F.expr(predicate)),
+            )
         before = self._current(ident)
         self._spark.sql(
             f"MERGE INTO {ident} AS target USING {{src}} AS source ON false\n"
@@ -318,6 +373,16 @@ class IcebergWriter:
             src=batch,
         )
         return self._token_commit(batch, target, ident, cfg, token, self._merged(ident, before))
+
+    def _identity_columns(self, ident: str) -> set[str]:
+        """Columns the table is partitioned by with the identity transform (an identity field
+        carries the column's own name in the partitions table)."""
+        fields = self._spark.table(f"{ident}.partitions").schema.fieldNames()
+        if "partition" not in fields:
+            return set()
+        return set(
+            self._spark.table(f"{ident}.partitions").schema["partition"].dataType.fieldNames()
+        )
 
     def _replace_partitions(
         self, rel: Relation, target: TargetRef, ident: str, cfg: WriteConfig, token: str
@@ -335,7 +400,7 @@ class IcebergWriter:
             if tuples
             else None
         )
-        return self._replace_where(batch, target, ident, cfg, token, predicate)
+        return self._replace_where(batch, target, ident, cfg, token, predicate, cfg.partition_by)
 
     def _replace_range(
         self, rel: Relation, target: TargetRef, ident: str, cfg: WriteConfig, token: str
@@ -353,7 +418,7 @@ class IcebergWriter:
                 raise WriteKeyError(
                     f"the batch has row(s) with '{rng.column}' outside the replace_range or null"
                 )
-            return self._replace_where(frame, target, ident, cfg, token, inside)
+            return self._replace_where(frame, target, ident, cfg, token, inside, (rng.column,))
         finally:
             self._host.release(batch.native)
 
