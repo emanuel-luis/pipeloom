@@ -42,3 +42,5 @@ one-click install.
 
 A pygls client starts the server as a subprocess on stdio and drives all four features on a copy of
 `tests/fixtures/shop`. URI helpers have unit tests with drive-letter cases.
+
+Provenance: clean room, designed from the public Language Server Protocol specification and the pygls documentation. No code from other projects was used.

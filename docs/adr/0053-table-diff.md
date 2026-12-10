@@ -1,6 +1,6 @@
 # ADR-0053: Table diff
 
-Architecture: [Section 11, Artifacts](../architecture.md)
+Architecture: [Section 11, Artifacts](../internals.md#11-events-logs-and-run-metadata)
 
 ## Context
 

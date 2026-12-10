@@ -6,6 +6,92 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-10
+
+pipeloom 1.6.0 ships the work planned for 1.6 to 1.9 in one release. Run history now drives data checks (history checks, reconcile, source freshness), `build --skip-unchanged` skips units whose inputs did not change, `schema_contract` replaces `on_schema_change`, and contracts export to ODCS. Column lineage, OpenLineage facets and an OpenTelemetry sink follow. A read layer feeds three new distributions: `pipeloom-otel`, `pipeloom-mcp` and `pipeloom-ui`. Delta tables can be written without Spark through delta-rs. The plugin API moves to (1, 3) for the optional `VersionedCatalog`; plugins built for (1, 0) to (1, 2) still load.
+
+### Added
+
+- `nodes[].column_lineage` in the manifest: per output column, the input columns that feed it (DIRECT, with the OpenLineage subtypes) and the ones that filter, join, group or window the rows (INDIRECT), with a completeness flag. It stays outside the plan hash, results are cached in `.pipeloom/cache/lineage.json`, and `compile --no-lineage` turns it off ([ADR-0060](docs/adr/0060-column-lineage.md)).
+- `pipeloom lineage --column MODEL.COLUMN [--indirect]` traces a column upstream through the models' literal `ctx.sql` queries.
+- A weekly `sqlglot-latest` workflow and golden lineage tests over the TPC-H queries.
+- Delta targets without Spark: `format: delta` on the filesystem catalog and `delta_root` on the DuckDB catalog write Delta tables through delta-rs for polars, pandas and DuckDB. Install the `delta` extra. A table written this way reads in Spark with the same schema ([ADR-0063](https://emanuel-luis.github.io/pipeloom/latest/adr/0063-delta-targets-delta-rs/)).
+- `row_count` expectations take `change_vs_last` (a threshold on the relative change from the last comparable run) and `anomaly` (z-score over the last 14 comparable runs, sigma 3, warmup 7). Retry, backfill and full-refresh runs stay out of the baseline and a config change resets it ([ADR-0057](docs/adr/0057-history-checks-and-reconcile.md)).
+- `reconcile` data test: per-group aggregates of a model against a model or source, with filters on both sides, absolute or relative tolerance, and groups missing on either side.
+- `pipeloom sources freshness` and a `freshness` block on source tables. PLQ340 reports a stale source and PLX140 a source that cannot be read.
+- `anomaly.warmup` above `anomaly.window` is rejected. `contract export` reports history checks and reconcile as PLQ356.
+- `pipeloom contract export MODEL` writes an ODCS v3.1 data contract from a model's columns, expectations and data tests, as YAML or JSON ([ADR-0074](docs/adr/0074-odcs-export.md)).
+- PLQ355 and PLQ356 warn when a column type or a check has no ODCS mapping.
+- `pipeloom.quality.threshold.Threshold(op, value)`, a comparison shared by the history checks, the anomaly checks and the contract export.
+- OpenLineage sink: `sql` job facet from a model's literal `ctx.sql` queries, and the `columnLineage` dataset facet when a manifest node has the optional `column_lineage` ([ADR-0046](docs/adr/0046-openlineage.md) amendment).
+- `pipeloom openlineage export --run RUN_ID` writes a finished run as OpenLineage events, one JSON object per line. Added by the pipeloom-openlineage plugin.
+- New distribution `pipeloom-mcp`: a read-only MCP server (stdio) with the tools list_runs, list_models, get_node, explain_diagnostic, plan_diff and lineage. It reads run artifacts only, runs no SQL, returns no table data and wraps artifact text as data ([ADR-0062](docs/adr/0062-mcp-and-ui-surface.md), [guide](docs/plugins/mcp.md)).
+- `pipeloom-otel`: an OpenTelemetry trace sink (`kind: otel`, extra `pipeloom[otel]`). A run is the root span and each unit attempt a child span, with ids derived from the run id ([ADR-0061](docs/adr/0061-opentelemetry-sink.md)).
+- New distribution `pipeloom-ui` (extra `pipeloom[ui]`) and the command `pipeloom ui`: a read-only local viewer with a run picker, the DAG colored by the status of a run, node detail, an event tail and a manifest diff between two runs. It serves GET only on 127.0.0.1, checks Host and Origin, puts a random token in the URL, sends no CORS headers and guards run ids against traversal. `pipeloom ui export OUT` writes a static copy ([ADR-0076](docs/adr/0076-pipeloom-ui.md)).
+- A read layer in `pipeloom.artifacts`, re-exported from `pipeloom.api` (`ArtifactReader`, `catalog`, `EventPage`): manifest, run_results, events by byte offset, finished runs and a node catalog. `docs generate` and `runs --artifacts` read through it ([ADR-0075](https://emanuel-luis.github.io/pipeloom/latest/adr/0075-read-layer/)).
+- `pipeloom.unit_graph/1` units carry optional `file`, `line` and `group_by` (`folder`, `tag`).
+- `write.schema_contract`: a mode (`evolve`, `fail` or `drop_value`) per kind of schema change: `new_table`, `new_column` and `type_change`. It wins over `on_schema_change` ([ADR-0059](docs/adr/0059-schema-contract.md)).
+- `pipeloom run --schema-contract freeze` fails any new column, removed column or type change, for CI.
+- Each `schema_changes` entry of run_results records its `entity` and `mode`.
+- `build --skip-unchanged` (and `run --skip-unchanged`): a unit whose code, config, upstream fingerprints and input data versions are unchanged is skipped with reason `up_to_date` ([ADR-0058](docs/adr/0058-skip-unchanged.md)).
+- Optional `Catalog.data_version(target)` protocol (`VersionedCatalog`), implemented by the memory, filesystem and Spark catalogs. Plugin API (1, 3).
+
+### Changed
+
+- Documentation reorganized by reader need (get started, concepts, guides, integrations, reference, project). New pages: Why pipeloom, an end-to-end tutorial on DuckDB, choosing an engine, a production checklist and a cookbook. `docs/architecture.md` is now a short overview; contributor detail moved to `docs/internals.md`.
+- README rewritten around the problem pipeloom solves, with a runnable example, engine and runner tables and a comparison with neighbouring tools.
+- Diagrams simplified (at most about eight nodes each) with a style guide in `docs/diagrams/README.md`; new `how-it-works` and `states` diagrams and a terminal image generated from a real run (`make demo-svg`).
+- The docs site publishes `/llms.txt` and `/llms-full.txt` (mkdocs-llmstxt). The docs dependency group pins `mkdocs<2` and `mkdocs-material<10`.
+- The `sqlglot` extra is bounded: `>=26,<31`.
+
+### Deprecated
+
+- `write.on_schema_change` (warning PLV050). It keeps working through 1.x.
+
+### Fixed
+
+- The DuckDB engine no longer fails with PLM201 (`TypeError: int() argument must be ... 'NoneType'`) when a `merge` or `scd2` write, or a row quality check, sees an empty batch, as on the rerun of an incremental model with no new rows. DuckDB's `count_if` is NULL over zero rows; the counts now use `count(*) FILTER`. The engine contract gained empty-batch merge and scd2 cases.
+
+### Security
+
+- SECURITY.md has a threat note for the MCP server (prompt injection through artifact text).
+
+## [1.5.0] - 2026-12-06
+
+pipeloom 1.5.0 lets orchestrators run one partition. Interval models get a typed partition spec with partition keys in run results, events and the OpenLineage run facet, and a completeness gate holds back windows whose upstream is not processed yet. `pipeloom run --partition-key` runs exactly one window, Airflow can map DAG run partition keys to windows (experimental, opt-in), Databricks jobs take `window_start` and `window_end`, and the new `pipeloom-dagster` distribution loads a project into Dagster with one asset per unit. The plugin API is unchanged.
+
+### Added
+
+- Typed partition spec for interval models: each window has a partition key (`2026-11-01` for a day), optionally spelled with `incremental.interval.partition_format`. `partition_keys` is an optional field of run_results rows, of the `unit.succeeded`, `unit.failed` and `unit.skipped` events and of the OpenLineage run facet `pipeloom_partitions`; each `intervals` entry has `partition_key` ([ADR-0071](docs/adr/0071-partition-spec-and-completeness-gate.md)).
+- PLP418 reports an invalid partition key format at validate time.
+- Completeness gate: an interval unit runs the windows its upstream interval models have processed and lists the others in the optional row field `held_back`. With no ready window it settles as skipped with `upstream_incomplete`, and so do its descendants. The run does not fail.
+- Optional `outcome: up_to_date` on the row and on `unit.succeeded` of an interval unit with nothing to run. Its status stays succeeded.
+- `pipeloom run --partition-key KEY`: each selected interval model runs exactly the window the key names under its own partition spec, through the path of `pipeloom backfill`. A key no selected interval model can read is PLX133, and a key before `begin` or in the future fails the unit (PLM209). Models that are not interval models run as in a normal run ([ADR-0072](docs/adr/0072-airflow-partitions-and-watcher-settling.md), [ADR-0049](docs/adr/0049-artifact-schemas-and-orchestrator-protocol.md) amendment).
+- Airflow, experimental and opt-in: `RenderConfig(partitioned_assets=True)`. A DAG run that carries a partition key runs exactly that window, and an interval unit's assets get one partition event per window (the run's key, even for an up-to-date unit). Prints the warning PLW001 (first code of the experimental layer). Needs Airflow 3.3 or later (PLA010) and the LOCAL, VIRTUALENV or WATCHER mode.
+- Tests: a bounded-XCom test with 200 WATCHER units and one failure, and parse-time budget tests that time a slow parse again before they fail.
+- Databricks jobs of pipelines with interval models take the job parameters `window_start` and `window_end`. With both set, each unit task runs its interval models over that range like `pipeloom backfill`; empty means a normal run. `pipeloom databricks run` has `--window-start` and `--window-end` ([ADR-0073](docs/adr/0073-databricks-windows-and-cli-range.md)).
+- PLD016 (warning): `pipeloom databricks bundle` found a Databricks CLI below 0.279.0 or at 2.0.0 and later. Nothing is injected into the bundle.
+- CI job `databricks-bundle` with the legs `min` and `latest`: a generated bundle must pass `databricks bundle validate` on the direct deployment engine.
+- New distribution `pipeloom-dagster` (`pipeloom[dagster]`): `definitions()` loads a project into Dagster as one `multi_asset` per unit, with data tests as asset checks and interval models as time partitions that run one window. Supports `dagster>=1.10,<2`. See [ADR-0066](docs/adr/0066-dagster-plugin.md) and the [Dagster plugin guide](docs/plugins/dagster.md).
+
+### Changed
+
+- The OpenLineage sink closes the run of a unit that settled `unit.skipped` after `unit.started`, as COMPLETE.
+- The Airflow watcher treats an attempt skipped with a non-failing reason as a final success.
+- Airflow task ids keep the 1.4 rule; collisions are now looked for over every unit of the plan, so `select` never renames a task. A plan without collisions renders the ids of 1.4.1. In a plan where two unit names clean to the same id and only one of them was selected, that task now gets the hashed id once, the same id it gets when both are selected ([ADR-0037](docs/adr/0037-airflow-packaging-and-rendering.md) amendment).
+- Airflow `select` and `exclude` keep the ordering between rendered units that depend on each other through units the selection left out.
+- The job of a pipeline with interval models has two more parameters, so its settings hash changes once: redeploy it, or pass `--ensure` to `run`.
+
+### Fixed
+
+- The Airflow WATCHER sensor no longer runs a unit the scheduler skipped (`upstream_failed`, `upstream_incomplete`, `fail_fast`) inside the sensor. It settles the task as skipped on its first try ([ADR-0048](docs/adr/0048-airflow-watcher-mode.md) amendment).
+
+### Documentation
+
+- Incremental guide and artifacts reference describe partition keys, the gate and the skip reasons. ADR-0020 notes that a running unit may settle skipped.
+- The Airflow plugin page covers partitioned assets, task ids and selection, and the tested Airflow range. The orchestrator guide lists `--partition-key`.
+- ADR-0073 records the window parameters, the CLI range, and why the `load_resources` hook is deferred. The Databricks guide has an Interval windows section.
+
 ## [1.4.1] - 2026-12-05
 
 pipeloom 1.4.1 fixes the local Spark extra of `pipeloom-spark`. Nothing else changed.
@@ -479,7 +565,8 @@ once used it.
 - CI, release and docs workflows.
 - Apache-2.0 license, contributing guide, code of conduct, security policy and governance.
 
-[Unreleased]: https://github.com/emanuel-luis/pipeloom/compare/v1.4.1...HEAD
+[Unreleased]: https://github.com/emanuel-luis/pipeloom/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/emanuel-luis/pipeloom/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/emanuel-luis/pipeloom/compare/v1.2.0...v1.3.0

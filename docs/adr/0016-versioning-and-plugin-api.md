@@ -1,6 +1,6 @@
 # ADR-0016: Versioning, release, plugin API version
 
-Architecture: [Section 15 (Release) and section 6 (Plugin API version)](../architecture.md#15-testing-ci-release-docs)
+Architecture: [Section 15 (Release) and section 6 (Plugin API version)](../internals.md#15-testing-ci-release-docs)
 
 ## Context
 

@@ -1,6 +1,6 @@
 # ADR-0003: Model authoring: YAML plus Python or SQL, declared inputs
 
-Architecture: [Section 4, Configuration](../architecture.md#4-configuration)
+Architecture: [Section 4, Configuration](../internals.md#4-configuration)
 
 ## Context
 

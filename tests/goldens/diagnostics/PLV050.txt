@@ -1,0 +1,2 @@
+warning PLV050 models/m.py:5:5 write.on_schema_change is deprecated (model 'a'); it keeps working through 1.x
+      hint: use write.schema_contract: see docs/guide/write-strategies.md

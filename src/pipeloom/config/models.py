@@ -31,6 +31,7 @@ from pipeloom.engine.types import LOGICAL_TYPE_PATTERN
 Materialized = Literal["table", "incremental", "view", "ephemeral", "intermediate"]
 Strategy = Literal["append", "overwrite", "replace_partitions", "merge", "scd2"]
 OnSchemaChange = Literal["fail", "ignore", "append_new_columns", "sync_all_columns"]
+ContractMode = Literal["evolve", "fail", "drop_value"]
 OnViolation = Literal["warn", "drop", "fail"]
 SOURCE_REF_PATTERN = r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$"
 
@@ -115,6 +116,21 @@ class TargetConfig(RuntimeSettings):
     key. A list of groups with `name`, or (deprecated) a mapping of group name to group."""
 
 
+class SchemaContractConfig(_Model):
+    """What a schema change does, per kind of change (ADR-0059). An entity left unset is `evolve`.
+
+    `drop_value` discards the change and keeps the target's shape: the new column is dropped,
+    or the batch column is cast to the target's type. Not for `new_table`, which has nothing to
+    keep."""
+
+    new_table: Literal["evolve", "fail"] | None = None
+    """The target does not exist yet. `fail` rejects the first build."""
+    new_column: ContractMode | None = None
+    """The batch has a column the target lacks. `fail` also rejects a removed column."""
+    type_change: Literal["evolve", "fail", "drop_value"] | None = None
+    """A column has another type. `evolve` accepts only a lossless widening."""
+
+
 class WriteConfig(_Model):
     strategy: Strategy | None = None
     """How rows reach the target."""
@@ -125,7 +141,10 @@ class WriteConfig(_Model):
     deletes: DeletesConfig | None = None
     """How deleted rows are recognised and applied."""
     on_schema_change: OnSchemaChange = "fail"
-    """Policy when the output schema differs from the target."""
+    """Policy when the output schema differs from the target. Deprecated since 1.6 (PLV050):
+    use `schema_contract`, which wins when both are set."""
+    schema_contract: SchemaContractConfig | None = None
+    """Since 1.6 (ADR-0059): the mode per kind of schema change."""
     options: dict[str, Any] = Field(default_factory=dict)
     """Engine-specific write options."""
     table_properties: dict[str, str] = Field(default_factory=dict)
@@ -216,9 +235,37 @@ class RegexCheck(_Model):
     pattern: str
 
 
+class ChangeThreshold(_Model):
+    """A comparison of a number against `value` (the shared Threshold of ADR-0057)."""
+
+    op: Literal["<", "<=", ">", ">=", "==", "!="]
+    value: float
+
+
+class AnomalyConfig(_Model):
+    """A z-score over the same check's values in comparable earlier runs (ADR-0057)."""
+
+    window: int = Field(default=14, ge=2)
+    """Comparable runs the baseline holds at most."""
+    sigma: float = Field(default=3.0, gt=0)
+    """The check fails when the score is above this in absolute value."""
+    warmup: int = Field(default=7, ge=2)
+    """Fewer baseline points than this give no verdict."""
+
+    @model_validator(mode="after")
+    def _warmup_within_window(self) -> AnomalyConfig:
+        if self.warmup > self.window:
+            raise ValueError("anomaly.warmup cannot exceed anomaly.window")
+        return self
+
+
 class RowCountCheck(_Model):
     min: int | None = None
     max: int | None = None
+    change_vs_last: ChangeThreshold | None = None
+    """Since 1.6: the absolute relative change from the last comparable run must pass this."""
+    anomaly: AnomalyConfig | None = None
+    """Since 1.6: the count must not be a z-score outlier of the comparable runs."""
 
 
 class FreshnessCheck(_Model):
@@ -386,6 +433,17 @@ class ColumnConfig(_Model):
     """True masks the column's values in samples (`pipeloom diff --samples`). Not in checksums."""
 
 
+def _ref_or_source(value: Any) -> Any:
+    """`ref()` and `source()` return authoring's Ref and SourceRef, which import this module,
+    so they are matched by type name here instead of imported."""
+    kind = type(value).__name__
+    if kind == "Ref" and isinstance(getattr(value, "name", None), str):
+        return {"ref": value.name}
+    if kind == "SourceRef" and hasattr(value, "group") and hasattr(value, "table"):
+        return {"source": f"{value.group}.{value.table}"}
+    return value
+
+
 class RelationshipsCheck(_Model):
     """Every non-null `column` value of the model must exist in `field` of `to`."""
 
@@ -399,20 +457,75 @@ class RelationshipsCheck(_Model):
     @field_validator("to", mode="before")
     @classmethod
     def _typed_to(cls, value: Any) -> Any:
-        # `ref()` and `source()` return authoring's Ref and SourceRef, which import this module,
-        # so they are matched by type name here instead of imported.
-        kind = type(value).__name__
-        if kind == "Ref" and isinstance(getattr(value, "name", None), str):
-            return {"ref": value.name}
-        if kind == "SourceRef" and hasattr(value, "group") and hasattr(value, "table"):
-            return {"source": f"{value.group}.{value.table}"}
-        return value
+        return _ref_or_source(value)
+
+
+class ReconcileFilter(_Model):
+    column: str
+    op: Literal["<", "<=", ">", ">=", "==", "!="] = "=="
+    value: Any
+
+
+class ReconcileCheck(_Model):
+    """Since 1.6 (ADR-0057): the model's `agg` of `measure` per `group_by` group must equal the
+    parent's, within a tolerance. A group on only one side is a difference."""
+
+    to: InputConfig
+    """The other side: another model (ref) or a source."""
+    group_by: list[str] = Field(min_length=1)
+    """Group columns of the model."""
+    parent_group_by: list[str] | None = None
+    """Group columns of the parent, parallel to group_by; unset means the same names."""
+    agg: Literal["sum", "count", "min", "max", "mean"] = "sum"
+    measure: str | None = None
+    """Column of the model that agg reads; not used by count, which counts rows."""
+    parent_measure: str | None = None
+    """Column of the parent that agg reads; unset means measure."""
+    where: list[ReconcileFilter] = Field(default_factory=list)
+    """Filters on the model side (all must hold)."""
+    parent_where: list[ReconcileFilter] = Field(default_factory=list)
+    """Filters on the parent side."""
+    abs_tolerance: float = Field(default=0.0, ge=0)
+    """A group matches when the difference is at most this."""
+    rel_tolerance: float = Field(default=0.0, ge=0)
+    """Or when the difference is at most this share of the parent's absolute value."""
+
+    @field_validator("to", mode="before")
+    @classmethod
+    def _typed_to(cls, value: Any) -> Any:
+        return _ref_or_source(value)
+
+    @model_validator(mode="after")
+    def _shape(self) -> ReconcileCheck:
+        if self.agg != "count" and self.measure is None:
+            raise PydanticCustomError(
+                "pipeloom_required", "measure is required unless agg is count"
+            )
+        if self.parent_group_by is not None and len(self.parent_group_by) != len(self.group_by):
+            raise PydanticCustomError(
+                "pipeloom_length", "parent_group_by must have as many columns as group_by"
+            )
+        return self
 
 
 class DataCheckConfig(_Model):
     not_null: list[str] | None = None
     unique: list[str] | None = None
     relationships: RelationshipsCheck | None = None
+    reconcile: ReconcileCheck | None = None
+    """Since 1.6; absent from dumps while unset, so earlier checksums and plan hashes hold."""
+
+    @model_serializer(mode="wrap")
+    def _drop_unset(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        out: dict[str, Any] = handler(self)
+        if out.get("reconcile") is None:
+            out.pop("reconcile", None)
+        return out
+
+    def parent(self) -> InputConfig | None:
+        """The other relation this check reads, when it has one."""
+        other = self.relationships or self.reconcile
+        return None if other is None else other.to
 
     @model_validator(mode="after")
     def _one_check(self) -> DataCheckConfig:
@@ -557,6 +670,8 @@ class SourceConfig(_Model):
     """Tags used by selectors."""
     meta: dict[str, Any] = Field(default_factory=dict)
     """Free-form metadata."""
+    freshness: FreshnessCheck | None = None
+    """Since 1.6: read by `pipeloom sources freshness` (ADR-0057)."""
 
     @model_validator(mode="after")
     def _location_or_table(self) -> SourceConfig:
@@ -583,6 +698,8 @@ class SourceTableConfig(_Model):
     """Tags added to the group tags."""
     meta: dict[str, Any] | None = None
     """Free-form metadata, merged over the group meta."""
+    freshness: FreshnessCheck | None = None
+    """Since 1.6: the newest value of `column` must be younger than `max_age` (ADR-0057)."""
     enabled: bool = True
     """false leaves the table out (since 1.4). In a target block it applies to that target only;
     the merged value wins, so a target may set true again."""

@@ -1,6 +1,6 @@
 # ADR-0048: Airflow WATCHER mode
 
-Architecture: [Section 13, The Airflow plugin](../architecture.md#13-the-airflow-plugin)
+Architecture: [Section 13, The Airflow plugin](../internals.md#13-the-airflow-plugin)
 
 Amends [ADR-0012](0012-airflow-rendering-and-modes.md) and [ADR-0038](0038-airflow-execution-modes-and-artifact-store.md). No core change.
 

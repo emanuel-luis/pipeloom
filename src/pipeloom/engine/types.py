@@ -216,6 +216,7 @@ CheckKind = Literal[
     "row_count",
     "freshness",
     "relationships",
+    "reconcile",
 ]
 ROW_CHECKS: Final = frozenset({"not_null", "accepted_values", "range", "regex", "expr"})
 

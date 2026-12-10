@@ -1,6 +1,6 @@
 # ADR-0031: Spark engine
 
-Architecture: [Section 3, Packages](../architecture.md)
+Architecture: [Section 3, Packages](../internals.md#3-layers-and-lifecycle)
 
 Amends [ADR-0002](0002-engine-abstraction.md) and [ADR-0005](0005-packaging.md).
 

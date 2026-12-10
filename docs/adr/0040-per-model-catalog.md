@@ -1,6 +1,6 @@
 # ADR-0040: Per-model catalog
 
-Architecture: [Section 3, Pipeline](../architecture.md)
+Architecture: [Section 3, Pipeline](../internals.md#3-layers-and-lifecycle)
 
 Amends [ADR-0022](0022-filesystem-table-format.md).
 

@@ -1,6 +1,6 @@
 # ADR-0042: Selection by state and `--defer`
 
-Architecture: [Section 7, Error codes, and section 11, Artifacts](../architecture.md)
+Architecture: [Section 7, Error codes, and section 11, Artifacts](../internals.md#7-validation-layers-and-error-catalog)
 
 ## Context
 

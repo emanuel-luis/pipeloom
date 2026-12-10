@@ -1,6 +1,6 @@
 # ADR-0039: Airflow DATABRICKS mode
 
-Architecture: [Section 13, The Airflow plugin](../architecture.md#13-the-airflow-plugin)
+Architecture: [Section 13, The Airflow plugin](../internals.md#13-the-airflow-plugin)
 
 Amends [ADR-0012](0012-airflow-rendering-and-modes.md), [ADR-0035](0035-databricks-rendering-and-job-lifecycle.md) and [ADR-0036](0036-databricks-client-and-connection.md).
 

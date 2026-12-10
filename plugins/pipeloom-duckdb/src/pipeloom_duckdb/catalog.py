@@ -37,8 +37,9 @@ class DuckDBCatalog:
 
     capabilities = CatalogCapabilities(views=True)
 
-    def __init__(self, path: str) -> None:
+    def __init__(self, path: str, delta_root: str | None = None) -> None:
         self.path = path if path == MEMORY else Path(path).resolve().as_posix()
+        self.delta_root = None if delta_root is None else Path(delta_root).resolve()
         self._s: DuckDBSession | None = None
         self._main = ""
 
@@ -58,6 +59,8 @@ class DuckDBCatalog:
                 if sibling.as_posix() != self.path:
                     self._attach_db(sibling.stem, create=False)
         try:
+            if self.delta_root is not None:
+                self._refresh_all()
             yield
         finally:
             self._s = None
@@ -99,6 +102,40 @@ class DuckDBCatalog:
         db = self.database(target.catalog)
         assert db is not None
         return ".".join(ident(p) for p in (db, target.schema, target.name))
+
+    # -- Delta targets (ADR-0063) ------------------------------------------------------------
+
+    def delta_dir(self, target: TargetRef) -> Path:
+        """The Delta table directory of a target: `<delta_root>/[<catalog>/]<schema>/<name>`."""
+        assert self.delta_root is not None
+        base = (
+            self.delta_root if target.catalog is None else self.delta_root / _name(target.catalog)
+        )
+        return base / _name(target.schema) / _name(target.name)
+
+    def publish(self, target: TargetRef, files: list[str]) -> None:
+        """Point the view that stands for a Delta table at its committed part files."""
+        self.ensure_namespace(Namespace(target.catalog, target.schema))
+        listed = ", ".join(string(f) for f in files)
+        self.session.execute(
+            f"CREATE OR REPLACE VIEW {self.ident(target)} AS "
+            f"SELECT * FROM read_parquet([{listed}], union_by_name = true)"
+        )
+
+    def _refresh_all(self) -> None:
+        """Rebuild the views from the Delta logs, so a session sees what other processes wrote."""
+        from pipeloom.builtins.delta_table import DeltaFsTable
+        from pipeloom.platform import SystemClock
+
+        assert self.delta_root is not None
+        for pattern, with_catalog in (("*/*/*/_delta_log", True), ("*/*/_delta_log", False)):
+            for log in sorted(self.delta_root.glob(pattern)):
+                path = log.parent
+                parts = path.relative_to(self.delta_root).parts
+                target = TargetRef(parts[0] if with_catalog else None, parts[-2], parts[-1])
+                commit = DeltaFsTable(path, clock=SystemClock()).current()
+                if commit is not None and commit.files:
+                    self.publish(target, [(path / f).as_posix() for f in commit.files])
 
     # -- the Catalog protocol ---------------------------------------------------------------
 

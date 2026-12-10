@@ -1,6 +1,6 @@
 # ADR-0072: Airflow partitions and watcher settling
 
-Architecture: [Section 13, The Airflow plugin](../architecture.md)
+Architecture: [Section 13, The Airflow plugin](../internals.md#13-the-airflow-plugin)
 
 Builds on [ADR-0037](0037-airflow-packaging-and-rendering.md) to [ADR-0039](0039-airflow-databricks-mode.md) (the plugin), [ADR-0048](0048-airflow-watcher-mode.md) (WATCHER), [ADR-0049](0049-artifact-schemas-and-orchestrator-protocol.md) (orchestrator protocol), [ADR-0055](0055-canonical-dataset-identity.md) (asset URIs) and [ADR-0071](0071-partition-spec-and-completeness-gate.md) (partition keys). It is the Airflow item of the 1.5 milestone.
 

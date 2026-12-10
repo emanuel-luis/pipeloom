@@ -157,6 +157,22 @@ class _Ops:
 _OPS = _Ops()
 
 
+class _DeltaOps(_Ops):
+    """Delta parts hold microsecond timestamps: Spark cannot read nanosecond Parquet (ADR-0063)."""
+
+    def write(self, native: pd.DataFrame, fmt: str, path: Path) -> None:
+        native.to_parquet(
+            path,
+            engine="pyarrow",
+            index=False,
+            coerce_timestamps="us",
+            allow_truncated_timestamps=True,
+        )
+
+
+_DELTA_OPS = _DeltaOps()
+
+
 class _Materializer:
     def __init__(self, session: PandasSession, strategy: str) -> None:
         self.strategy = strategy
@@ -168,7 +184,7 @@ class _Materializer:
         catalog = self._session.catalog
         return fs_write.materialize(
             catalog.table(target),
-            _OPS,
+            _DELTA_OPS if catalog.delta else _OPS,
             catalog.format,
             io.EXTENSIONS[catalog.format],
             rel.native,

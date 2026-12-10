@@ -1,6 +1,6 @@
 # ADR-0050: Python-first model authoring
 
-Architecture: [Section 4, Configuration](../architecture.md#4-configuration), with changes in sections 1, 2, 3, 5, 7, 11, 12, 13 and 15
+Architecture: [Section 4, Configuration](../internals.md#4-configuration), with changes in sections 1, 2, 3, 5, 7, 11, 12, 13 and 15
 
 ## Context
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipeloom-openlineage"
-version = "1.4.1"
+version = "1.6.0"
 description = "OpenLineage event sink for pipeloom: runs, jobs, datasets and facets."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -24,7 +24,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 # The floor is what apache-airflow-providers-openlineage requires, so both share one client.
-dependencies = ["pipeloom~=1.4.0", "openlineage-python>=1.52.0,<2"]
+dependencies = ["pipeloom~=1.6.0", "openlineage-python>=1.52.0,<2"]
 
 [project.urls]
 Repository = "https://github.com/emanuel-luis/pipeloom"
@@ -34,12 +34,15 @@ Changelog = "https://github.com/emanuel-luis/pipeloom/blob/main/CHANGELOG.md"
 [project.entry-points."pipeloom.sinks"]
 openlineage = "pipeloom_openlineage.spec:SPEC"
 
+[project.entry-points."pipeloom.commands"]
+openlineage = "pipeloom_openlineage.cli:openlineage"
+
 [tool.uv.sources]
 pipeloom = { workspace = true }
 
 [tool.pipeloom]
 config-version = 1
-plugin-api = "1.2"
+plugin-api = "1.3"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pipeloom_openlineage"]

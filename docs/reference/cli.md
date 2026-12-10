@@ -13,6 +13,7 @@ commands are for. A test keeps this table in step with the commands.
 | `pipeloom new model` | [pipeloom new model](#pipeloom-new-model), [Quickstart](../quickstart.md#add-a-model) |
 | `pipeloom validate` | [Inspecting a project](../guide/running.md#inspecting-a-project), [Quickstart](../quickstart.md#check-it) |
 | `pipeloom compile` | [Inspecting a project](../guide/running.md#inspecting-a-project), [Selection by state](../guide/running.md#selection-by-state-and-defer) |
+| `pipeloom lineage` | [Column lineage](../guide/running.md#column-lineage) |
 | `pipeloom ls` | [Inspecting a project](../guide/running.md#inspecting-a-project) |
 | `pipeloom plan` | [Reviewing a change](../guide/running.md#reviewing-a-change-plan-diff) |
 | `pipeloom graph` | [Inspecting a project](../guide/running.md#inspecting-a-project), [Orchestrator protocol](../guide/orchestrators.md) |
@@ -34,6 +35,12 @@ commands are for. A test keeps this table in step with the commands.
 | `pipeloom plugins` | [Inspecting a project](../guide/running.md#inspecting-a-project) |
 | `pipeloom plugins list` | [Inspecting a project](../guide/running.md#inspecting-a-project) |
 | `pipeloom diff` | [Table diff](../guide/table-diff.md) |
+| `pipeloom sources` | [Quality checks](../guide/quality.md) |
+| `pipeloom sources freshness` | [Quality checks](../guide/quality.md) |
+| `pipeloom contract` | [ODCS export](../adr/0074-odcs-export.md) |
+| `pipeloom contract export` | [ODCS export](../adr/0074-odcs-export.md) |
+| `pipeloom ui` | [Local viewer](../plugins/ui.md) |
+| `pipeloom ui export` | [Local viewer](../plugins/ui.md) |
 | `pipeloom databricks` | [Databricks plugin](../plugins/databricks.md), [Databricks commands](databricks-cli.md) |
 | `pipeloom databricks bundle` | [Bundle and direct deploy](../plugins/databricks.md#bundle-and-direct-deploy) |
 | `pipeloom databricks deploy` | [Bundle and direct deploy](../plugins/databricks.md#bundle-and-direct-deploy) |

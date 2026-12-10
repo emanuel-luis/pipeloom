@@ -87,8 +87,11 @@ def with_defaults(models: str) -> str:
 
 
 def test_inherited_options_do_not_trigger_plp405(tmp_path: Path) -> None:
+    # an inherited on_schema_change is still deprecated, and reported once at the defaults key
+    assert codes(tmp_path, EPH % "", base=with_defaults("{write: {on_schema_change: ignore}}")) == {
+        "PLV050"
+    }
     for defaults in (
-        "{write: {on_schema_change: append_new_columns}}",
         "{write: {unique_key: [id]}}",
         "{partition_by: [d], cluster_by: [d]}",
     ):
@@ -97,7 +100,7 @@ def test_inherited_options_do_not_trigger_plp405(tmp_path: Path) -> None:
 
 def test_declared_options_on_ephemeral_trigger_plp405(tmp_path: Path) -> None:
     for extra in (
-        ", write: {on_schema_change: ignore}",
+        ", write: {unique_key: [id]}",
         ", partition_by: [d]",
         ", cluster_by: [d]",
     ):

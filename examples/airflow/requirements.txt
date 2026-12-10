@@ -1,6 +1,6 @@
-pipeloom==1.4.1
-pipeloom-polars==1.4.1
-pipeloom-pandas==1.4.1
-pipeloom-spark[local]==1.4.1
-pipeloom-databricks==1.4.1
-pipeloom-airflow[databricks]==1.4.1
+pipeloom==1.6.0
+pipeloom-polars==1.6.0
+pipeloom-pandas==1.6.0
+pipeloom-spark[local]==1.6.0
+pipeloom-databricks==1.6.0
+pipeloom-airflow[databricks]==1.6.0

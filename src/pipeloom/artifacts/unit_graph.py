@@ -6,6 +6,8 @@ Everything comes from the plan (compiled or read from a manifest), never from th
 
 from __future__ import annotations
 
+import posixpath
+from collections.abc import Sequence
 from typing import Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -31,6 +33,16 @@ class Relation(_Closed):
     name: str
 
 
+class GroupBy(_Closed):
+    """Where a unit sits for an orchestrator that nests tasks in visual groups (ADR-0075)."""
+
+    folder: tuple[str, ...]
+    """Directories of the model file below the folder every selected model shares; `root` for a
+    model directly in it."""
+    tag: str
+    """The first tag of the model, or `untagged`."""
+
+
 class Unit(_Closed):
     unit_id: str
     unique_id: str
@@ -50,6 +62,12 @@ class Unit(_Closed):
     retry_on: str
     timeout_s: float | None
     argv: tuple[str, ...]
+    file: str | None = None
+    """Since 1.8: the model's file, POSIX and relative to the project dir."""
+    line: int | None = None
+    """Since 1.8: the line of the model's definition, when known."""
+    group_by: GroupBy | None = None
+    """Since 1.8: folder and tag grouping keys (ADR-0075)."""
 
 
 class Edge(_Closed):
@@ -80,8 +98,29 @@ class UnitGraph(_Closed):
     finalize: Finalize
 
 
+def _folders(plan: Plan, units: Sequence[str]) -> dict[str, tuple[str, ...]]:
+    """Unit -> folder path below the leading folders every selected model shares."""
+    dirs = {
+        u: posixpath.dirname(plan.nodes[plan.units[u].nodes[-1]].file).split("/")
+        if posixpath.dirname(plan.nodes[plan.units[u].nodes[-1]].file)
+        else []
+        for u in units
+    }
+    common = 0
+    while dirs and all(len(d) > common for d in dirs.values()):
+        if len({d[common] for d in dirs.values()}) != 1:
+            break
+        common += 1
+    return {u: tuple(d[common:]) or ("root",) for u, d in dirs.items()}
+
+
 def _unit(
-    plan: Plan, node: PlanNode, unit_id: str, parents: tuple[str, ...], tail: tuple[str, ...]
+    plan: Plan,
+    node: PlanNode,
+    unit_id: str,
+    parents: tuple[str, ...],
+    tail: tuple[str, ...],
+    folder: tuple[str, ...],
 ) -> Unit:
     meta, c, rel = plan.metadata, node.config, node.relation
     relation = None
@@ -105,6 +144,9 @@ def _unit(
         retries=c.retries,
         retry_delay_s=float(c.retry_delay),
         retry_on=c.retry_on,
+        file=node.file,
+        line=node.line,
+        group_by=GroupBy(folder=folder, tag=node.tags[0] if node.tags else "untagged"),
         timeout_s=None if c.timeout is None else float(c.timeout),
         argv=(
             "pipeloom",
@@ -144,6 +186,7 @@ def build_unit_graph(plan: Plan, plugins: tuple[str, ...] = ()) -> UnitGraph:
     children = {u: tuple(c for c in scope if u in parents[c]) for u in scope}
     kinds: dict[str, Literal["model", "source"]] = dict.fromkeys(scope, "model")
     order = Graph(parents, children, kinds).topo_order()
+    folders = _folders(plan, order)
     selectors: list[str] = []
     if _needs_state(sel.select + sel.exclude):
         # finalize has no --state: name the resolved units instead; "*" excludes every model.
@@ -164,7 +207,8 @@ def build_unit_graph(plan: Plan, plugins: tuple[str, ...] = ()) -> UnitGraph:
         selectors=Selectors(select=sel.select, exclude=sel.exclude),
         placeholders=PLACEHOLDERS,
         units=tuple(
-            _unit(plan, plan.nodes[plan.units[u].nodes[-1]], u, parents[u], tail) for u in order
+            _unit(plan, plan.nodes[plan.units[u].nodes[-1]], u, parents[u], tail, folders[u])
+            for u in order
         ),
         edges=tuple(Edge.model_validate({"from": p, "to": u}) for u in order for p in parents[u]),
         finalize=Finalize(

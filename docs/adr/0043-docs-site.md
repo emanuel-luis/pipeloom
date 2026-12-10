@@ -1,6 +1,6 @@
 # ADR-0043: Docs site
 
-Architecture: [Section 1, Principles and non-goals](../architecture.md); [Section 3, Architecture overview](../architecture.md)
+Architecture: [Section 1, Principles and non-goals](../architecture.md#non-goals); [Section 3, Architecture overview](../internals.md#3-layers-and-lifecycle)
 
 ## Context
 
