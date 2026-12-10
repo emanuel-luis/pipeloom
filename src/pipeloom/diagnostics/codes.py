@@ -994,6 +994,21 @@ _RESERVED: Final = (
     ("PLD002", E, "Submit task limit (never emitted, PLD001 covers it)", "0.4"),
 )
 
+_ACTIVE_16: Final = (
+    (
+        "PLQ355",
+        W,
+        "Column type has no ODCS logical type",
+        "pipeloom contract export (ADR-0074) found a contract column whose type (binary, null or duration) has no ODCS logical type. The column is exported with its physicalType only. The contract is still valid ODCS.",
+    ),
+    (
+        "PLQ356",
+        W,
+        "Check not exported to ODCS",
+        "pipeloom contract export (ADR-0074) skipped a check ODCS cannot express: freshness, an expr check, a relationships data test, or a range check on a column that is not a declared integer or number. The message names the check. The rest of the contract is exported.",
+    ),
+)
+
 # Codes no longer emitted, by the version that retired them. They keep their entry (codes are
 # never reused) but have no case file.
 _RETIRED: Final[Mapping[str, str]] = {

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>pipeloom ui</title>
+<style>
+body{font:14px system-ui,sans-serif;margin:0;display:grid;grid-template-rows:auto 1fr 200px;height:100vh}
+header{padding:8px 12px;border-bottom:1px solid #ccc;display:flex;gap:12px;align-items:center}
+main{display:grid;grid-template-columns:1fr 340px;min-height:0}
+#dag{overflow:auto;border-right:1px solid #ccc}
+#side{overflow:auto;padding:8px}
+#events{overflow:auto;margin:0;padding:8px;border-top:1px solid #ccc;background:#111;color:#ddd;font:12px monospace}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px}
+.node{cursor:pointer}.node text{font-size:11px;pointer-events:none}
+</style></head>
+<body>
+<header><b>pipeloom</b><label>run <select id="run"></select></label>
+<label>compare with <select id="cmp"></select></label><span id="summary"></span></header>
+<main><div id="dag"></div><div id="side"><i>Select a node.</i></div></main>
+<pre id="events"></pre>
+<!--DATA-->
+<script src="app.js"></script>
+</body></html>
