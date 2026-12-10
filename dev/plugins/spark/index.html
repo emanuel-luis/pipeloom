@@ -2253,6 +2253,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#iceberg-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Iceberg tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#capabilities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3458,6 +3469,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#iceberg-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Iceberg tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#capabilities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3770,13 +3792,52 @@ fails and tells you to use mode <code>active</code>. Classic and Connect cannot 
   the target has a catalog (a model's <code>catalog</code> setting or the naming option). No
   metastore, and it works across processes. <code>root</code> may be a URI such as <code>s3://</code> or <code>abfss://</code>. It
   cannot hold views.</li>
-<li><code>spark_catalog</code>: tables and views by name through the session catalog (<code>catalog</code> option, else
+<li>
+<p><code>spark_catalog</code>: tables and views by name through the session catalog (<code>catalog</code> option, else
   the current catalog). The <code>unity</code> catalog of <a href="../databricks/">pipeloom-databricks</a> builds on it. A view
   is created with <code>CREATE OR REPLACE VIEW</code> over a table, <code>delta</code> or <code>parquet</code> input. A model's
   <code>catalog</code> setting wins over the <code>catalog</code> option. pipeloom creates schemas, never catalogs: the
   catalog must exist, and on a local session it must be registered in the Spark conf
-  (<code>spark.sql.catalog.&lt;name&gt;</code>).</li>
+  (<code>spark.sql.catalog.&lt;name&gt;</code>).</p>
+</li>
+<li>
+<p><code>iceberg</code>: Iceberg tables by name in a Spark catalog that holds Iceberg tables (<code>catalog</code>
+  option), such as a REST catalog, Unity Catalog's Iceberg REST endpoint or a Hadoop catalog. See
+  <a href="#iceberg-tables">Iceberg tables</a>.</p>
+</li>
 </ul>
+<h2 id="iceberg-tables">Iceberg tables<a class="headerlink" href="#iceberg-tables" title="Permanent link">¶</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">targets</span><span class="p">:</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">dev</span><span class="p">:</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">engine</span><span class="p">:</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">      </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">spark</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">local</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">      </span><span class="nt">iceberg</span><span class="p">:</span><span class="w">                  </span><span class="c1"># local sessions only: a cluster brings its own Iceberg</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">        </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">"1.12.0"</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">        </span><span class="nt">catalogs</span><span class="p">:</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">          </span><span class="nt">lake</span><span class="p">:</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">            </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rest</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">            </span><span class="nt">uri</span><span class="p">:</span><span class="w"> </span><span class="s">"http://localhost:8181"</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">    </span><span class="nt">catalog</span><span class="p">:</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">      </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">iceberg</span>
+<a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a><span class="w">      </span><span class="nt">catalog</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">lake</span>
+</code></pre></div>
+<p>The engine option <code>iceberg</code> is for sessions pipeloom builds (local and local Connect). It adds the
+<code>iceberg-spark-runtime</code> jar (fetched when the session starts), the Iceberg SQL extensions and one
+Spark catalog per entry of <code>catalogs</code>, whose properties are the Iceberg catalog properties. In a
+session someone else owns, configure the catalog there and name it in the <code>iceberg</code> catalog.</p>
+<p>All strategies work: <code>append</code>, <code>overwrite</code>, <code>merge</code> (with hard and soft deletes),
+<code>replace_partitions</code>, <code>scd2</code> and interval windows. The token rides in the snapshot summary, so a
+replayed write returns its stored result. <code>overwrite</code> is one <code>createOrReplace</code> commit. <code>replace_partitions</code> and interval windows work on tables of any partitioning, at different cost. When the table is partitioned by the <code>partition_by</code> columns (or the window column) with identity partitions, one commit drops only the files of the replaced partitions. Otherwise (including a table whose partition spec changed and still holds files of the old one) one <code>MERGE</code> commit deletes the matching rows and inserts the batch, and it rewrites every data file of the table, so <code>bytes_written</code> counts the whole table. A column type change that Iceberg cannot make in place (anything but int to long, float to double or a wider decimal) copies the column through a temporary one, and an interrupted copy is finished by the next write. Limits:</p>
+<ul>
+<li>Iceberg 1.12 publishes runtime jars for Spark 4.0 and 4.1. On another line the session fails
+  and says so. Pin <code>pyspark</code> and <code>delta-spark</code> to the same line, for example 4.1, because the
+  <code>local</code> extra also allows 4.2.</li>
+<li>No views, and no stale-run guard like PLM207 (Iceberg has no transaction version).</li>
+<li>Intermediates stay Delta tables at a path, so <code>delta</code> must stay on (the default).</li>
+<li>The <code>table</code> state store still writes Delta.</li>
+</ul>
+<p>Design: <a href="../../adr/0064-iceberg-on-spark/">ADR-0064</a>.</p>
 <h2 id="capabilities">Capabilities<a class="headerlink" href="#capabilities" title="Permanent link">¶</a></h2>
 <table>
 <thead>
@@ -3845,12 +3906,12 @@ document per line. Reader options pass through as strings.</p>
 <h3 id="csv-sample-data">CSV sample data<a class="headerlink" href="#csv-sample-data" title="Permanent link">¶</a></h3>
 <p>A small CSV committed with the project works as sample data, the way dbt seeds do, without a new
 materialization. Declare it as a source:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">sources</span><span class="p">:</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">samples</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">csv</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">tables</span><span class="p">:</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">region</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">        </span><span class="nt">location</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${var:region_csv}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">sources</span><span class="p">:</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">samples</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">format</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">csv</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">tables</span><span class="p">:</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">region</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">        </span><span class="nt">location</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${var:region_csv}</span>
 </code></pre></div>
 <p>The location can be a path relative to the project directory (<code>data/region.csv</code>), an absolute
 path, a <code>file:</code> URI or a Databricks volume path (<code>/Volumes/&lt;catalog&gt;/&lt;schema&gt;/&lt;volume&gt;/...</code> or
@@ -3961,10 +4022,10 @@ evaluated in one Spark job. Rows dropped by a check go to <code>&lt;model&gt;__q
 <code>_pipeloom_run_id</code>, <code>_pipeloom_failed</code> and <code>_pipeloom_ts</code> columns, under the <code>#quarantine</code> app id.
 <code>regex</code> is a Java regular expression applied unanchored.</p>
 <h2 id="the-table-state-store">The table state store<a class="headerlink" href="#the-table-state-store" title="Permanent link">¶</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">state</span><span class="p">:</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">table</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">table</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ops._pipeloom_state</span><span class="w">   </span><span class="c1"># by catalog name</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="c1"># path: warehouse/_state     # or by path; set exactly one of the two</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">state</span><span class="p">:</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">table</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="nt">table</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ops._pipeloom_state</span><span class="w">   </span><span class="c1"># by catalog name</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="c1"># path: warehouse/_state     # or by path; set exactly one of the two</span>
 </code></pre></div>
 <p><code>table</code> keeps watermarks, runs, units and the run lock in one Delta table, partitioned by <code>kind</code>.
 It is shared, so it works with <code>boundary: task</code> (PLC503 passes). Compare-and-set and the lock lease
@@ -4021,6 +4082,9 @@ Spark (for example with <code>unix_micros</code>) when the exact instant matters
 <p>Spark tests opt in with <code>PIPELOOM_TEST_SPARK=classic</code> or <code>connect</code> and skip otherwise (pyspark,
 <code>java</code> on the path and a non-Windows host are needed). Classic and Connect run as two pytest
 invocations. A test that starts a second JVM also needs <code>PIPELOOM_TEST_SPARK_HEAVY=1</code>.</p>
+<p>The Iceberg contract cells opt in with <code>PIPELOOM_TEST_SPARK=iceberg</code> and need Spark 4.0 or 4.1.
+They run on a Hadoop catalog; set <code>PIPELOOM_TEST_ICEBERG_REST</code> to the URL of a REST catalog to run
+them there too.</p>
 
 
 

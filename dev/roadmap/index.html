@@ -3828,7 +3828,7 @@ items are cut first.</p>
 <td>1.9</td>
 <td>Open table formats without a cluster</td>
 <td>Write Delta without Spark and Iceberg on Spark</td>
-<td>Delta targets shipped in 1.6.0; Iceberg and the Delta state store are planned</td>
+<td>Delta targets shipped in 1.6.0; Iceberg on Spark is merged for the next release; the Delta state store is planned</td>
 </tr>
 <tr>
 <td>1.10</td>
@@ -3885,7 +3885,7 @@ items are cut first.</p>
 </tr>
 <tr>
 <td>1.6</td>
-<td>Shipped in 1.6.0 together with the items planned for 1.7, 1.8 and the Delta targets of 1.9: history checks and <code>reconcile</code> (<a href="../adr/0057-history-checks-and-reconcile/">ADR-0057</a>), <code>sources freshness</code>, <code>build --skip-unchanged</code> (<a href="../adr/0058-skip-unchanged/">ADR-0058</a>), <code>schema_contract</code> (<a href="../adr/0059-schema-contract/">ADR-0059</a>), ODCS export (<a href="../adr/0074-odcs-export/">ADR-0074</a>), column lineage (<a href="../adr/0060-column-lineage/">ADR-0060</a>), OpenLineage facets, <code>pipeloom-otel</code> (<a href="../adr/0061-opentelemetry-sink/">ADR-0061</a>), the read layer (<a href="../adr/0075-read-layer/">ADR-0075</a>), <code>pipeloom-mcp</code> (<a href="../adr/0062-mcp-and-ui-surface/">ADR-0062</a>), <code>pipeloom-ui</code> (<a href="../adr/0076-pipeloom-ui/">ADR-0076</a>) and Delta targets through delta-rs (<a href="../adr/0063-delta-targets-delta-rs/">ADR-0063</a>). Still planned: the Delta state store, Iceberg on Spark and the language server</td>
+<td>Shipped in 1.6.0 together with the items planned for 1.7, 1.8 and the Delta targets of 1.9: history checks and <code>reconcile</code> (<a href="../adr/0057-history-checks-and-reconcile/">ADR-0057</a>), <code>sources freshness</code>, <code>build --skip-unchanged</code> (<a href="../adr/0058-skip-unchanged/">ADR-0058</a>), <code>schema_contract</code> (<a href="../adr/0059-schema-contract/">ADR-0059</a>), ODCS export (<a href="../adr/0074-odcs-export/">ADR-0074</a>), column lineage (<a href="../adr/0060-column-lineage/">ADR-0060</a>), OpenLineage facets, <code>pipeloom-otel</code> (<a href="../adr/0061-opentelemetry-sink/">ADR-0061</a>), the read layer (<a href="../adr/0075-read-layer/">ADR-0075</a>), <code>pipeloom-mcp</code> (<a href="../adr/0062-mcp-and-ui-surface/">ADR-0062</a>), <code>pipeloom-ui</code> (<a href="../adr/0076-pipeloom-ui/">ADR-0076</a>) and Delta targets through delta-rs (<a href="../adr/0063-delta-targets-delta-rs/">ADR-0063</a>). Merged for the next release: Iceberg on Spark (<a href="../adr/0064-iceberg-on-spark/">ADR-0064</a>). Still planned: the Delta state store and the language server</td>
 </tr>
 </tbody>
 </table>
@@ -3939,7 +3939,7 @@ joins system tables through orchestrator_ids (the optional hook takes the next A
 <ul>
 <li>Delta targets through delta-rs for polars, pandas and DuckDB. ADR: 0063. Done when: The Delta contract cells pass on polars and DuckDB. A table written by polars reads in Spark with the same schema.</li>
 <li>Delta state store through delta-rs, so a run on polars, pandas or DuckDB can share state on object storage without Spark.</li>
-<li><code>iceberg</code> format in pipeloom-spark against UC or REST catalogs, all strategies. ADR: 0064. Done when: Engine contract cells pass on local Spark with a containerized REST catalog.</li>
+<li><code>iceberg</code> format in pipeloom-spark against UC or REST catalogs, all strategies. ADR: 0064 (merged for the next release, not shipped). Done when: Engine contract cells pass on local Spark with a containerized REST catalog.</li>
 </ul>
 <p>Plugin API: unchanged.</p>
 <p>Stretch: pyiceberg append and overwrite (current release 0.12.0; verify write support in its docs before writing
