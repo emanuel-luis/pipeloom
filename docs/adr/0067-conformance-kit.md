@@ -1,6 +1,6 @@
 # ADR-0067: Conformance kit as an opt-in pytest plugin
 
-Architecture: [Section 3, Architecture overview](../architecture.md)
+Architecture: [Section 3, Architecture overview](../internals.md#3-layers-and-lifecycle)
 
 ## Context
 

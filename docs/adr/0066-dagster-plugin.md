@@ -1,6 +1,6 @@
 # ADR-0066: The Dagster plugin
 
-Architecture: [Section 13, The Airflow plugin](../architecture.md) (the Dagster paragraph at its end)
+Architecture: [Section 13, The Airflow plugin](../internals.md#13-the-airflow-plugin) (the Dagster paragraph at its end)
 
 Builds on [ADR-0049](0049-artifact-schemas-and-orchestrator-protocol.md) (protocol, `graph --units`),
 [ADR-0055](0055-canonical-dataset-identity.md) (dataset identity), [ADR-0071](0071-partition-spec-and-completeness-gate.md)

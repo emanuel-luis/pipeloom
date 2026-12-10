@@ -1,6 +1,6 @@
 # ADR-0052: Split checksums and change categories
 
-Architecture: [Section 7, Error codes, and section 11, Artifacts](../architecture.md)
+Architecture: [Section 7, Error codes, and section 11, Artifacts](../internals.md#7-validation-layers-and-error-catalog)
 
 ## Context
 

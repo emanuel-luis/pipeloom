@@ -1,6 +1,6 @@
 # ADR-0075: One read layer for run artifacts
 
-Architecture: [Section 8, Run artifacts](../architecture.md)
+Architecture: [Section 8, Run artifacts](../internals.md#8-execution-and-scheduler)
 
 Builds on [ADR-0049](0049-artifact-schemas-and-orchestrator-protocol.md) (artifact schemas, unit graph), [ADR-0037](0037-airflow-packaging-and-rendering.md) (`group_by`) and [ADR-0071](0071-partition-spec-and-completeness-gate.md). It is the first two items of the 1.8 milestone.
 

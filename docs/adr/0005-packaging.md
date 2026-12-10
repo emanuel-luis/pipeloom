@@ -1,6 +1,6 @@
 # ADR-0005: Packaging
 
-Architecture: [Section 17, ADR-0005 text](../architecture.md#17-adr-list-and-diagrams)
+Architecture: [Internals](../internals.md)
 
 ## Context
 

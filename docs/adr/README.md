@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Each significant decision is one file here, written as Context, Options, Decision, Consequences, Status and Date (see [0000-template.md](0000-template.md)). Numbers are never reused. A changed decision gets a new ADR that supersedes the old one. The full design is in [architecture.md](../architecture.md).
+Each significant decision is one file here, written as Context, Options, Decision, Consequences, Status and Date (see [0000-template.md](0000-template.md)). Numbers are never reused. A changed decision gets a new ADR that supersedes the old one. The overview is in [architecture.md](../architecture.md) and the full design is in [internals.md](../internals.md).
 
 | Number | Title | Status | Date |
 |---|---|---|---|

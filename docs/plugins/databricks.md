@@ -3,8 +3,8 @@
 `pipeloom-databricks` deploys a compiled plan as a Databricks job and runs, repairs and finalizes
 it from the command line. It also adds a Unity Catalog catalog and a Databricks secret provider.
 The design is in [ADR-0035](../adr/0035-databricks-rendering-and-job-lifecycle.md) and
-[ADR-0036](../adr/0036-databricks-client-and-connection.md); section 12 of the
-[architecture](../architecture.md) has the overview.
+[ADR-0036](../adr/0036-databricks-client-and-connection.md); section 12 of
+[internals](../internals.md#12-the-databricks-plugin) has the overview.
 
 <figure markdown="span">
   ![A plan becomes bundle YAML or is deployed directly as one Databricks job; the job runs one task per unit, then a finalize task; tasks write unit files and finalize writes run_results.json to a UC Volume, and tasks set task values.](../diagrams/databricks.light.svg#only-light)
