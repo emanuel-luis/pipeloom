@@ -21,6 +21,10 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/internals/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/landscape/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
@@ -30,6 +34,14 @@
     </url>
     <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/roadmap/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/tutorial/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/why/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
@@ -325,6 +337,10 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/diagrams/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/examples/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
@@ -346,6 +362,14 @@
     </url>
     <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/guide/alerts/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/guide/choosing-an-engine/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/guide/cookbook/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
@@ -374,6 +398,10 @@
     </url>
     <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/guide/portable-models/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/guide/production/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>

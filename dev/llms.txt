@@ -1,0 +1,35 @@
+# pipeloom
+
+> Engine-agnostic data pipelines: Python models marked with @model, YAML for the project.
+
+pipeloom is an engine-agnostic data pipeline framework. Models are Python functions marked
+with @model, the project is YAML, and the same project runs on DuckDB, polars, pandas or
+Spark, under the CLI, Airflow, Databricks Jobs or Dagster.
+
+
+## Start here
+
+- [pipeloom](https://emanuel-luis.github.io/pipeloom/latest/dev/index.md): What pipeloom is and a first model
+- [Why pipeloom](https://emanuel-luis.github.io/pipeloom/latest/dev/why/index.md): The problem pipeloom solves and how
+- [Quickstart](https://emanuel-luis.github.io/pipeloom/latest/dev/quickstart/index.md): Install, init, validate and run
+- [Tutorial](https://emanuel-luis.github.io/pipeloom/latest/dev/tutorial/index.md): An end-to-end project on DuckDB
+- [Core concepts](https://emanuel-luis.github.io/pipeloom/latest/dev/concepts/index.md): Models, sources, targets, units and runs
+
+## Guides
+
+- [Running a pipeline](https://emanuel-luis.github.io/pipeloom/latest/dev/guide/running/index.md): Running, retrying and selecting by state
+- [Incremental models](https://emanuel-luis.github.io/pipeloom/latest/dev/guide/incremental/index.md): Watermark and interval incremental models
+- [Merge, replace_partitions, scd2 and schema changes](https://emanuel-luis.github.io/pipeloom/latest/dev/guide/write-strategies/index.md): Merge, replace_partitions, scd2 and schema changes
+- [Data quality](https://emanuel-luis.github.io/pipeloom/latest/dev/guide/quality/index.md): Expectations, quarantine and contracts
+- [Testing models](https://emanuel-luis.github.io/pipeloom/latest/dev/guide/testing/index.md): Unit tests and data tests
+- [Choosing an engine](https://emanuel-luis.github.io/pipeloom/latest/dev/guide/choosing-an-engine/index.md): Which engine to use
+- [Production checklist](https://emanuel-luis.github.io/pipeloom/latest/dev/guide/production/index.md): A production checklist
+- [Cookbook](https://emanuel-luis.github.io/pipeloom/latest/dev/guide/cookbook/index.md): Short recipes
+
+## Reference
+
+- [Command line](https://emanuel-luis.github.io/pipeloom/latest/dev/reference/cli/index.md): Every command and flag
+- [Run artifacts](https://emanuel-luis.github.io/pipeloom/latest/dev/reference/artifacts/index.md): Run artifacts
+- [Error codes](https://emanuel-luis.github.io/pipeloom/latest/dev/reference/errors/index.md): Diagnostic codes
+- [Architecture](https://emanuel-luis.github.io/pipeloom/latest/dev/architecture/index.md): How the pieces fit
+
