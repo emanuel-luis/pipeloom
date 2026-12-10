@@ -77,7 +77,15 @@ airflow = [
     "apache-airflow-providers-cncf-kubernetes>=10.25,<11",
     "apache-airflow-providers-openlineage>=2.8,<3",
 ]
-docs = ["mkdocs-material", "mkdocstrings[python]", "mkdocs-click", "mike", "mkdocs-glightbox==0.5.3"]
+docs = [
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.7,<10",
+    "mkdocstrings[python]",
+    "mkdocs-click",
+    "mike",
+    "mkdocs-glightbox==0.5.3",
+    "mkdocs-llmstxt>=0.5",
+]
 
 [tool.pipeloom]
 config-version = 1
