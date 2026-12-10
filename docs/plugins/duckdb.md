@@ -88,5 +88,9 @@ A missing extension fails the read or write that needs it with
 
 ## Delta
 
-`format: delta` reads a Delta table through `delta_scan`. Writes to Delta are not supported. CI
+`format: delta` reads a Delta table through `delta_scan`. CI
 runs a Delta read test on Linux, macOS and Windows with the extension preinstalled.
+
+Set `delta_root` in the catalog options to write Delta tables through delta-rs (install
+`pipeloom-duckdb[delta]`). Tables live under `<delta_root>/[<catalog>/]<schema>/<name>`, and the
+database file holds views over their files. See [ADR-0063](../adr/0063-delta-targets-delta-rs.md).

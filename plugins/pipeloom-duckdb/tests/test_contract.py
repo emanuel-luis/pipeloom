@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from pipeloom_duckdb.catalog import DuckDBCatalog
 from pipeloom.testing.contract.engine import EngineContract, EngineHarness
+from pipeloom_duckdb.catalog import DuckDBCatalog
 
 
 class TestDuckDBEngine(EngineContract):

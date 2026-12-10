@@ -12,9 +12,9 @@ import pytest
 pytest.importorskip("deltalake")
 pl = pytest.importorskip("polars")
 
-from pipeloom.builtins.filesystem import FilesystemCatalog  # noqa: E402
-from pipeloom.engine.types import Namespace, TargetRef, WriteConfig  # noqa: E402
-from pipeloom_polars.engine import PolarsEngine  # noqa: E402
+from pipeloom.builtins.filesystem import FilesystemCatalog
+from pipeloom.engine.types import Namespace, TargetRef, WriteConfig
+from pipeloom_polars.engine import PolarsEngine
 
 pytestmark = pytest.mark.spark
 
@@ -41,8 +41,12 @@ def test_a_polars_table_reads_in_spark_with_the_same_schema(
     )
     with PolarsEngine().session(None, catalog=catalog) as s:  # type: ignore[arg-type]
         catalog.ensure_namespace(Namespace(None, "main"))
-        s.materializer("append").materialize(s.relation(frame), target, WriteConfig("append"), "r:1")
-        s.materializer("append").materialize(s.relation(frame), target, WriteConfig("append"), "r:2")
+        s.materializer("append").materialize(
+            s.relation(frame), target, WriteConfig("append"), "r:1"
+        )
+        s.materializer("append").materialize(
+            s.relation(frame), target, WriteConfig("append"), "r:2"
+        )
     path = (tmp_path / "wh" / "main" / "t").as_posix()
     df = classic_spark.read.format("delta").load(path)
     assert [(f.name, f.dataType.simpleString()) for f in df.schema.fields] == [

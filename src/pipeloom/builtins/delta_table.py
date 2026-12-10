@@ -16,7 +16,6 @@ import json
 import re
 import shutil
 import time
-import uuid
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import asdict, replace
 from pathlib import Path
@@ -111,7 +110,8 @@ class DeltaFsTable(FsTable):
     def _open(self) -> DeltaTable | None:
         if not (self.path / LOG_DIR).is_dir():
             return None
-        return _import().DeltaTable(self.path.as_posix())
+        dt: DeltaTable = _import().DeltaTable(self.path.as_posix())
+        return dt
 
     def _records(self, dt: DeltaTable, limit: int) -> list[dict[str, Any]]:
         """pipeloom's commit records, oldest first."""
@@ -136,9 +136,9 @@ class DeltaFsTable(FsTable):
         if columns is None:
             columns = tuple(Column(f["name"], logical_type(f["type"])) for f in fields)
         adds = dt.get_add_actions(flatten=True)
-        paths: list[str] = adds.column("path").to_pylist()
-        counts: list[int | None] = adds.column("num_records").to_pylist()
-        sizes: list[int | None] = adds.column("size_bytes").to_pylist()
+        paths = [str(p) for p in adds.column("path").to_pylist()]
+        counts = [None if n is None else int(n) for n in adds.column("num_records").to_pylist()]
+        sizes = [None if n is None else int(n) for n in adds.column("size_bytes").to_pylist()]
         info = {p: FsFile(n, s, None) for p, n, s in zip(paths, counts, sizes, strict=True)}
         known = all(n is not None for n in counts)
         tokens = tuple(
@@ -282,7 +282,9 @@ class DeltaFsTable(FsTable):
                         [*copies, *adds], "overwrite", schema, commit_properties=props
                     )
                 else:
-                    dt.create_write_transaction(adds, "overwrite", schema, commit_properties=props)
+                    dt.create_write_transaction(
+                        [*adds], "overwrite", schema, commit_properties=props
+                    )
         except CommitFailedError as exc:
             raise CommitConflict(f"{self.path.name}: {exc}") from exc
         del deltalake
@@ -295,4 +297,4 @@ class DeltaFsTable(FsTable):
 
     def _collect_garbage(self, keep: set[str]) -> None:
         """Replaced files stay: older Delta versions still list them."""
-        return None
+        return

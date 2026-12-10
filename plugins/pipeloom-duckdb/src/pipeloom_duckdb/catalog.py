@@ -108,7 +108,9 @@ class DuckDBCatalog:
     def delta_dir(self, target: TargetRef) -> Path:
         """The Delta table directory of a target: `<delta_root>/[<catalog>/]<schema>/<name>`."""
         assert self.delta_root is not None
-        base = self.delta_root if target.catalog is None else self.delta_root / _name(target.catalog)
+        base = (
+            self.delta_root if target.catalog is None else self.delta_root / _name(target.catalog)
+        )
         return base / _name(target.schema) / _name(target.name)
 
     def publish(self, target: TargetRef, files: list[str]) -> None:
