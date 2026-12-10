@@ -1415,7 +1415,7 @@ class EngineContract:
         requires(h, "strategies", "append")
         batch_schema, batch_rows = MATRIX_BATCHES[scenario]
         name = f"t_sc_{entity}_{mode}"
-        contract = Contract(**{entity: mode})
+        contract = Contract(**{entity: mode})  # type: ignore[arg-type]
         with self.session(h, tmp_path) as s:
             self.put(s, h, name, MATRIX_SEED, MATRIX_SCHEMA, WriteConfig("overwrite"), "seed")
             target_schema = h.catalog.table_schema(_target(name))
@@ -1452,7 +1452,8 @@ class EngineContract:
     def test_schema_contract_new_table(self, h: EngineHarness, tmp_path: Path, mode: str) -> None:
         """A missing target: `evolve` takes the batch schema, `fail` rejects the first build."""
         with self.session(h, tmp_path) as s:
-            batch = s.schema(s.relation(h.make_native(*reversed(MATRIX_BATCHES["added"]))))
+            rows, schema = MATRIX_BATCHES["added"][1], MATRIX_BATCHES["added"][0]
+            batch = s.schema(s.relation(h.make_native(rows, schema)))
             args = ("fail", None, batch)
             contract = Contract(new_table=mode)
             if mode == "fail":

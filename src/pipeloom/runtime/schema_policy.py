@@ -260,7 +260,7 @@ def resolve_columns(
         if old is None and new is not None:
             if c.new_column == "evolve":
                 out.append(Column(name, new.dtype))
-        elif new is None or name not in changed or c.type_change == "drop_value":
+        elif old is None or new is None or name not in changed or c.type_change == "drop_value":
             if old is not None:
                 out.append(old)  # removed (kept), unchanged, or the change dropped
         elif can_widen(new.dtype, old.dtype):

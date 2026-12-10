@@ -975,17 +975,6 @@ _ACTIVE_14: Final = (
 )
 
 
-# Active since 1.6.
-_ACTIVE_16: Final = (
-    (
-        "PLV050",
-        W,
-        "on_schema_change is deprecated",
-        "A model sets write.on_schema_change. Since 1.6 (ADR-0059) the schema change rules are write.schema_contract, with a mode (evolve, fail or drop_value) per kind of change: new_table, new_column and type_change. on_schema_change keeps working through 1.x and maps onto the contract; when both are set, schema_contract wins. A new major may remove it. Reported once per model, at its on_schema_change key. A warning never fails a command.",
-    ),
-)
-
-
 # Reserved: in the catalog, not emitted yet. (code, severity, title, since)
 _RESERVED: Final = (
     ("PLF701", E, "Engine unreachable", "0.2"),
@@ -994,7 +983,14 @@ _RESERVED: Final = (
     ("PLD002", E, "Submit task limit (never emitted, PLD001 covers it)", "0.4"),
 )
 
+# Active since 1.6.
 _ACTIVE_16: Final = (
+    (
+        "PLV050",
+        W,
+        "on_schema_change is deprecated",
+        "A model sets write.on_schema_change. Since 1.6 (ADR-0059) the schema change rules are write.schema_contract, with a mode (evolve, fail or drop_value) per kind of change: new_table, new_column and type_change. on_schema_change keeps working through 1.x and maps onto the contract; when both are set, schema_contract wins. A new major may remove it. Reported once per model, at its on_schema_change key. A warning never fails a command.",
+    ),
     (
         "PLQ355",
         W,
