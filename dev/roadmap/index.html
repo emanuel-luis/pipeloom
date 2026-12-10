@@ -3840,7 +3840,8 @@ the release.</p>
 <p>Stretch: <code>profile</code> and <code>test scaffold</code>.</p>
 <h3 id="19-open-table-formats-without-a-cluster">1.9: Open table formats without a cluster<a class="headerlink" href="#19-open-table-formats-without-a-cluster" title="Permanent link">¶</a></h3>
 <ul>
-<li>Delta targets and a Delta state store through delta-rs for polars, pandas and DuckDB. ADR: 0063. Done when: The Delta contract cells pass on polars and DuckDB. A table written by polars reads in Spark with the same schema.</li>
+<li>Delta targets through delta-rs for polars, pandas and DuckDB. ADR: 0063. Done when: The Delta contract cells pass on polars and DuckDB. A table written by polars reads in Spark with the same schema.</li>
+<li>Delta state store through delta-rs, so a run on polars, pandas or DuckDB can share state on object storage without Spark.</li>
 <li><code>iceberg</code> format in pipeloom-spark against UC or REST catalogs, all strategies. ADR: 0064. Done when: Engine contract cells pass on local Spark with a containerized REST catalog.</li>
 </ul>
 <p>Plugin API: unchanged.</p>

@@ -2233,6 +2233,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#delta-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Delta tables
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3188,6 +3199,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#delta-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Delta tables
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3308,6 +3330,10 @@ Repeating a run id with the same token returns the stored result and writes noth
 leaves the previous commit untouched and removes the unfinished part file. Reading a table
 concatenates its committed part files; <code>csv</code> and <code>ndjson</code> parts are cast back to the logical types
 stored in the commit file.</p>
+<h2 id="delta-tables">Delta tables<a class="headerlink" href="#delta-tables" title="Permanent link">¶</a></h2>
+<p><code>format: delta</code> on the filesystem catalog writes a Delta table through delta-rs instead of a plain
+commit file. Install <code>pipeloom-pandas[delta]</code>. Spark, DuckDB and polars read the directory as Delta. See
+<a href="../../adr/0063-delta-targets-delta-rs/">ADR-0063</a>.</p>
 
 
 

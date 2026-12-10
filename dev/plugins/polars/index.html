@@ -2206,6 +2206,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#delta-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Delta tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-csv-and-ndjson-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3200,6 +3211,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#delta-tables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Delta tables
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-csv-and-ndjson-tables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3321,6 +3343,10 @@ commits nothing.</p>
 <code>ndjson</code>). Repeating a run id with the same token returns the stored result and writes nothing. A
 failure leaves the previous commit untouched and removes the unfinished part file. A whole table
 must fit in memory in 0.2.</p>
+<h2 id="delta-tables">Delta tables<a class="headerlink" href="#delta-tables" title="Permanent link">¶</a></h2>
+<p><code>format: delta</code> on the filesystem catalog writes a Delta table through delta-rs instead of a plain
+commit file. Install <code>pipeloom-polars[delta]</code>. Spark, DuckDB and polars read the directory as Delta. See
+<a href="../../adr/0063-delta-targets-delta-rs/">ADR-0063</a>.</p>
 <h2 id="reading-csv-and-ndjson-tables">Reading CSV and NDJSON tables<a class="headerlink" href="#reading-csv-and-ndjson-tables" title="Permanent link">¶</a></h2>
 <p>Part files in <code>csv</code> and <code>ndjson</code> lose some type information, so a table is read back with the
 logical types stored in the commit file when this engine can name them all.</p>
