@@ -232,7 +232,7 @@ class IcebergWriter:
                 self._spark.sql(f"ALTER TABLE {ident} ADD COLUMN {col} {spark_ddl(ch.new)}")
             elif ch.kind == "removed":
                 self._spark.sql(f"ALTER TABLE {ident} DROP COLUMN {col}")
-            elif ch.old is not None and _promotes(ch.old, ch.new):
+            elif ch.old is not None and ch.new is not None and _promotes(ch.old, ch.new):
                 assert ch.new is not None
                 self._spark.sql(f"ALTER TABLE {ident} ALTER COLUMN {col} TYPE {spark_ddl(ch.new)}")
             else:  # any other change: copy through a new column
