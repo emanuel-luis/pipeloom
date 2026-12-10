@@ -305,6 +305,10 @@
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0065-language-server/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0066-dagster-plugin/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
@@ -466,6 +470,10 @@
     </url>
     <url>
          <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/plugins/duckdb/</loc>
+         <lastmod>2026-12-10</lastmod>
+    </url>
+    <url>
+         <loc>https://emanuel-luis.github.io/pipeloom/latest/dev/plugins/lsp/</loc>
          <lastmod>2026-12-10</lastmod>
     </url>
     <url>
