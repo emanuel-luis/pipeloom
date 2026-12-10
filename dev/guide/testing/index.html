@@ -1221,6 +1221,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reconcile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reconcile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-tests-on-the-decorator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2780,6 +2791,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reconcile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reconcile
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-tests-on-the-decorator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2993,25 +3015,48 @@ after a failed task, so <code>blocking: false</code> applies to <code>pipeloom b
 PLP415, as is a relationships parent that is the model itself, one of its descendants, an
 ephemeral model, an intermediate model, or a model that closes a cycle among input and
 relationship edges.</p>
+<h2 id="reconcile">Reconcile<a class="headerlink" href="#reconcile" title="Permanent link">¶</a></h2>
+<p>A <code>reconcile</code> check compares an aggregate of the written table, per group, with another model or
+source (since 1.6, <a href="../../adr/0057-history-checks-and-reconcile/">ADR-0057</a>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nt">data_tests</span><span class="p">:</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">revenue_matches_orders</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="nt">on_violation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">warn</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="nt">check</span><span class="p">:</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">      </span><span class="nt">reconcile</span><span class="p">:</span>
+<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">        </span><span class="nt">to</span><span class="p">:</span>
+<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">          </span><span class="nt">ref</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">orders</span>
+<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="w">        </span><span class="nt">group_by</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">region</span><span class="p p-Indicator">]</span>
+<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="w">        </span><span class="nt">measure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">revenue</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="w">        </span><span class="nt">parent_measure</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">amount</span>
+<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="w">        </span><span class="nt">where</span><span class="p">:</span>
+<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">column</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">status</span>
+<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="w">            </span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="s">"!="</span>
+<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="w">            </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancelled</span>
+<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">        </span><span class="nt">rel_tolerance</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.001</span>
+</code></pre></div>
+<p><code>agg</code> is <code>sum</code> by default (also <code>count</code>, <code>min</code>, <code>max</code>, <code>mean</code>). A group matches within
+<code>abs_tolerance</code>, or within <code>rel_tolerance</code> times the parent's absolute value. A group on only one
+side counts as a difference. The warning gives counts, never group values. It runs on polars,
+pandas and DuckDB, not on the in-memory test engine.</p>
 <h2 id="data-tests-on-the-decorator">Data tests on the decorator<a class="headerlink" href="#data-tests-on-the-decorator" title="Permanent link">¶</a></h2>
 <p><code>data_tests</code> also has a decorator keyword, which takes <code>DataTest</code> objects or plain dicts. The
 <code>check</code> is one of <code>not_null</code>, <code>unique</code> or <code>relationships</code>, as in YAML. It is not an expectation
 check, so helpers such as <code>not_null()</code> from <code>pipeloom</code> do not apply there:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pipeloom</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataTest</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">ref</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="nd">@model</span><span class="p">(</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>    <span class="n">data_tests</span><span class="o">=</span><span class="p">[</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>        <span class="n">DataTest</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"id_unique"</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="p">{</span><span class="s2">"unique"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"id"</span><span class="p">]},</span> <span class="n">on_violation</span><span class="o">=</span><span class="s2">"warn"</span><span class="p">),</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>        <span class="n">DataTest</span><span class="p">(</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>            <span class="n">name</span><span class="o">=</span><span class="s2">"customer_exists"</span><span class="p">,</span>
-<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>            <span class="n">check</span><span class="o">=</span><span class="p">{</span>
-<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>                <span class="s2">"relationships"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"column"</span><span class="p">:</span> <span class="s2">"customer_id"</span><span class="p">,</span> <span class="s2">"to"</span><span class="p">:</span> <span class="n">ref</span><span class="p">(</span><span class="s2">"customers"</span><span class="p">),</span> <span class="s2">"field"</span><span class="p">:</span> <span class="s2">"id"</span><span class="p">}</span>
-<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>            <span class="p">},</span>
-<a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a>        <span class="p">),</span>
-<a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a>    <span class="p">],</span>
-<a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="p">)</span>
-<a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="k">def</span><span class="w"> </span><span class="nf">orders</span><span class="p">(</span><span class="n">raw_orders</span><span class="p">):</span> <span class="o">...</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pipeloom</span><span class="w"> </span><span class="kn">import</span> <span class="n">DataTest</span><span class="p">,</span> <span class="n">model</span><span class="p">,</span> <span class="n">ref</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nd">@model</span><span class="p">(</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="n">data_tests</span><span class="o">=</span><span class="p">[</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>        <span class="n">DataTest</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"id_unique"</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="p">{</span><span class="s2">"unique"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"id"</span><span class="p">]},</span> <span class="n">on_violation</span><span class="o">=</span><span class="s2">"warn"</span><span class="p">),</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>        <span class="n">DataTest</span><span class="p">(</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>            <span class="n">name</span><span class="o">=</span><span class="s2">"customer_exists"</span><span class="p">,</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>            <span class="n">check</span><span class="o">=</span><span class="p">{</span>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>                <span class="s2">"relationships"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"column"</span><span class="p">:</span> <span class="s2">"customer_id"</span><span class="p">,</span> <span class="s2">"to"</span><span class="p">:</span> <span class="n">ref</span><span class="p">(</span><span class="s2">"customers"</span><span class="p">),</span> <span class="s2">"field"</span><span class="p">:</span> <span class="s2">"id"</span><span class="p">}</span>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>            <span class="p">},</span>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>        <span class="p">),</span>
+<a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>    <span class="p">],</span>
+<a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="p">)</span>
+<a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="k">def</span><span class="w"> </span><span class="nf">orders</span><span class="p">(</span><span class="n">raw_orders</span><span class="p">):</span> <span class="o">...</span>
 </code></pre></div>
 <p>In a relationships check, <code>to</code> takes <code>ref("name")</code> or <code>source("group", "table")</code> as well as the
 mapping <code>{"ref": "name"}</code> or <code>{"source": "group.table"}</code>; they resolve to the same config.</p>

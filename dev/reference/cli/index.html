@@ -2539,6 +2539,34 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pipeloom-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sources
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="sources">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pipeloom-sources-freshness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        freshness
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pipeloom-unit-tests" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3415,6 +3443,34 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#pipeloom-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        sources
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="sources">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#pipeloom-sources-freshness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        freshness
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#pipeloom-unit-tests" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3590,6 +3646,14 @@ commands are for. A test keeps this table in step with the commands.</p>
 <tr>
 <td><code>pipeloom diff</code></td>
 <td><a href="../../guide/table-diff/">Table diff</a></td>
+</tr>
+<tr>
+<td><code>pipeloom sources</code></td>
+<td><a href="../../guide/quality/">Quality checks</a></td>
+</tr>
+<tr>
+<td><code>pipeloom sources freshness</code></td>
+<td><a href="../../guide/quality/">Quality checks</a></td>
 </tr>
 <tr>
 <td><code>pipeloom contract</code></td>
@@ -4478,41 +4542,19 @@ process executor uses it.</p>
 <a id="__codelineno-55-10" name="__codelineno-55-10" href="#__codelineno-55-10"></a>                                 text]
 <a id="__codelineno-55-11" name="__codelineno-55-11" href="#__codelineno-55-11"></a>  --help                         Show this message and exit.
 </code></pre></div>
-<h4 id="pipeloom-unit-tests">pipeloom unit-tests<a class="headerlink" href="#pipeloom-unit-tests" title="Permanent link">¶</a></h4>
-<p>Run the unit tests of the selected models on their given rows.</p>
-<p>Each case runs the model body on in-memory input rows and compares its output with the
-expected rows. Nothing is written and no run is recorded. Exit codes: 0 every case passed,
-1 a case failed or the project does not validate, 2 usage error, 130 interrupted.</p>
+<h4 id="pipeloom-sources">pipeloom sources<a class="headerlink" href="#pipeloom-sources" title="Permanent link">¶</a></h4>
+<p>Commands on the project's sources.</p>
 <p><strong>Usage:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a>pipeloom unit-tests [OPTIONS]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a>pipeloom sources [OPTIONS] COMMAND [ARGS]...
 </code></pre></div>
 <p><strong>Options:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a>  --project-dir DIRECTORY   Directory that holds pipeloom.yml.  [default: .]
-<a id="__codelineno-57-2" name="__codelineno-57-2" href="#__codelineno-57-2"></a>  --vars TEXT               Variables as a YAML or JSON mapping; they override
-<a id="__codelineno-57-3" name="__codelineno-57-3" href="#__codelineno-57-3"></a>                            the vars block.
-<a id="__codelineno-57-4" name="__codelineno-57-4" href="#__codelineno-57-4"></a>  --target TEXT             Target to bind; default_target or the only target
-<a id="__codelineno-57-5" name="__codelineno-57-5" href="#__codelineno-57-5"></a>                            when omitted.
-<a id="__codelineno-57-6" name="__codelineno-57-6" href="#__codelineno-57-6"></a>  --plugin MODULE:ATTR      A PluginSpec to load besides the installed
-<a id="__codelineno-57-7" name="__codelineno-57-7" href="#__codelineno-57-7"></a>                            plugins. Repeatable.
-<a id="__codelineno-57-8" name="__codelineno-57-8" href="#__codelineno-57-8"></a>  -s, --select SELECTOR     Models to include: name, tag:x, path:dir,
-<a id="__codelineno-57-9" name="__codelineno-57-9" href="#__codelineno-57-9"></a>                            materialized:x, +model, model+, N+model, model+N.
-<a id="__codelineno-57-10" name="__codelineno-57-10" href="#__codelineno-57-10"></a>                            Space unions, comma intersects. Repeatable, all
-<a id="__codelineno-57-11" name="__codelineno-57-11" href="#__codelineno-57-11"></a>                            are unioned.
-<a id="__codelineno-57-12" name="__codelineno-57-12" href="#__codelineno-57-12"></a>  --exclude SELECTOR        Remove the models this selector matches from the
-<a id="__codelineno-57-13" name="__codelineno-57-13" href="#__codelineno-57-13"></a>                            selection. Repeatable.
-<a id="__codelineno-57-14" name="__codelineno-57-14" href="#__codelineno-57-14"></a>  --state DIR               Folder of a reference manifest.json (and
-<a id="__codelineno-57-15" name="__codelineno-57-15" href="#__codelineno-57-15"></a>                            optionally run_results.json), for the state: and
-<a id="__codelineno-57-16" name="__codelineno-57-16" href="#__codelineno-57-16"></a>                            result: selectors. Relative to the project dir
-<a id="__codelineno-57-17" name="__codelineno-57-17" href="#__codelineno-57-17"></a>                            unless absolute. `compile --stable` or the
-<a id="__codelineno-57-18" name="__codelineno-57-18" href="#__codelineno-57-18"></a>                            artifacts root (target) both work.
-<a id="__codelineno-57-19" name="__codelineno-57-19" href="#__codelineno-57-19"></a>  --log-format [text|json]  Diagnostics and events on stderr: readable text or
-<a id="__codelineno-57-20" name="__codelineno-57-20" href="#__codelineno-57-20"></a>                            one JSON object per line.  [default: text]
-<a id="__codelineno-57-21" name="__codelineno-57-21" href="#__codelineno-57-21"></a>  --help                    Show this message and exit.
+<div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a>  --help  Show this message and exit.
 </code></pre></div>
-<h4 id="pipeloom-validate">pipeloom validate<a class="headerlink" href="#pipeloom-validate" title="Permanent link">¶</a></h4>
-<p>Check the project: YAML, schema, secrets, target and plugin options (L0 to L6).</p>
+<h5 id="pipeloom-sources-freshness">pipeloom sources freshness<a class="headerlink" href="#pipeloom-sources-freshness" title="Permanent link">¶</a></h5>
+<p>Check how old the newest row of each source with a <code>freshness</code> block is.</p>
+<p>Exit codes: 0 every source is fresh, 1 a source is stale or cannot be read, 2 usage error.</p>
 <p><strong>Usage:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-58-1" name="__codelineno-58-1" href="#__codelineno-58-1"></a>pipeloom validate [OPTIONS]
+<div class="highlight"><pre><span></span><code><a id="__codelineno-58-1" name="__codelineno-58-1" href="#__codelineno-58-1"></a>pipeloom sources freshness [OPTIONS]
 </code></pre></div>
 <p><strong>Options:</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-59-1" name="__codelineno-59-1" href="#__codelineno-59-1"></a>  --project-dir DIRECTORY   Directory that holds pipeloom.yml.  [default: .]
@@ -4522,10 +4564,60 @@ expected rows. Nothing is written and no run is recorded. Exit codes: 0 every ca
 <a id="__codelineno-59-5" name="__codelineno-59-5" href="#__codelineno-59-5"></a>                            when omitted.
 <a id="__codelineno-59-6" name="__codelineno-59-6" href="#__codelineno-59-6"></a>  --plugin MODULE:ATTR      A PluginSpec to load besides the installed
 <a id="__codelineno-59-7" name="__codelineno-59-7" href="#__codelineno-59-7"></a>                            plugins. Repeatable.
-<a id="__codelineno-59-8" name="__codelineno-59-8" href="#__codelineno-59-8"></a>  --log-format [text|json]  Diagnostics and events on stderr: readable text or
-<a id="__codelineno-59-9" name="__codelineno-59-9" href="#__codelineno-59-9"></a>                            one JSON object per line.  [default: text]
-<a id="__codelineno-59-10" name="__codelineno-59-10" href="#__codelineno-59-10"></a>  --warn-error              Exit 1 on warnings too.
-<a id="__codelineno-59-11" name="__codelineno-59-11" href="#__codelineno-59-11"></a>  --help                    Show this message and exit.
+<a id="__codelineno-59-8" name="__codelineno-59-8" href="#__codelineno-59-8"></a>  --output [text|json]      Tab-separated lines (source, status, age in
+<a id="__codelineno-59-9" name="__codelineno-59-9" href="#__codelineno-59-9"></a>                            seconds, max age), or JSON.  [default: text]
+<a id="__codelineno-59-10" name="__codelineno-59-10" href="#__codelineno-59-10"></a>  --log-format [text|json]  Diagnostics and events on stderr: readable text or
+<a id="__codelineno-59-11" name="__codelineno-59-11" href="#__codelineno-59-11"></a>                            one JSON object per line.  [default: text]
+<a id="__codelineno-59-12" name="__codelineno-59-12" href="#__codelineno-59-12"></a>  --help                    Show this message and exit.
+</code></pre></div>
+<h4 id="pipeloom-unit-tests">pipeloom unit-tests<a class="headerlink" href="#pipeloom-unit-tests" title="Permanent link">¶</a></h4>
+<p>Run the unit tests of the selected models on their given rows.</p>
+<p>Each case runs the model body on in-memory input rows and compares its output with the
+expected rows. Nothing is written and no run is recorded. Exit codes: 0 every case passed,
+1 a case failed or the project does not validate, 2 usage error, 130 interrupted.</p>
+<p><strong>Usage:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-60-1" name="__codelineno-60-1" href="#__codelineno-60-1"></a>pipeloom unit-tests [OPTIONS]
+</code></pre></div>
+<p><strong>Options:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-61-1" name="__codelineno-61-1" href="#__codelineno-61-1"></a>  --project-dir DIRECTORY   Directory that holds pipeloom.yml.  [default: .]
+<a id="__codelineno-61-2" name="__codelineno-61-2" href="#__codelineno-61-2"></a>  --vars TEXT               Variables as a YAML or JSON mapping; they override
+<a id="__codelineno-61-3" name="__codelineno-61-3" href="#__codelineno-61-3"></a>                            the vars block.
+<a id="__codelineno-61-4" name="__codelineno-61-4" href="#__codelineno-61-4"></a>  --target TEXT             Target to bind; default_target or the only target
+<a id="__codelineno-61-5" name="__codelineno-61-5" href="#__codelineno-61-5"></a>                            when omitted.
+<a id="__codelineno-61-6" name="__codelineno-61-6" href="#__codelineno-61-6"></a>  --plugin MODULE:ATTR      A PluginSpec to load besides the installed
+<a id="__codelineno-61-7" name="__codelineno-61-7" href="#__codelineno-61-7"></a>                            plugins. Repeatable.
+<a id="__codelineno-61-8" name="__codelineno-61-8" href="#__codelineno-61-8"></a>  -s, --select SELECTOR     Models to include: name, tag:x, path:dir,
+<a id="__codelineno-61-9" name="__codelineno-61-9" href="#__codelineno-61-9"></a>                            materialized:x, +model, model+, N+model, model+N.
+<a id="__codelineno-61-10" name="__codelineno-61-10" href="#__codelineno-61-10"></a>                            Space unions, comma intersects. Repeatable, all
+<a id="__codelineno-61-11" name="__codelineno-61-11" href="#__codelineno-61-11"></a>                            are unioned.
+<a id="__codelineno-61-12" name="__codelineno-61-12" href="#__codelineno-61-12"></a>  --exclude SELECTOR        Remove the models this selector matches from the
+<a id="__codelineno-61-13" name="__codelineno-61-13" href="#__codelineno-61-13"></a>                            selection. Repeatable.
+<a id="__codelineno-61-14" name="__codelineno-61-14" href="#__codelineno-61-14"></a>  --state DIR               Folder of a reference manifest.json (and
+<a id="__codelineno-61-15" name="__codelineno-61-15" href="#__codelineno-61-15"></a>                            optionally run_results.json), for the state: and
+<a id="__codelineno-61-16" name="__codelineno-61-16" href="#__codelineno-61-16"></a>                            result: selectors. Relative to the project dir
+<a id="__codelineno-61-17" name="__codelineno-61-17" href="#__codelineno-61-17"></a>                            unless absolute. `compile --stable` or the
+<a id="__codelineno-61-18" name="__codelineno-61-18" href="#__codelineno-61-18"></a>                            artifacts root (target) both work.
+<a id="__codelineno-61-19" name="__codelineno-61-19" href="#__codelineno-61-19"></a>  --log-format [text|json]  Diagnostics and events on stderr: readable text or
+<a id="__codelineno-61-20" name="__codelineno-61-20" href="#__codelineno-61-20"></a>                            one JSON object per line.  [default: text]
+<a id="__codelineno-61-21" name="__codelineno-61-21" href="#__codelineno-61-21"></a>  --help                    Show this message and exit.
+</code></pre></div>
+<h4 id="pipeloom-validate">pipeloom validate<a class="headerlink" href="#pipeloom-validate" title="Permanent link">¶</a></h4>
+<p>Check the project: YAML, schema, secrets, target and plugin options (L0 to L6).</p>
+<p><strong>Usage:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-62-1" name="__codelineno-62-1" href="#__codelineno-62-1"></a>pipeloom validate [OPTIONS]
+</code></pre></div>
+<p><strong>Options:</strong></p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-63-1" name="__codelineno-63-1" href="#__codelineno-63-1"></a>  --project-dir DIRECTORY   Directory that holds pipeloom.yml.  [default: .]
+<a id="__codelineno-63-2" name="__codelineno-63-2" href="#__codelineno-63-2"></a>  --vars TEXT               Variables as a YAML or JSON mapping; they override
+<a id="__codelineno-63-3" name="__codelineno-63-3" href="#__codelineno-63-3"></a>                            the vars block.
+<a id="__codelineno-63-4" name="__codelineno-63-4" href="#__codelineno-63-4"></a>  --target TEXT             Target to bind; default_target or the only target
+<a id="__codelineno-63-5" name="__codelineno-63-5" href="#__codelineno-63-5"></a>                            when omitted.
+<a id="__codelineno-63-6" name="__codelineno-63-6" href="#__codelineno-63-6"></a>  --plugin MODULE:ATTR      A PluginSpec to load besides the installed
+<a id="__codelineno-63-7" name="__codelineno-63-7" href="#__codelineno-63-7"></a>                            plugins. Repeatable.
+<a id="__codelineno-63-8" name="__codelineno-63-8" href="#__codelineno-63-8"></a>  --log-format [text|json]  Diagnostics and events on stderr: readable text or
+<a id="__codelineno-63-9" name="__codelineno-63-9" href="#__codelineno-63-9"></a>                            one JSON object per line.  [default: text]
+<a id="__codelineno-63-10" name="__codelineno-63-10" href="#__codelineno-63-10"></a>  --warn-error              Exit 1 on warnings too.
+<a id="__codelineno-63-11" name="__codelineno-63-11" href="#__codelineno-63-11"></a>  --help                    Show this message and exit.
 </code></pre></div>
 
 

@@ -1122,6 +1122,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#checks-against-history" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checks against history
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#source-freshness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source freshness
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-expr-dialect" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2654,6 +2676,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#checks-against-history" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checks against history
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#source-freshness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Source freshness
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#the-expr-dialect" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2858,6 +2902,34 @@ or fail.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="checks-against-history">Checks against history<a class="headerlink" href="#checks-against-history" title="Permanent link">¶</a></h3>
+<p><code>row_count</code> can also compare with earlier runs (since 1.6, <a href="../../adr/0057-history-checks-and-reconcile/">ADR-0057</a>):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">expectations</span><span class="p">:</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">volume</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">on_violation</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">warn</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="w">    </span><span class="nt">check</span><span class="p">:</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">      </span><span class="nt">row_count</span><span class="p">:</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">        </span><span class="nt">change_vs_last</span><span class="p">:</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">          </span><span class="nt">op</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;="</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">          </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.5</span><span class="w">   </span><span class="c1"># at most 50% up or down from the last run</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">        </span><span class="nt">anomaly</span><span class="p">:</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">          </span><span class="nt">window</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">14</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">          </span><span class="nt">sigma</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">          </span><span class="nt">warmup</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">7</span>
+</code></pre></div>
+<p>The baseline holds the counts of earlier runs of the same target that succeeded. Retries, backfills
+and full refreshes are left out, and a change of the model's config starts the baseline again.
+Fewer than 2 points give no score, and fewer than <code>warmup</code> points give no verdict. <code>warmup</code> cannot
+exceed <code>window</code>.</p>
+<p>With <code>on_violation: fail</code>, a failed unit never enters the baseline, so after a real level shift the
+check keeps failing. To get out, change the model's config (this resets the baseline) or use
+<code>warn</code> for history checks. A full refresh or backfill does not reseed the baseline.</p>
+<p>The <code>reconcile</code> data test (ADR-0057) aggregates lazily, so on Spark only the grouped rows reach
+the driver. <code>pipeloom contract export</code> reports history checks and reconcile as PLQ356.</p>
+<h3 id="source-freshness">Source freshness<a class="headerlink" href="#source-freshness" title="Permanent link">¶</a></h3>
+<p>A source table can declare <code>freshness: {column: loaded_at, max_age: 6h}</code>. <code>pipeloom sources
+freshness</code> reads the newest value of the column and exits 1 with PLQ340 when it is older than
+<code>max_age</code>, or PLX140 when the source cannot be read.</p>
 <p>Aggregates see the rows that are left after drops. For an incremental model that means the new
 rows of this run, not the whole table.</p>
 <h3 id="the-expr-dialect">The expr dialect<a class="headerlink" href="#the-expr-dialect" title="Permanent link">¶</a></h3>
@@ -2893,9 +2965,9 @@ the removed rows are appended to <code>&lt;target&gt;__quarantine</code>: the mo
 </table>
 <p><code>quality.max_drop_ratio</code> (0 to 1) fails the unit when the share of dropped rows is larger. In the
 example, 0.25 fails the unit because half of the rows are dropped:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>FAIL   orders ... PLQ301
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  model 'orders' failed expectation(s): max_drop_ratio
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>  hint: fix the data, or relax on_violation or quality.max_drop_ratio
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>FAIL   orders ... PLQ301
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>  model 'orders' failed expectation(s): max_drop_ratio
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  hint: fix the data, or relax on_violation or quality.max_drop_ratio
 </code></pre></div>
 <p>A failed <code>fail</code> check or an exceeded ratio stops the unit before it writes: the target and its
 quarantine are left as they were. The counts are still recorded. Quarantine rows are written once
@@ -2909,14 +2981,14 @@ capability is rejected with PLC510.</p>
 <p>A model can declare its exact output columns with <code>columns</code>. Each entry has a <code>name</code>, a logical
 <code>dtype</code> (the type names engines report, such as <code>int64</code>, <code>string</code>, <code>decimal(18,2)</code> or
 <code>timestamp[us, UTC]</code>) and <code>nullable</code> (default true).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nd">@model</span><span class="p">(</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="n">columns</span><span class="o">=</span><span class="p">[</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"order_id"</span><span class="p">,</span> <span class="s2">"dtype"</span><span class="p">:</span> <span class="s2">"int64"</span><span class="p">,</span> <span class="s2">"nullable"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"amount"</span><span class="p">,</span> <span class="s2">"dtype"</span><span class="p">:</span> <span class="s2">"decimal(18,2)"</span><span class="p">},</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="p">],</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">)</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">fct_orders</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">stg_orders</span><span class="p">):</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="k">return</span> <span class="n">ctx</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"select order_id, amount from stg_orders"</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nd">@model</span><span class="p">(</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">columns</span><span class="o">=</span><span class="p">[</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"order_id"</span><span class="p">,</span> <span class="s2">"dtype"</span><span class="p">:</span> <span class="s2">"int64"</span><span class="p">,</span> <span class="s2">"nullable"</span><span class="p">:</span> <span class="kc">False</span><span class="p">},</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>        <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="s2">"amount"</span><span class="p">,</span> <span class="s2">"dtype"</span><span class="p">:</span> <span class="s2">"decimal(18,2)"</span><span class="p">},</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="p">],</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="p">)</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="k">def</span><span class="w"> </span><span class="nf">fct_orders</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">stg_orders</span><span class="p">):</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="k">return</span> <span class="n">ctx</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"select order_id, amount from stg_orders"</span><span class="p">)</span>
 </code></pre></div>
 <p>A properties entry can declare the same <code>columns</code> in YAML; decorator <code>columns</code> replace them whole.</p>
 <p>Before every write, pipeloom compares the batch with the contract:</p>

@@ -3483,6 +3483,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#plq340" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLQ340
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#plq355" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3773,6 +3784,17 @@
     <span class="md-ellipsis">
       
         PLX133
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plx140" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLX140
       
     </span>
   </a>
@@ -5652,6 +5674,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#plq340" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLQ340
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#plq355" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5942,6 +5975,17 @@
     <span class="md-ellipsis">
       
         PLX133
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plx140" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PLX140
       
     </span>
   </a>
@@ -6627,6 +6671,9 @@
 <h3 id="plq303">PLQ303<a class="headerlink" href="#plq303" title="Permanent link">¶</a></h3>
 <p>Data test failed. Severity: error. Status: active. Since: 0.9.</p>
 <p>A data test with on_violation: fail found violations in the written table: nulls, duplicate keys, or child keys with no parent row. Data tests run after the write and the watermark commit, so the data stays written; the unit fails, its descendants are skipped and the run exits 1. Permanent: only retry_on: any retries it.</p>
+<h3 id="plq340">PLQ340<a class="headerlink" href="#plq340" title="Permanent link">¶</a></h3>
+<p>Source is stale. Severity: error. Status: active. Since: 1.2.</p>
+<p>The newest value of a source's freshness column is older than its max_age, or the column holds no value. pipeloom sources freshness exits 1. Load the source again, or raise max_age if the source is meant to be that old.</p>
 <h3 id="plq355">PLQ355<a class="headerlink" href="#plq355" title="Permanent link">¶</a></h3>
 <p>Column type has no ODCS logical type. Severity: warning. Status: active. Since: 1.6.</p>
 <p>pipeloom contract export (ADR-0074) found a contract column whose type (binary, null or duration) has no ODCS logical type. The column is exported with its physicalType only. The contract is still valid ODCS.</p>
@@ -6708,6 +6755,9 @@
 <h3 id="plx133">PLX133<a class="headerlink" href="#plx133" title="Permanent link">¶</a></h3>
 <p>Partition key names no window. Severity: error. Status: active. Since: 1.5.</p>
 <p>pipeloom run --partition-key (ADR-0072) gave a key that a selected interval model cannot read under its partition spec: the wrong shape for its partition_format, a date that does not exist, or a week key that is not a Monday. The message lists the models. Nothing runs and no run id is used. Write the key as the model's format does (the default for a day is 2026-11-01). Exit code 2.</p>
+<h3 id="plx140">PLX140<a class="headerlink" href="#plx140" title="Permanent link">¶</a></h3>
+<p>Source freshness cannot be read. Severity: error. Status: active. Since: 1.2.</p>
+<p>pipeloom sources freshness could not read a source or its freshness column: the source is missing, the column is not in it, or the engine failed. The message names the source. Exit code 1.</p>
 <h2 id="renderers">Renderers<a class="headerlink" href="#renderers" title="Permanent link">¶</a></h2>
 <h3 id="pla001">PLA001<a class="headerlink" href="#pla001" title="Permanent link">¶</a></h3>
 <p>Unsupported execution mode. Severity: error. Status: active. Since: 0.6.</p>
