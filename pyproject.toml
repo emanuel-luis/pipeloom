@@ -43,7 +43,7 @@ dagster = ["pipeloom-dagster==1.5.0"]
 otel = ["pipeloom-otel==1.5.0"]
 mcp = ["pipeloom-mcp==1.5.0"]
 ui = ["pipeloom-ui==1.5.0"]
-sqlglot = ["sqlglot>=26"]
+sqlglot = ["sqlglot>=26,<31"]
 delta = ["deltalake>=1.0,<2"]
 
 [project.urls]
@@ -69,7 +69,7 @@ dev = [
     "polars>=2.1.0",
     "pandas>=3.1.0",
     "pyarrow>=26.0.1",
-    "sqlglot>=26",
+    "sqlglot>=26,<31",
     "deltalake>=1.0,<2",
 ]
 spark = ["pipeloom-spark[local]"]
@@ -79,7 +79,15 @@ airflow = [
     "apache-airflow-providers-cncf-kubernetes>=10.25,<11",
     "apache-airflow-providers-openlineage>=2.8,<3",
 ]
-docs = ["mkdocs-material", "mkdocstrings[python]", "mkdocs-click", "mike", "mkdocs-glightbox==0.5.3"]
+docs = [
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.7,<10",
+    "mkdocstrings[python]",
+    "mkdocs-click",
+    "mike",
+    "mkdocs-glightbox==0.5.3",
+    "mkdocs-llmstxt>=0.5",
+]
 
 [tool.pipeloom]
 config-version = 1
@@ -286,6 +294,7 @@ ignore_imports = [
     "pipeloom.validate.static -> sqlglot",
     "pipeloom.runtime.sql -> sqlglot",
     "pipeloom.engine.sqlnames -> sqlglot",
+    "pipeloom.plan.lineage -> sqlglot",
     "pipeloom.config.models -> sqlglot",
 ]
 

@@ -1,6 +1,6 @@
 # ADR-0032: Delta writes and idempotency
 
-Architecture: [Section 9, Write strategies and idempotency](../architecture.md)
+Architecture: [Section 9, Write strategies and idempotency](../internals.md#9-incremental-processing-write-strategies-schema-change)
 
 Amends [ADR-0008](0008-incremental-and-state.md) and [ADR-0013](0013-run-identity-and-reruns.md).
 

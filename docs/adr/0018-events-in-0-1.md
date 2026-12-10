@@ -1,6 +1,6 @@
 # ADR-0018: Events in 0.1: invocation events, nullable run id, jsonl on stderr
 
-Architecture: [Section 11](../architecture.md#11-events-logs-and-run-metadata)
+Architecture: [Section 11](../internals.md#11-events-logs-and-run-metadata)
 
 Amends [ADR-0010](0010-events-sinks-artifacts.md).
 

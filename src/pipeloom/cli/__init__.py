@@ -14,6 +14,7 @@ from pipeloom.cli.explain import explain
 from pipeloom.cli.finalize import finalize
 from pipeloom.cli.graph import graph
 from pipeloom.cli.init import init
+from pipeloom.cli.lineage import lineage
 from pipeloom.cli.ls import ls
 from pipeloom.cli.new import new
 from pipeloom.cli.plan import plan
@@ -22,6 +23,7 @@ from pipeloom.cli.retry import retry
 from pipeloom.cli.run import run
 from pipeloom.cli.runs import runs
 from pipeloom.cli.schema import schema
+from pipeloom.cli.sources import sources
 from pipeloom.cli.test import unit_tests
 from pipeloom.cli.validate import validate
 
@@ -47,11 +49,13 @@ main.add_command(backfill)
 main.add_command(runs)
 main.add_command(finalize)
 main.add_command(graph)
+main.add_command(lineage)
 main.add_command(docs)
 main.add_command(schema)
 main.add_command(explain)
 main.add_command(plugins)
 main.add_command(diff)
+main.add_command(sources)
 main.add_command(contract)
 
 __all__ = ["main"]

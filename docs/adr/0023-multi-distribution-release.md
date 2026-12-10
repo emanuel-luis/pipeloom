@@ -1,6 +1,6 @@
 # ADR-0023: Multi-distribution release
 
-Architecture: [Section 17, ADR-0005 text](../architecture.md#17-adr-list-and-diagrams)
+Architecture: [Internals](../internals.md)
 
 Amends [ADR-0005](0005-packaging.md) and [ADR-0016](0016-versioning-and-plugin-api.md).
 

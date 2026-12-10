@@ -35,6 +35,9 @@ class RuntimeContext:
     invocation that cannot find the run record."""
     artifacts_root: str = "target"
     """Absolute POSIX path or URI of the artifacts folder."""
+    schema_contract: Literal["freeze"] | None = None
+    """Since 1.6 (ADR-0059): `--schema-contract freeze` turns new columns, removed columns and
+    type changes into failures."""
     backfill: Backfill | None = None
     """Since 1.3: `pipeloom backfill` runs interval models over this range (ADR-0054)."""
 

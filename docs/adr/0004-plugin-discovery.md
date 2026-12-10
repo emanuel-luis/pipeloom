@@ -1,6 +1,6 @@
 # ADR-0004: Plugin discovery via entry points; eight groups
 
-Architecture: [Section 6, Plugin system and plugin API version](../architecture.md#6-plugin-system-and-plugin-api-version)
+Architecture: [Section 6, Plugin system and plugin API version](../internals.md#6-plugin-system-and-plugin-api-version)
 
 ## Context
 

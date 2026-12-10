@@ -113,6 +113,8 @@ def export_contract(
         if isinstance(check, DataCheckConfig):
             if check.relationships is not None:
                 skip(name, "relationships")
+            if check.reconcile is not None:
+                skip(name, "reconcile")
             return
         if check.accepted_values:
             av = check.accepted_values
@@ -133,6 +135,8 @@ def export_contract(
             else:
                 skip(name, "a range check on a column that is not a declared integer or number")
         if check.row_count:
+            if check.row_count.change_vs_last or check.row_count.anomaly:
+                skip(name, "a row_count history check")
             for op, v in ((">=", check.row_count.min), ("<=", check.row_count.max)):
                 if v is not None:
                     table.append(_rule(f"{name}:{op}", "rowCount", severity, Threshold(op, v)))  # type: ignore[arg-type]

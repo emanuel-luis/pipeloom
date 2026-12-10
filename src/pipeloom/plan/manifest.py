@@ -54,6 +54,15 @@ def drop_unset(dumped: dict[str, Any]) -> dict[str, Any]:
     their hash."""
     if dumped.get("sql_dialect") is None:
         dumped.pop("sql_dialect", None)
+    write = dumped.get("write")
+    if isinstance(write, dict) and write.get("schema_contract") is None:
+        write.pop("schema_contract", None)  # since 1.6 (ADR-0059)
+    for exp in dumped.get("expectations") or ():  # since 1.6: row_count history checks
+        count = (exp.get("check") or {}).get("row_count")
+        if isinstance(count, dict):
+            for key in ("change_vs_last", "anomaly"):
+                if count.get(key) is None:
+                    count.pop(key, None)
     inc = dumped.get("incremental")
     if isinstance(inc, dict):
         for key in ("interval", "on_cursor_value_missing"):
@@ -65,8 +74,8 @@ def drop_unset(dumped: dict[str, Any]) -> dict[str, Any]:
     return dumped
 
 
-_UNHASHED = ("checksums", "checksum_version", "sql")
-"""Node fields added in 1.2 that stay out of the plan hash, so 1.0 plan hashes hold."""
+_UNHASHED = ("checksums", "checksum_version", "sql", "column_lineage")
+"""Node fields added in 1.2 and 1.7 that stay out of the plan hash, so 1.0 plan hashes hold."""
 
 
 def _node(node: PlanNode, *, hashed: bool = False) -> dict[str, Any]:

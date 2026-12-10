@@ -1,6 +1,6 @@
 # ADR-0002: Engine abstraction: protocols plus Narwhals helpers
 
-Architecture: [Section 5, Core protocols](../architecture.md#5-core-protocols)
+Architecture: [Section 5, Core protocols](../internals.md#5-core-protocols)
 
 ## Context
 

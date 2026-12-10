@@ -4,7 +4,7 @@ SHELL := bash
 .DEFAULT_GOAL := help
 
 .PHONY: help install lint format typecheck test spark-test airflow-test examples-data examples-test build docs docs-serve \
-	d2-install diagrams diagrams-check diagrams-watch
+	d2-install diagrams diagrams-check diagrams-watch demo-svg
 
 help: ## list the targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | \
@@ -107,6 +107,9 @@ diagrams-check: ## render to a temp dir, fail if a committed SVG is stale, missi
 	for c in docs/diagrams/*.svg; do [ -f "$$out/$$(basename "$$c")" ] || { \
 		echo "$$c has no .d2 source (expected <name>.light.svg and <name>.dark.svg)" >&2; rc=1; }; done; \
 	[ "$$rc" = 0 ] || { echo "run make diagrams and commit the SVGs" >&2; exit 1; }
+
+demo-svg: ## redraw docs/assets/demo.svg from a real pipeloom validate and run session
+	uv run --all-packages python docs/assets/make_demo.py
 
 diagrams-watch: ## live preview (light theme) in the browser while editing: make diagrams-watch NAME=context
 	@# NAME only from the command line: WSL exports NAME (the hostname) into every shell.

@@ -1,6 +1,6 @@
 # ADR-0014: Secrets by reference
 
-Architecture: [Section 14, Security and secrets](../architecture.md#14-security-and-secrets)
+Architecture: [Section 14, Security and secrets](../internals.md#14-security-and-secrets)
 
 ## Context
 

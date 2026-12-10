@@ -1,6 +1,6 @@
 # ADR-0076: pipeloom-ui, a read-only local viewer
 
-Architecture: [Section 8, CLI](../architecture.md). Roadmap 1.8 (ships as 1.8.x). The MCP server and the read layer are separate items of 1.8; this ADR does not depend on them.
+Architecture: [Section 8, CLI](../internals.md#8-execution-and-scheduler). Roadmap 1.8 (ships as 1.8.x). The MCP server and the read layer are separate items of 1.8; this ADR does not depend on them.
 
 ## Context
 

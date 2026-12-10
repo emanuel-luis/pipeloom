@@ -1,6 +1,6 @@
 # ADR-0054: Interval incrementals and the interval ledger
 
-Architecture: [Section 9, Write strategies and idempotency](../architecture.md)
+Architecture: [Section 9, Write strategies and idempotency](../internals.md#9-incremental-processing-write-strategies-schema-change)
 
 Amends [ADR-0032](0032-delta-writes-and-idempotency.md). [ADR-0008](0008-incremental-and-state.md) and [ADR-0027](0027-incremental-models.md) describe the watermark incrementals, which stay as they are.
 

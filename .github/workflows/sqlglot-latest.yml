@@ -1,0 +1,30 @@
+name: sqlglot-latest
+
+# The supported range of sqlglot is bounded by major version (ADR-0060). This weekly job runs the
+# lineage tests against the newest release, ignoring the range, so a break shows before the range
+# is widened. It is not a required check.
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  lineage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Install the project with the newest sqlglot
+        run: |
+          uv sync --locked --all-packages
+          uv pip install --upgrade sqlglot
+          uv pip list | grep -i sqlglot
+      - name: Lineage tests
+        run: uv run --no-sync pytest -q -p no:cacheprovider tests/lineage tests/plan/test_column_lineage.py tests/engine/test_sqlnames.py

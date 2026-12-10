@@ -77,6 +77,10 @@ class PlanNode(_Frozen):
     sql: PlanSql | None = None
     """Absent unless the model's function passes a string literal to `ctx.sql`. Never part of
     the plan hash."""
+    column_lineage: dict[str, Any] | None = None
+    """Since 1.7 (ADR-0060): per output column, the input columns that feed it, and the ones that
+    shape its rows. Written by `compile` and `lineage` only, absent otherwise; never part of the
+    plan hash."""
     reads: tuple[str, ...] | None = None
     """Since 1.4 (ADR-0069): sorted aliases bound only by reads in the body, never passed as
     arguments. Absent when empty; hashed when present."""

@@ -77,4 +77,5 @@ run an older minor, upgrade to the latest one to get fixes.
 
 | Item | Deprecated in | Replacement | Earliest removal |
 | ---- | ------------- | ----------- | ---------------- |
+| `write.on_schema_change` | 1.6 | `write.schema_contract` ([guide](../guide/write-strategies.md#schema_contract)) | 2.0 |
 | `sources` as a mapping | 1.4 | a list of groups with `name` ([how to migrate](../guide/migrate-1.x.md#sources-as-a-list)) | 2.0 |

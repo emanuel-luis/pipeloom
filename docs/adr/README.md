@@ -1,6 +1,6 @@
 # Architecture decision records
 
-Each significant decision is one file here, written as Context, Options, Decision, Consequences, Status and Date (see [0000-template.md](0000-template.md)). Numbers are never reused. A changed decision gets a new ADR that supersedes the old one. The full design is in [architecture.md](../architecture.md).
+Each significant decision is one file here, written as Context, Options, Decision, Consequences, Status and Date (see [0000-template.md](0000-template.md)). Numbers are never reused. A changed decision gets a new ADR that supersedes the old one. The overview is in [architecture.md](../architecture.md) and the full design is in [internals.md](../internals.md).
 
 | Number | Title | Status | Date |
 |---|---|---|---|
@@ -60,12 +60,14 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0054 | [Interval incrementals and the interval ledger](0054-interval-incrementals.md) | Accepted | 2026-11-21 |
 | 0055 | [Canonical dataset identity](0055-canonical-dataset-identity.md) | Accepted | 2026-11-20 |
 | 0056 | [Run outcome fields](0056-run-outcome-fields.md) | Accepted | 2026-11-21 |
+| 0060 | [Column lineage from the manifest](0060-column-lineage.md) | Accepted | 2026-12-06 |
 | 0063 | [Delta targets through delta-rs](0063-delta-targets-delta-rs.md) | Accepted | 2026-12-10 |
 | 0062 | [The MCP server and the UI surface](0062-mcp-and-ui-surface.md) | Accepted | 2026-12-06 |
 | 0076 | [pipeloom-ui, a read-only local viewer](0076-pipeloom-ui.md) | Accepted | 2026-12-06 |
 | 0074 | [ODCS v3 contract export](0074-odcs-export.md) | Accepted | 2026-12-06 |
 | 0073 | [Databricks window parameters and the CLI range](0073-databricks-windows-and-cli-range.md) | Accepted | 2026-12-05 |
 | 0075 | [One read layer for run artifacts](0075-read-layer.md) | Accepted | 2026-12-06 |
+| 0059 | [schema_contract](0059-schema-contract.md) | Accepted | 2026-12-10 |
 | 0071 | [Partition spec and the completeness gate](0071-partition-spec-and-completeness-gate.md) | Accepted | 2026-12-05 |
 | 0072 | [Airflow partitions and watcher settling](0072-airflow-partitions-and-watcher-settling.md) | Accepted | 2026-12-05 |
 | 0061 | [OpenTelemetry sink](0061-opentelemetry-sink.md) | Accepted | 2026-12-06 |
@@ -74,3 +76,4 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0068 | [pandas runs ctx.sql through DuckDB](0068-pandas-sql-through-duckdb.md) | Accepted | 2026-11-21 |
 | 0069 | [ctx.read and ctx.spark: inputs named inside the model body](0069-ctx-read.md) | Accepted | 2026-11-29 |
 | 0070 | [Sources as a list of named groups](0070-sources-as-a-list.md) | Accepted | 2026-11-29 |
+| 0057 | [History checks, reconcile and source freshness](0057-history-checks-and-reconcile.md) | Accepted | 2026-12-06 |

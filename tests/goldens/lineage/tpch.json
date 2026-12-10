@@ -1,0 +1,1127 @@
+{
+  "q01": {
+    "columns": {
+      "avg_qty": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_quantity",
+            "AGGREGATION"
+          ]
+        ]
+      },
+      "count_order": {
+        "complete": true,
+        "sources": []
+      },
+      "l_linestatus": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_linestatus",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "l_returnflag": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_returnflag",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "sum_base_price": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_extendedprice",
+            "AGGREGATION"
+          ]
+        ]
+      },
+      "sum_charge": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_discount",
+            "AGGREGATION"
+          ],
+          [
+            "lineitem",
+            "l_extendedprice",
+            "AGGREGATION"
+          ],
+          [
+            "lineitem",
+            "l_tax",
+            "AGGREGATION"
+          ]
+        ]
+      },
+      "sum_disc_price": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_discount",
+            "AGGREGATION"
+          ],
+          [
+            "lineitem",
+            "l_extendedprice",
+            "AGGREGATION"
+          ]
+        ]
+      },
+      "sum_qty": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_quantity",
+            "AGGREGATION"
+          ]
+        ]
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "lineitem",
+        "l_linestatus",
+        "group"
+      ],
+      [
+        "lineitem",
+        "l_returnflag",
+        "group"
+      ],
+      [
+        "lineitem",
+        "l_shipdate",
+        "filter"
+      ]
+    ],
+    "indirect_complete": true
+  },
+  "q02": {
+    "columns": {
+      "n_name": {
+        "complete": true,
+        "sources": [
+          [
+            "nation",
+            "n_name",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "p_mfgr": {
+        "complete": true,
+        "sources": [
+          [
+            "part",
+            "p_mfgr",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "p_partkey": {
+        "complete": true,
+        "sources": [
+          [
+            "part",
+            "p_partkey",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "s_acctbal": {
+        "complete": true,
+        "sources": [
+          [
+            "supplier",
+            "s_acctbal",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "s_address": {
+        "complete": true,
+        "sources": [
+          [
+            "supplier",
+            "s_address",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "s_comment": {
+        "complete": true,
+        "sources": [
+          [
+            "supplier",
+            "s_comment",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "s_name": {
+        "complete": true,
+        "sources": [
+          [
+            "supplier",
+            "s_name",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "s_phone": {
+        "complete": true,
+        "sources": [
+          [
+            "supplier",
+            "s_phone",
+            "IDENTITY"
+          ]
+        ]
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "nation",
+        "n_nationkey",
+        "filter"
+      ],
+      [
+        "nation",
+        "n_regionkey",
+        "filter"
+      ],
+      [
+        "part",
+        "p_partkey",
+        "filter"
+      ],
+      [
+        "part",
+        "p_size",
+        "filter"
+      ],
+      [
+        "part",
+        "p_type",
+        "filter"
+      ],
+      [
+        "partsupp",
+        "ps_partkey",
+        "filter"
+      ],
+      [
+        "partsupp",
+        "ps_suppkey",
+        "filter"
+      ],
+      [
+        "partsupp",
+        "ps_supplycost",
+        "filter"
+      ],
+      [
+        "region",
+        "r_name",
+        "filter"
+      ],
+      [
+        "region",
+        "r_regionkey",
+        "filter"
+      ],
+      [
+        "supplier",
+        "s_nationkey",
+        "filter"
+      ],
+      [
+        "supplier",
+        "s_suppkey",
+        "filter"
+      ]
+    ],
+    "indirect_complete": true
+  },
+  "q03": {
+    "columns": {
+      "l_orderkey": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_orderkey",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "o_orderdate": {
+        "complete": true,
+        "sources": [
+          [
+            "orders",
+            "o_orderdate",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "o_shippriority": {
+        "complete": true,
+        "sources": [
+          [
+            "orders",
+            "o_shippriority",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "revenue": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_discount",
+            "AGGREGATION"
+          ],
+          [
+            "lineitem",
+            "l_extendedprice",
+            "AGGREGATION"
+          ]
+        ]
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "customer",
+        "c_custkey",
+        "filter"
+      ],
+      [
+        "customer",
+        "c_mktsegment",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_orderkey",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_orderkey",
+        "group"
+      ],
+      [
+        "lineitem",
+        "l_shipdate",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_custkey",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_orderdate",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_orderdate",
+        "group"
+      ],
+      [
+        "orders",
+        "o_orderkey",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_shippriority",
+        "group"
+      ]
+    ],
+    "indirect_complete": true
+  },
+  "q04": {
+    "columns": {
+      "o_orderpriority": {
+        "complete": true,
+        "sources": [
+          [
+            "orders",
+            "o_orderpriority",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "order_count": {
+        "complete": true,
+        "sources": []
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "lineitem",
+        "l_comment",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_commitdate",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_discount",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_extendedprice",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_linenumber",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_linestatus",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_orderkey",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_partkey",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_quantity",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_receiptdate",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_returnflag",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_shipdate",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_shipinstruct",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_shipmode",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_suppkey",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_tax",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_orderdate",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_orderkey",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_orderpriority",
+        "group"
+      ]
+    ],
+    "indirect_complete": true
+  },
+  "q05": {
+    "columns": {
+      "n_name": {
+        "complete": true,
+        "sources": [
+          [
+            "nation",
+            "n_name",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "revenue": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_discount",
+            "AGGREGATION"
+          ],
+          [
+            "lineitem",
+            "l_extendedprice",
+            "AGGREGATION"
+          ]
+        ]
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "customer",
+        "c_custkey",
+        "filter"
+      ],
+      [
+        "customer",
+        "c_nationkey",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_orderkey",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_suppkey",
+        "filter"
+      ],
+      [
+        "nation",
+        "n_name",
+        "group"
+      ],
+      [
+        "nation",
+        "n_nationkey",
+        "filter"
+      ],
+      [
+        "nation",
+        "n_regionkey",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_custkey",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_orderdate",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_orderkey",
+        "filter"
+      ],
+      [
+        "region",
+        "r_name",
+        "filter"
+      ],
+      [
+        "region",
+        "r_regionkey",
+        "filter"
+      ],
+      [
+        "supplier",
+        "s_nationkey",
+        "filter"
+      ],
+      [
+        "supplier",
+        "s_suppkey",
+        "filter"
+      ]
+    ],
+    "indirect_complete": true
+  },
+  "q06": {
+    "columns": {
+      "revenue": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_discount",
+            "AGGREGATION"
+          ],
+          [
+            "lineitem",
+            "l_extendedprice",
+            "AGGREGATION"
+          ]
+        ]
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "lineitem",
+        "l_discount",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_quantity",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_shipdate",
+        "filter"
+      ]
+    ],
+    "indirect_complete": true
+  },
+  "q10": {
+    "columns": {
+      "c_acctbal": {
+        "complete": true,
+        "sources": [
+          [
+            "customer",
+            "c_acctbal",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "c_address": {
+        "complete": true,
+        "sources": [
+          [
+            "customer",
+            "c_address",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "c_comment": {
+        "complete": true,
+        "sources": [
+          [
+            "customer",
+            "c_comment",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "c_custkey": {
+        "complete": true,
+        "sources": [
+          [
+            "customer",
+            "c_custkey",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "c_name": {
+        "complete": true,
+        "sources": [
+          [
+            "customer",
+            "c_name",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "c_phone": {
+        "complete": true,
+        "sources": [
+          [
+            "customer",
+            "c_phone",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "n_name": {
+        "complete": true,
+        "sources": [
+          [
+            "nation",
+            "n_name",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "revenue": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_discount",
+            "AGGREGATION"
+          ],
+          [
+            "lineitem",
+            "l_extendedprice",
+            "AGGREGATION"
+          ]
+        ]
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "customer",
+        "c_acctbal",
+        "group"
+      ],
+      [
+        "customer",
+        "c_address",
+        "group"
+      ],
+      [
+        "customer",
+        "c_comment",
+        "group"
+      ],
+      [
+        "customer",
+        "c_custkey",
+        "group"
+      ],
+      [
+        "customer",
+        "c_custkey",
+        "join"
+      ],
+      [
+        "customer",
+        "c_name",
+        "group"
+      ],
+      [
+        "customer",
+        "c_nationkey",
+        "join"
+      ],
+      [
+        "customer",
+        "c_phone",
+        "group"
+      ],
+      [
+        "lineitem",
+        "l_orderkey",
+        "join"
+      ],
+      [
+        "lineitem",
+        "l_returnflag",
+        "filter"
+      ],
+      [
+        "nation",
+        "n_name",
+        "group"
+      ],
+      [
+        "nation",
+        "n_nationkey",
+        "join"
+      ],
+      [
+        "orders",
+        "o_custkey",
+        "join"
+      ],
+      [
+        "orders",
+        "o_orderdate",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_orderkey",
+        "join"
+      ]
+    ],
+    "indirect_complete": true
+  },
+  "q12": {
+    "columns": {
+      "high_line_count": {
+        "complete": true,
+        "sources": [
+          [
+            "orders",
+            "o_orderpriority",
+            "AGGREGATION"
+          ]
+        ]
+      },
+      "l_shipmode": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_shipmode",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "low_line_count": {
+        "complete": true,
+        "sources": [
+          [
+            "orders",
+            "o_orderpriority",
+            "AGGREGATION"
+          ]
+        ]
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "lineitem",
+        "l_commitdate",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_orderkey",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_receiptdate",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_shipdate",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_shipmode",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_shipmode",
+        "group"
+      ],
+      [
+        "orders",
+        "o_orderkey",
+        "filter"
+      ]
+    ],
+    "indirect_complete": true
+  },
+  "q13": {
+    "columns": {
+      "c_count": {
+        "complete": true,
+        "sources": [
+          [
+            "orders",
+            "o_orderkey",
+            "AGGREGATION"
+          ]
+        ]
+      },
+      "custdist": {
+        "complete": true,
+        "sources": []
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "customer",
+        "c_custkey",
+        "group"
+      ],
+      [
+        "customer",
+        "c_custkey",
+        "join"
+      ],
+      [
+        "orders",
+        "o_comment",
+        "join"
+      ],
+      [
+        "orders",
+        "o_custkey",
+        "join"
+      ],
+      [
+        "orders",
+        "o_orderkey",
+        "group"
+      ]
+    ],
+    "indirect_complete": true
+  },
+  "q15": {
+    "columns": {
+      "s_address": {
+        "complete": true,
+        "sources": [
+          [
+            "supplier",
+            "s_address",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "s_name": {
+        "complete": true,
+        "sources": [
+          [
+            "supplier",
+            "s_name",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "s_phone": {
+        "complete": true,
+        "sources": [
+          [
+            "supplier",
+            "s_phone",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "s_suppkey": {
+        "complete": true,
+        "sources": [
+          [
+            "supplier",
+            "s_suppkey",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "total_revenue": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_discount",
+            "AGGREGATION"
+          ],
+          [
+            "lineitem",
+            "l_extendedprice",
+            "AGGREGATION"
+          ]
+        ]
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "lineitem",
+        "l_discount",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_extendedprice",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_shipdate",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_suppkey",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_suppkey",
+        "group"
+      ],
+      [
+        "supplier",
+        "s_suppkey",
+        "filter"
+      ]
+    ],
+    "indirect_complete": true
+  },
+  "q18": {
+    "columns": {
+      "c_custkey": {
+        "complete": true,
+        "sources": [
+          [
+            "customer",
+            "c_custkey",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "c_name": {
+        "complete": true,
+        "sources": [
+          [
+            "customer",
+            "c_name",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "o_orderdate": {
+        "complete": true,
+        "sources": [
+          [
+            "orders",
+            "o_orderdate",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "o_orderkey": {
+        "complete": true,
+        "sources": [
+          [
+            "orders",
+            "o_orderkey",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "o_totalprice": {
+        "complete": true,
+        "sources": [
+          [
+            "orders",
+            "o_totalprice",
+            "IDENTITY"
+          ]
+        ]
+      },
+      "total_qty": {
+        "complete": true,
+        "sources": [
+          [
+            "lineitem",
+            "l_quantity",
+            "AGGREGATION"
+          ]
+        ]
+      }
+    },
+    "complete": true,
+    "indirect": [
+      [
+        "customer",
+        "c_custkey",
+        "filter"
+      ],
+      [
+        "customer",
+        "c_custkey",
+        "group"
+      ],
+      [
+        "customer",
+        "c_name",
+        "group"
+      ],
+      [
+        "lineitem",
+        "l_orderkey",
+        "filter"
+      ],
+      [
+        "lineitem",
+        "l_orderkey",
+        "group"
+      ],
+      [
+        "lineitem",
+        "l_quantity",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_custkey",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_orderdate",
+        "group"
+      ],
+      [
+        "orders",
+        "o_orderkey",
+        "filter"
+      ],
+      [
+        "orders",
+        "o_orderkey",
+        "group"
+      ],
+      [
+        "orders",
+        "o_totalprice",
+        "group"
+      ]
+    ],
+    "indirect_complete": true
+  }
+}

@@ -1,6 +1,6 @@
 # ADR-0009: Expectations and quarantine
 
-Architecture: [Section 10, Data quality](../architecture.md#10-data-quality)
+Architecture: [Section 10, Data quality](../internals.md#10-data-quality)
 
 ## Context
 

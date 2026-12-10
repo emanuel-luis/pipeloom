@@ -20,6 +20,59 @@
       "title": "AcceptedValuesCheck",
       "type": "object"
     },
+    "AnomalyConfig": {
+      "additionalProperties": false,
+      "description": "A z-score over the same check's values in comparable earlier runs (ADR-0057).",
+      "properties": {
+        "sigma": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 3.0,
+          "description": "The check fails when the score is above this in absolute value.",
+          "title": "Sigma"
+        },
+        "warmup": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 7,
+          "description": "Fewer baseline points than this give no verdict.",
+          "title": "Warmup"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 14,
+          "description": "Comparable runs the baseline holds at most.",
+          "title": "Window"
+        }
+      },
+      "title": "AnomalyConfig",
+      "type": "object"
+    },
     "ArtifactsConfig": {
       "additionalProperties": false,
       "properties": {
@@ -53,6 +106,42 @@
         }
       },
       "title": "ArtifactsConfig",
+      "type": "object"
+    },
+    "ChangeThreshold": {
+      "additionalProperties": false,
+      "description": "A comparison of a number against `value` (the shared Threshold of ADR-0057).",
+      "properties": {
+        "op": {
+          "enum": [
+            "<",
+            "<=",
+            ">",
+            ">=",
+            "==",
+            "!="
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "op",
+        "value"
+      ],
+      "title": "ChangeThreshold",
       "type": "object"
     },
     "CheckConfig": {
@@ -1080,6 +1169,30 @@
     "RowCountCheck": {
       "additionalProperties": false,
       "properties": {
+        "anomaly": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnomalyConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6: the count must not be a z-score outlier of the comparable runs."
+        },
+        "change_vs_last": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChangeThreshold"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6: the absolute relative change from the last comparable run must pass this."
+        },
         "max": {
           "anyOf": [
             {
@@ -1114,6 +1227,67 @@
         }
       },
       "title": "RowCountCheck",
+      "type": "object"
+    },
+    "SchemaContractConfig": {
+      "additionalProperties": false,
+      "description": "What a schema change does, per kind of change (ADR-0059). An entity left unset is `evolve`.\n\n`drop_value` discards the change and keeps the target's shape: the new column is dropped,\nor the batch column is cast to the target's type. Not for `new_table`, which has nothing to\nkeep.",
+      "properties": {
+        "new_column": {
+          "anyOf": [
+            {
+              "enum": [
+                "evolve",
+                "fail",
+                "drop_value"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The batch has a column the target lacks. `fail` also rejects a removed column.",
+          "title": "New Column"
+        },
+        "new_table": {
+          "anyOf": [
+            {
+              "enum": [
+                "evolve",
+                "fail"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The target does not exist yet. `fail` rejects the first build.",
+          "title": "New Table"
+        },
+        "type_change": {
+          "anyOf": [
+            {
+              "enum": [
+                "evolve",
+                "fail",
+                "drop_value"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A column has another type. `evolve` accepts only a lossless widening.",
+          "title": "Type Change"
+        }
+      },
+      "title": "SchemaContractConfig",
       "type": "object"
     },
     "SinkBlock": {
@@ -1465,6 +1639,18 @@
           "description": "File or table format; replaces the group format.",
           "title": "Format"
         },
+        "freshness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FreshnessCheck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6: the newest value of `column` must be younger than `max_age` (ADR-0057)."
+        },
         "location": {
           "anyOf": [
             {
@@ -1604,6 +1790,18 @@
           "default": null,
           "description": "File or table format; replaces the group format.",
           "title": "Format"
+        },
+        "freshness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FreshnessCheck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6: the newest value of `column` must be younger than `max_age` (ADR-0057)."
         },
         "location": {
           "anyOf": [
@@ -2117,7 +2315,7 @@
         },
         "on_schema_change": {
           "default": "fail",
-          "description": "Policy when the output schema differs from the target.",
+          "description": "Policy when the output schema differs from the target. Deprecated since 1.6 (PLV050):\nuse `schema_contract`, which wins when both are set.",
           "enum": [
             "fail",
             "ignore",
@@ -2132,6 +2330,18 @@
           "description": "Engine-specific write options.",
           "title": "Options",
           "type": "object"
+        },
+        "schema_contract": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SchemaContractConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6 (ADR-0059): the mode per kind of schema change."
         },
         "strategy": {
           "anyOf": [

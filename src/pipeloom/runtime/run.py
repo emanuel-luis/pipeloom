@@ -99,6 +99,8 @@ class RunOptions:
     data_tests: bool = False
     """Run each model's data tests after its write (`pipeloom build`, ADR-0045). Relationship
     parents then also order the units."""
+    schema_contract: Literal["freeze"] | None = None
+    """`--schema-contract freeze` (ADR-0059)."""
     backfill: Backfill | None = None
     """`pipeloom backfill`: run the selected interval models over this range (ADR-0054)."""
 
@@ -124,8 +126,8 @@ def _unit_parents(plan: Plan, data_tests: bool) -> dict[str, tuple[str, ...]]:
         return parents
     for u, unit in plan.units.items():
         for test in plan.nodes[unit.nodes[-1]].data_tests or ():
-            check = test.check.relationships
-            ref = None if check is None else check.to.ref
+            parent = test.check.parent()
+            ref = None if parent is None else parent.ref
             if ref is not None and ref in plan.units and ref != u:
                 parents[u] = (*parents[u], ref)
     return parents
@@ -488,6 +490,7 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
                 identity=identity,
                 vars=plan.metadata.vars,
                 full_refresh=opts.full_refresh,
+                schema_contract=opts.schema_contract,
                 orchestrator=dict(identity.orchestrator_ids),
                 artifacts_root=paths.root.as_posix(),
                 backfill=opts.backfill,
@@ -585,6 +588,7 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
                         cancel_grace=grace,
                         orchestrator_ids=opts.orchestrator_ids,
                         data_tests=opts.data_tests,
+                        schema_contract=opts.schema_contract,
                         backfill=opts.backfill,
                     ),
                     paths=paths,
@@ -737,6 +741,8 @@ def _finish(
         "defer": opts.defer,
         "data_tests": opts.data_tests,
     }
+    if opts.schema_contract is not None:
+        args["schema_contract"] = opts.schema_contract
     if opts.backfill is not None:
         args["backfill"] = opts.backfill.to_json()
     header = RunHeader(

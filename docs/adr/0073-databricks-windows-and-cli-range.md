@@ -1,6 +1,6 @@
 # ADR-0073: Databricks window parameters and the CLI range
 
-Architecture: [Section 12, The Databricks renderer](../architecture.md)
+Architecture: [Section 12, The Databricks renderer](../internals.md#12-the-databricks-plugin)
 
 Builds on [ADR-0035](0035-databricks-rendering-and-job-lifecycle.md) (rendering, bundles), [ADR-0049](0049-artifact-schemas-and-orchestrator-protocol.md) (orchestrator protocol), [ADR-0054](0054-interval-incrementals.md) (windows, backfill) and [ADR-0071](0071-partition-spec-and-completeness-gate.md) (partition keys). It is the Databricks item of the 1.5 milestone. It amends ADR-0035.
 
