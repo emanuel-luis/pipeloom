@@ -54,6 +54,15 @@ Models are moving from YAML files with SQL or Python bodies to `@model`-decorate
 
 Lineage works for `pipeloom run`, process-boundary runs and runs an orchestrator drives task by task, with stable ids across processes and retries of finalize. Sinks that want the plan get it without reading files, and third-party sinks keep working unchanged. The `columns` field and the hook are additive, so the plugin API stays (0, 5). Column-level lineage, dataset version facets and an input statistics facet are left for later; the `sql` facet is not planned. The Airflow mixin, the Marquez compose file and its check, and the docs guide land with the second half of this item.
 
+## Amendment 2026-12-06: facet pass (1.7)
+
+- **`sql` job facet.** Reversed: models written with `@model` can call `ctx.sql("...")`, and the manifest keeps those literal queries in `nodes[].sql`. The unit job gets `sql` with the queries joined by `;` and the dialect when they all agree. A model without a literal query has no facet.
+- **`columnLineage` dataset facet.** Built from the optional `nodes[].column_lineage`, coded against this shape because the manifest field is added by another change: output column to `{complete, inputs: [{node, column, kind: direct|indirect, subtype}]}`. An input node becomes a dataset through the same naming as inputs; `kind` and `subtype` become the transformation type and subtype. Without the field there is no facet. The accessor `_node_column_lineage` is the only code that knows the shape.
+- **Explicit `lineage` facets.** openlineage-python 1.55 ships a `lineage` dataset facet. The spec pages do not say it supersedes `columnLineage`, the client floor (1.52) predates it, and Marquez and the Airflow provider read `columnLineage`. Only `columnLineage` is emitted; the explicit facet is deferred.
+- **`dataQualityAssertions`, job type, parent and root run, naming** were already done above and are unchanged. Facets use the classes of the pinned client, so their schema URLs are the spec's.
+- **A throwing sink.** A transport that raises, in `emit` or `plan_ready`, is counted by the bus against the sink's budget and never changes the exit code; a test runs the shop project with a transport that always raises.
+- **Export.** `pipeloom openlineage export --run RUN_ID [--output FILE] [--namespace N] [--dataset-namespace N]` replays the run's saved manifest and events (`runs/<run_id>/`) through the sink with the Airflow filter off and writes one OpenLineage event per line. The plugin adds it through `pipeloom.commands` because the core never imports a plugin. The roadmap calls it `lineage export`; it is `openlineage export` so it cannot collide with the core `lineage` command (column lineage). A missing run is PLX118, exit 1. No new codes.
+
 ## Status
 
 Accepted.
