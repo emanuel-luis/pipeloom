@@ -101,11 +101,26 @@ def where(project: ResolvedProject, m: ResolvedModel, field: str, sub: str = "")
     return project.locate_model(m)
 
 
-def _check_model(project: ResolvedProject, m: ResolvedModel, report: Report) -> None:
+def _check_model(
+    project: ResolvedProject, m: ResolvedModel, report: Report, seen: set[object] | None = None
+) -> None:
     c = m.config
     w = c.write
     strategy = effective_strategy(c)
     ctx: dict[str, JsonValue] = {"model": m.name}
+    if "on_schema_change" in w.model_fields_set:
+        loc = where(project, m, "write", "/on_schema_change")
+        key = (loc.file, loc.json_pointer) if seen is not None else None
+        if seen is None or key not in seen:  # a defaults key reaches many models: report it once
+            if seen is not None:
+                seen.add(key)
+            report.add(
+                "PLV050",
+                f"write.on_schema_change is deprecated (model '{m.name}'); it keeps working through 1.x",
+                location=loc,
+                hint="use write.schema_contract: see docs/guide/write-strategies.md",
+                context=ctx,
+            )
 
     def err(code: str, message: str, field: str, hint: str, sub: str = "") -> None:
         report.add(code, message, location=where(project, m, field, sub), hint=hint, context=ctx)
@@ -273,8 +288,8 @@ def _check_data_tests(pg: ProjectGraph, ephemeral: frozenset[str], report: Repor
     intermediate = {u for u, m in project.models.items() if m.config.materialized == "intermediate"}
 
     def parent_of(test: DataTestConfig) -> str | None:
-        rel = test.check.relationships
-        return None if rel is None or rel.to.ref is None else by_name.get(rel.to.ref)
+        to = test.check.parent()
+        return None if to is None or to.ref is None else by_name.get(to.ref)
 
     extra = {
         uid: tuple(p for t in m.entry.data_tests or () if (p := parent_of(t)) is not None)
@@ -346,8 +361,9 @@ def check_semantics(pg: ProjectGraph, report: Report) -> None:
         return (c.catalog or base_catalog, c.schema_ or base_schema)
 
     taken = {(*place(mm.config), mm.name) for mm in project.models.values()}
+    deprecated: set[object] = set()
     for uid, m in project.models.items():
-        _check_model(project, m, report)
+        _check_model(project, m, report, deprecated)
         clash = f"{m.name}__quarantine"
         if (
             m.config.quality.quarantine

@@ -1,6 +1,6 @@
 # ADR-0041: `pipeloom init`
 
-Architecture: [Section 3, Architecture overview](../architecture.md)
+Architecture: [Section 3, Architecture overview](../internals.md#3-layers-and-lifecycle)
 
 ## Context
 

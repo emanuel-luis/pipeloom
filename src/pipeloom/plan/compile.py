@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Mapping
 from dataclasses import replace
 from typing import Any, Literal
 
@@ -11,7 +12,7 @@ from pipeloom.config.models import ResolvedModelConfig
 from pipeloom.config.resolve import ResolvedModel
 from pipeloom.diagnostics import Report
 from pipeloom.engine.protocols import NamingStrategy
-from pipeloom.engine.types import TargetRef
+from pipeloom.engine.types import EngineCapabilities, TargetRef
 from pipeloom.graph.dag import ProjectGraph
 from pipeloom.graph.selectors import CHECKSUM_VERSION, Selection, SelectorError, apply
 from pipeloom.plan.checksums import (
@@ -22,6 +23,7 @@ from pipeloom.plan.checksums import (
     sql_records,
     upstream_digest,
 )
+from pipeloom.plan.lineage import LineageCache, model_lineage, whole
 from pipeloom.plan.manifest import compute_plan_hash, drop_unset, node_checksum
 from pipeloom.plan.model import (
     EnvVar,
@@ -30,6 +32,7 @@ from pipeloom.plan.model import (
     PlanNode,
     PlanSelection,
     PlanSource,
+    PlanSql,
     PluginInfo,
     PythonBody,
 )
@@ -64,6 +67,35 @@ def _config(m: ResolvedModel) -> ResolvedModelConfig:
             "description": None,
         }
     )
+
+
+def _lineage(
+    m: ResolvedModel,
+    sql: PlanSql | None,
+    models: Mapping[str, ResolvedModel],
+    engine_dialect: str | None,
+    cache: LineageCache,
+) -> dict[str, Any] | None:
+    """A model's column lineage; a failure of any kind becomes an incomplete record."""
+    if sql is None:
+        return None
+    inputs = {alias: b.unique_id for alias, b in m.inputs.items()}
+    schema = {}
+    for alias, uid in inputs.items():
+        parent = models.get(uid)
+        if parent is not None and parent.entry.columns:
+            schema[alias] = [c.name for c in parent.entry.columns]
+    try:
+        return model_lineage(
+            [(q.sql, q.dialect) for q in sql.queries],
+            sql.returned,
+            inputs,
+            schema,
+            m.config.sql_dialect or engine_dialect,
+            cache,
+        )
+    except Exception as exc:  # noqa: BLE001 - lineage is advisory: compile must exit 0
+        return whole(f"lineage failed: {type(exc).__name__}")
 
 
 def model_checksums(pg: ProjectGraph) -> dict[str, str]:
@@ -107,11 +139,13 @@ def compile_plan(
     clock: Clock,
     invocation_id: str,
     report: Report,
+    lineage: LineageCache | None = None,
 ) -> Plan | None:
     """Build the plan of a project that passed L0 to L6.
 
     Units and maps always cover the whole graph; `selection` only fills `selection.selected`.
-    Returns None when the selector is invalid (its diagnostic goes to `report`).
+    Returns None when the selector is invalid (its diagnostic goes to `report`). With `lineage`,
+    each model with a literal query gets `column_lineage` (ADR-0060); it never fails the compile.
     """
     project, graph = pg.project, pg.graph
     bound = project.bound
@@ -135,6 +169,9 @@ def compile_plan(
         refs.setdefault(m.site.file, []).append(m.entry.python)
     sql = {f: sql_records((loaded.project_dir / f).read_bytes(), r) for f, r in refs.items()}
     naming: NamingStrategy = bound.plugins["naming"].create()
+    engine = bound.plugins.get("engines")
+    caps = None if engine is None else engine.spec.capabilities
+    engine_dialect = caps.sql_dialect if isinstance(caps, EngineCapabilities) else None
     nodes: dict[str, PlanNode] = {}
     for uid, m in project.models.items():
         body, raw = _body(pg, m)
@@ -159,6 +196,11 @@ def compile_plan(
             checksum_version=CHECKSUM_VERSION,
             sql=sql[m.site.file][m.entry.python],
             reads=tuple(sorted(m.reads)) or None,
+            column_lineage=None
+            if lineage is None
+            else _lineage(
+                m, sql[m.site.file][m.entry.python], project.models, engine_dialect, lineage
+            ),
         )
     sources = {
         uid: PlanSource(

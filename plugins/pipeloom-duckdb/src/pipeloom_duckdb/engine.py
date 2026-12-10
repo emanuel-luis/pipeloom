@@ -68,6 +68,11 @@ def _q(con: Any, sql: str, params: Sequence[Any] | None = None) -> list[tuple[An
     return out
 
 
+def _count_if(cond: str) -> str:
+    """Rows where `cond` holds. DuckDB's `count_if` is NULL over zero rows, this is 0."""
+    return f"count(*) FILTER (WHERE {cond})"
+
+
 def _rel(native: Any) -> Relation:
     return Relation(native, NAME, lazy=True)
 
@@ -419,9 +424,9 @@ class DuckDBSession:
         rows = [c for c in checks if c.kind in ROW_CHECKS]
         marked, flags = self._marked(rel, rows)
         drops = [f for s, f in zip(rows, flags, strict=True) if s.action == "drop"]
-        sums = "".join(f", count_if({ident(f)})" for f in flags)
+        sums = "".join(f", {_count_if(ident(f))}" for f in flags)
         any_drop = " OR ".join(ident(f) for f in drops) or "false"
-        got = self.rows(f"SELECT count(*), count_if({any_drop}){sums} FROM {marked}")[0]
+        got = self.rows(f"SELECT count(*), {_count_if(any_drop)}{sums} FROM {marked}")[0]
         aggregates: dict[str, Any] = {}
         for spec in checks:
             if spec.kind == "row_count":
@@ -513,10 +518,90 @@ class DuckDBSession:
         return _load(found[0][0]) if found else None
 
     def applied_token(self, target: TargetRef, token: str) -> WriteResult | None:
+        if self.catalog.delta_root is not None:
+            from pipeloom.builtins.delta_table import DeltaFsTable
+            from pipeloom.platform import SystemClock
+
+            found = DeltaFsTable(self.catalog.delta_dir(target), clock=SystemClock()).applied(token)
+            return None if found is None else replace(found, skipped=True)
         db = self.catalog.database(target.catalog, create=False)
         return None if db is None else self._applied(db, target, token)
 
+    @staticmethod
+    def _micros(con: Any, table: str) -> str:
+        """Column list of a table with nanosecond timestamps cast to microseconds: Spark cannot read
+        nanosecond Parquet timestamps (ADR-0063)."""
+        return ", ".join(
+            f"{ident(r[0])}::TIMESTAMP AS {ident(r[0])}" if r[1] == "TIMESTAMP_NS" else ident(r[0])
+            for r in _q(con, f"DESCRIBE {table}")
+        )
+
+    def _write_delta(
+        self, rel: Relation, target: TargetRef, cfg: WriteConfig, token: str
+    ) -> WriteResult:
+        """A Delta target (ADR-0063): load the table into a scratch table, run the strategy there,
+        then publish the whole result as one Delta overwrite commit that carries the token."""
+        from pipeloom.builtins.delta_table import DeltaFsTable
+        from pipeloom.builtins.fs_table import FsFile
+        from pipeloom.engine.types import Column
+        from pipeloom.platform import SystemClock
+
+        table = DeltaFsTable(self.catalog.delta_dir(target), clock=SystemClock())
+        with self._use() as con:
+            replay = table.applied(token)
+            if replay is not None:
+                return replace(replay, skipped=True)
+            stage = ident(self._name("stage"))
+            scratch = ident(self._name("scratch"))
+            _q(con, f"CREATE TEMP TABLE {stage} AS SELECT * FROM {self._view(rel)}")
+            part = None
+            try:
+                previous = table.current()
+                if previous is not None:
+                    files = ", ".join(string((table.path / f).as_posix()) for f in previous.files)
+                    _q(
+                        con,
+                        f"CREATE TABLE {scratch} AS "
+                        f"SELECT * FROM read_parquet([{files}], union_by_name = true)",
+                    )
+                types = {r[0]: r[1] for r in _q(con, f"DESCRIBE {stage}")}
+                write = _Write(con, scratch, stage, types, cfg, previous is not None)
+                write.check()
+                result = write.run()
+                columns = tuple(
+                    Column(r[0], to_logical(r[1])) for r in _q(con, f"DESCRIBE {scratch}")
+                )
+                part = table.new_file("parquet")
+                n = int(_q(con, f"SELECT count(*) FROM {scratch}")[0][0])
+                _q(
+                    con,
+                    f"COPY (SELECT {self._micros(con, scratch)} FROM {scratch}) "
+                    f"TO {string(part.as_posix())} (FORMAT parquet)",
+                )
+                result = replace(result, commit_meta=dict(cfg.commit_meta))
+                commit = table.commit(
+                    mode="overwrite",
+                    files=[part],
+                    columns=columns,
+                    rows=n,
+                    token=token,
+                    result=result,
+                    file_info={part.name: FsFile(n)},
+                    expected_version=0 if previous is None else previous.version,
+                )
+                self.catalog.publish(target, [(table.path / f).as_posix() for f in commit.files])
+                return commit.result
+            except BaseException:
+                if part is not None:
+                    table.discard([part])
+                raise
+            finally:
+                _q(con, f"DROP TABLE IF EXISTS {stage}")
+                _q(con, f"DROP TABLE IF EXISTS {scratch}")
+
     def write(self, rel: Relation, target: TargetRef, cfg: WriteConfig, token: str) -> WriteResult:
+        if self.catalog.delta_root is not None:
+            return self._write_delta(rel, target, cfg, token)
         with self._use() as con:
             db = self.catalog.database(target.catalog)
             assert db is not None
@@ -763,9 +848,9 @@ class _Write:
         matched = f"target.{ident(keys[0])} IS NOT NULL"
         inserted, updated, deleted = _q(
             self.con,
-            f"SELECT count_if(NOT ({matched}) AND NOT {is_del}), "
-            f"count_if({matched} AND {cond} AND NOT {is_del}), "
-            f"count_if({matched} AND {cond} AND {is_del}) "
+            f"SELECT {_count_if(f'NOT ({matched}) AND NOT {is_del}')}, "
+            f"{_count_if(f'{matched} AND {cond} AND NOT {is_del}')}, "
+            f"{_count_if(f'{matched} AND {cond} AND {is_del}')} "
             f"FROM {self.stage} AS source LEFT JOIN {self.target} AS target ON {on}",
         )[0]
         cols = list(self.types)
@@ -818,9 +903,9 @@ class _Write:
         matched = f"target.{ident(keys[0])} IS NOT NULL"
         deleted, changed, inserted = _q(
             self.con,
-            f"SELECT count_if({matched} AND {is_del}), "
-            f"count_if({matched} AND NOT {is_del} AND NOT ({same})), "
-            f"count_if(NOT {is_del} AND (NOT ({matched}) OR NOT ({same}))) "
+            f"SELECT {_count_if(f'{matched} AND {is_del}')}, "
+            f"{_count_if(f'{matched} AND NOT {is_del} AND NOT ({same})')}, "
+            f"{_count_if(f'NOT {is_del} AND (NOT ({matched}) OR NOT ({same}))')} "
             f"FROM {self.stage} AS source LEFT JOIN {self.target} AS target ON {on}",
         )[0]
         _q(

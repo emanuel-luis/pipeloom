@@ -1,6 +1,6 @@
 # ADR-0007: Data handoff: execution units, inlining, intermediates
 
-Architecture: [Section 8, ADR-0007](../architecture.md#8-execution-and-scheduler)
+Architecture: [Section 8, ADR-0007](../internals.md#8-execution-and-scheduler)
 
 ## Context
 

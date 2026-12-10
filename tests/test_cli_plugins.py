@@ -91,7 +91,7 @@ def test_plugins_list_check_imports_and_reports_api() -> None:
     # A command entry has no plugin API version, and an installed plugin may add one.
     rows = [r for r in json.loads(result.stdout) if r["group"] != "commands"]
     assert result.exit_code == 0
-    assert {r["api"] for r in rows} == {"1.2"} and {r["status"] for r in rows} == {"ok"}
+    assert {r["api"] for r in rows} == {"1.3"} and {r["status"] for r in rows} == {"ok"}
     text = run(["plugins", "list", "--check"]).stdout.splitlines()[0].split()
     assert text[-2:] == ["API", "STATUS"]
 

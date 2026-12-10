@@ -1,0 +1,26 @@
+files:
+  pipeloom.yml: |
+    config_version: 1
+    name: shop
+    python_paths:
+    - src
+    - .
+    targets:
+      dev:
+        engine:
+          kind: memory
+          root: store
+        catalog:
+          kind: memory
+          root: store
+        naming:
+          kind: none
+  models/m.py: |
+    from pipeloom import model
+
+
+    @model(
+        write={"strategy": "append", "on_schema_change": "ignore"},
+    )
+    def a(ctx):
+        return ctx.sql("select 1 as id")

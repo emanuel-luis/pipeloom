@@ -1,0 +1,22 @@
+[
+  {
+    "schema": "pipeloom.event/1",
+    "run_id": null,
+    "seq": 2,
+    "type": "diagnostic",
+    "level": "warning",
+    "unit_id": null,
+    "model": null,
+    "attempt": null,
+    "data": {
+      "code": "PLQ355",
+      "severity": "warning",
+      "message": "Column blob of orders: type binary has no ODCS logical type; only physicalType is set.",
+      "hint": null,
+      "location": null,
+      "context": {},
+      "explain_url": "https://emanuel-luis.github.io/pipeloom/latest/reference/errors/#plq355"
+    },
+    "context": {}
+  }
+]

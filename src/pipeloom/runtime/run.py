@@ -99,8 +99,13 @@ class RunOptions:
     data_tests: bool = False
     """Run each model's data tests after its write (`pipeloom build`, ADR-0045). Relationship
     parents then also order the units."""
+    schema_contract: Literal["freeze"] | None = None
+    """`--schema-contract freeze` (ADR-0059)."""
     backfill: Backfill | None = None
     """`pipeloom backfill`: run the selected interval models over this range (ADR-0054)."""
+    skip_unchanged: bool = False
+    """Skip a unit whose fingerprint and target are as its last successful run left them
+    (`--skip-unchanged`, ADR-0058)."""
 
     def __post_init__(self) -> None:
         if self.defer and self.state is None:
@@ -124,8 +129,8 @@ def _unit_parents(plan: Plan, data_tests: bool) -> dict[str, tuple[str, ...]]:
         return parents
     for u, unit in plan.units.items():
         for test in plan.nodes[unit.nodes[-1]].data_tests or ():
-            check = test.check.relationships
-            ref = None if check is None else check.to.ref
+            parent = test.check.parent()
+            ref = None if parent is None else parent.ref
             if ref is not None and ref in plan.units and ref != u:
                 parents[u] = (*parents[u], ref)
     return parents
@@ -488,6 +493,7 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
                 identity=identity,
                 vars=plan.metadata.vars,
                 full_refresh=opts.full_refresh,
+                schema_contract=opts.schema_contract,
                 orchestrator=dict(identity.orchestrator_ids),
                 artifacts_root=paths.root.as_posix(),
                 backfill=opts.backfill,
@@ -585,7 +591,9 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
                         cancel_grace=grace,
                         orchestrator_ids=opts.orchestrator_ids,
                         data_tests=opts.data_tests,
+                        schema_contract=opts.schema_contract,
                         backfill=opts.backfill,
+                        skip_unchanged=opts.skip_unchanged,
                     ),
                     paths=paths,
                     bus=bus,
@@ -616,6 +624,7 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
                         redactor=project.redactor,
                         deferred=deferred,
                         data_tests=opts.data_tests,
+                        skip_unchanged=opts.skip_unchanged,
                     )
                     executor = ThreadExecutor(
                         runner.run_unit,
@@ -737,8 +746,12 @@ def _finish(
         "defer": opts.defer,
         "data_tests": opts.data_tests,
     }
+    if opts.schema_contract is not None:
+        args["schema_contract"] = opts.schema_contract
     if opts.backfill is not None:
         args["backfill"] = opts.backfill.to_json()
+    if opts.skip_unchanged:
+        args["skip_unchanged"] = True
     header = RunHeader(
         run_id=rt.run_id,
         parent_run_id=opts.parent_run_id,

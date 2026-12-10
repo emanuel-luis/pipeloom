@@ -5,14 +5,13 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable, Mapping, Sequence
-from datetime import datetime
 from pathlib import Path
 from typing import Any, TypeVar
 
 import click
 
 from pipeloom.api import Project, ProjectOptions
-from pipeloom.artifacts.results import RESULTS_SCHEMA
+from pipeloom.artifacts.read import ArtifactReader
 from pipeloom.cli._events import Invocation
 from pipeloom.cli._options import (
     log_format_option,
@@ -73,32 +72,27 @@ def _artifact_runs(
 ) -> dict[str, tuple[RunRecord, list[dict[str, Any]]]]:
     """The finished runs of the bound project and target under the artifacts root, with their
     result rows. Folders without a readable run_results.json (running, crashed) are skipped."""
-    project, target = bound.loaded.config.name, bound.target
-    out: dict[str, tuple[RunRecord, list[dict[str, Any]]]] = {}
-    for path in sorted((artifacts_root(bound, project_dir) / "runs").glob("*/run_results.json")):
-        try:
-            doc = json.loads(path.read_bytes().decode("utf-8"))
-            if doc.get("schema") != RESULTS_SCHEMA:
-                continue
-            run = doc["run"]
-            record = RunRecord(
-                run_id=run["run_id"],
-                project=run["project"],
-                target=run["target"],
-                plan_hash=run["plan_hash"],
-                status=run["status"],
-                started_at=datetime.fromisoformat(run["started_at"]),
-                ended_at=codec.dt_load(run["ended_at"]),
-                parent_run_id=run.get("parent_run_id"),
-                invocation_ids=tuple(run.get("invocation_ids") or ()),
-                counts=dict(run["counts"]),
-            )
-            rows = list(doc["results"])
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            continue
-        if record.project == project and record.target == target:
-            out[record.run_id] = (record, rows)
-    return out
+    found = ArtifactReader(artifacts_root(bound, project_dir)).runs(
+        bound.loaded.config.name, bound.target
+    )
+    return {
+        run_id: (
+            RunRecord(
+                run_id=r.summary.run_id,
+                project=r.summary.project,
+                target=r.summary.target,
+                plan_hash=r.summary.plan_hash,
+                status=r.summary.status,  # type: ignore[arg-type]
+                started_at=r.summary.started_at,
+                ended_at=r.summary.ended_at,
+                parent_run_id=r.summary.parent_run_id,
+                invocation_ids=r.summary.invocation_ids,
+                counts=r.summary.counts,
+            ),
+            list(r.rows),
+        )
+        for run_id, r in found.items()
+    }
 
 
 def _unit(run_id: str, row: Mapping[str, Any]) -> UnitRecord:

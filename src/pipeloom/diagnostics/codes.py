@@ -434,7 +434,7 @@ _ACTIVE_03: Final = (
         "PLM202",
         E,
         "Schema change rejected",
-        "The batch schema differs from the existing target and the model's on_schema_change policy does not allow it.",
+        "The batch schema differs from the existing target and the model's schema_contract (or the deprecated on_schema_change policy) does not allow it, or the target does not exist and new_table is fail, or the run used --schema-contract freeze.",
     ),
     (
         "PLM206",
@@ -855,6 +855,18 @@ _ACTIVE_12: Final = (
         "Table diff failed",
         "pipeloom diff could not read or compare the two relations: a table is missing, a key column is missing on one side, or the engine's frames are not supported by the portable comparison. The message names the cause. Exit code 1.",
     ),
+    (
+        "PLX140",
+        E,
+        "Source freshness cannot be read",
+        "pipeloom sources freshness could not read a source or its freshness column: the source is missing, the column is not in it, or the engine failed. The message names the source. Exit code 1.",
+    ),
+    (
+        "PLQ340",
+        E,
+        "Source is stale",
+        "The newest value of a source's freshness column is older than its max_age, or the column holds no value. pipeloom sources freshness exits 1. Load the source again, or raise max_age if the source is meant to be that old.",
+    ),
 )
 
 
@@ -983,6 +995,28 @@ _RESERVED: Final = (
     ("PLD002", E, "Submit task limit (never emitted, PLD001 covers it)", "0.4"),
 )
 
+# Active since 1.6.
+_ACTIVE_16: Final = (
+    (
+        "PLV050",
+        W,
+        "on_schema_change is deprecated",
+        "A model sets write.on_schema_change. Since 1.6 (ADR-0059) the schema change rules are write.schema_contract, with a mode (evolve, fail or drop_value) per kind of change: new_table, new_column and type_change. on_schema_change keeps working through 1.x and maps onto the contract; when both are set, schema_contract wins. A new major may remove it. Reported once per model, at its on_schema_change key. A warning never fails a command.",
+    ),
+    (
+        "PLQ355",
+        W,
+        "Column type has no ODCS logical type",
+        "pipeloom contract export (ADR-0074) found a contract column whose type (binary, null or duration) has no ODCS logical type. The column is exported with its physicalType only. The contract is still valid ODCS.",
+    ),
+    (
+        "PLQ356",
+        W,
+        "Check not exported to ODCS",
+        "pipeloom contract export (ADR-0074) skipped a check ODCS cannot express: freshness, an expr check, a relationships data test, or a range check on a column that is not a declared integer or number. The message names the check. The rest of the contract is exported.",
+    ),
+)
+
 # Codes no longer emitted, by the version that retired them. They keep their entry (codes are
 # never reused) but have no case file.
 _RETIRED: Final[Mapping[str, str]] = {
@@ -1010,6 +1044,7 @@ def _build() -> Mapping[str, CodeInfo]:
         ("1.3", _ACTIVE_13),
         ("1.4", _ACTIVE_14),
         ("1.5", _ACTIVE_15),
+        ("1.6", _ACTIVE_16),
     ):
         for code, sev, title, expl in table:
             retired = _RETIRED.get(code)

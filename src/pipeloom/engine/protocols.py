@@ -264,6 +264,19 @@ class Catalog(Protocol):
 
 
 @runtime_checkable
+class VersionedCatalog(Protocol):
+    """Optional catalog member, plugin API (1, 3) (ADR-0058). `build --skip-unchanged` reads it.
+
+    `data_version` is an opaque string that changes whenever the target's data changes (a Delta
+    table version, a commit id, a content hash), and None when the target is missing or the
+    catalog cannot tell. A catalog without this method is valid: units that depend on it
+    always run.
+    """
+
+    def data_version(self, target: TargetRef) -> str | None: ...
+
+
+@runtime_checkable
 class SecretProvider(Protocol):
     def resolve(self, path: str) -> str: ...
 

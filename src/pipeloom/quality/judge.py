@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any, Literal
 
 from pipeloom.diagnostics import JsonValue
 from pipeloom.engine.types import ROW_CHECKS, ExpectationSpec, QualityCounts
+from pipeloom.quality.history import history_failure
 
 MAX_DROP_RATIO = "max_drop_ratio"
 Scope = Literal["batch", "table"]
@@ -67,10 +68,16 @@ def _as_utc(value: Any) -> datetime | None:
     return None
 
 
-def _aggregate(spec: ExpectationSpec, value: Any, now: datetime, scope: Scope) -> ExpectationResult:
+def _aggregate(
+    spec: ExpectationSpec,
+    value: Any,
+    now: datetime,
+    scope: Scope,
+    history: Sequence[float] = (),
+) -> ExpectationResult:
     failed = 0
     shown: JsonValue | None = None
-    if spec.kind in ("unique", "relationships"):  # duplicates or orphans
+    if spec.kind in ("unique", "relationships", "reconcile"):  # duplicates, orphans, differences
         failed = shown = int(value)
     elif spec.kind == "row_count":
         low, high = spec.params.get("min"), spec.params.get("max")
@@ -78,7 +85,7 @@ def _aggregate(spec: ExpectationSpec, value: Any, now: datetime, scope: Scope) -
         bad = (isinstance(low, int | float) and shown < low) or (
             isinstance(high, int | float) and shown > high
         )
-        failed = int(bad)
+        failed = int(bad or history_failure(spec.params, history, shown))
     else:  # freshness: an empty or all-null column fails
         latest = _as_utc(value)
         limit = spec.params.get("max_age")
@@ -99,9 +106,11 @@ def judge(
     max_drop_ratio: float | None,
     cached: bool,
     scope: Scope = "batch",
+    history: Mapping[str, Sequence[float]] | None = None,
 ) -> QualityReport:
     """`row_counts` come from the full output, `agg_counts` from what is kept after the drops
-    (it may be `row_counts` itself when nothing drops). `scope` marks every result."""
+    (it may be `row_counts` itself when nothing drops). `scope` marks every result. `history` maps a
+    row_count check name to its earlier values, newest first (ADR-0057)."""
     total = row_counts.total_rows
     aggregates = {} if agg_counts is None else agg_counts.aggregates
     results: list[ExpectationResult] = []
@@ -114,7 +123,11 @@ def judge(
                 )
             )
         else:
-            results.append(_aggregate(spec, aggregates[spec.name], now, scope))
+            results.append(
+                _aggregate(
+                    spec, aggregates[spec.name], now, scope, (history or {}).get(spec.name, ())
+                )
+            )
     ratio = row_counts.dropped / total if total else 0.0
     failures = [r.name for r in results if r.action == "fail" and r.failed > 0]
     if max_drop_ratio is not None and ratio > max_drop_ratio:

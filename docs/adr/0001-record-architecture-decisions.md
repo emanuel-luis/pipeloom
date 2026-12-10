@@ -4,7 +4,7 @@ Architecture: Where the decision is recorded: `docs/adr/` (this folder).
 
 ## Context
 
-pipeloom is designed before it is built, and plugin authors and contributors need to see why each choice was made, not only what it is. Decisions made in chat or in a pull request thread get lost. The architecture document ([architecture.md](../architecture.md)) holds the full design, but a single long document is hard to amend one decision at a time.
+pipeloom is designed before it is built, and plugin authors and contributors need to see why each choice was made, not only what it is. Decisions made in chat or in a pull request thread get lost. The architecture overview ([architecture.md](../architecture.md)) and the contributor reference ([internals.md](../internals.md)) hold the full design, but a single long document is hard to amend one decision at a time.
 
 ## Options
 

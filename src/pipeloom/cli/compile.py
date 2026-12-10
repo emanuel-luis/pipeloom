@@ -82,6 +82,13 @@ def _summary(plan: Plan) -> PlanCompiled:
     "the manifest hash and the plan counts.",
 )
 @click.option("--warn-error", is_flag=True, help="Exit 1 on warnings too.")
+@click.option(
+    "--lineage/--no-lineage",
+    default=True,
+    show_default=True,
+    help="Write nodes[].column_lineage for models with a literal ctx.sql query (needs the "
+    "sqlglot extra; never part of the plan hash). Results are cached in .pipeloom/cache.",
+)
 def compile_(
     project_dir: Path,
     vars_: dict[str, Any],
@@ -96,6 +103,7 @@ def compile_(
     stable: bool,
     output: str,
     warn_error: bool,
+    lineage: bool,
 ) -> None:
     """Validate the project and write the plan to a manifest file."""
     chosen = cast("Literal['process', 'task'] | None", boundary)
@@ -115,7 +123,7 @@ def compile_(
         if bound is None
         else reference_state(inv, project_dir, state, bound.loaded.config.name, bound)
     )
-    outcome = project.compile(Selection(select, exclude, ref))
+    outcome = project.compile(Selection(select, exclude, ref), lineage=lineage)
     diags = outcome.diagnostics
     if outcome.value is None and any(d.code in USAGE for d in diags):
         inv.finish(diags, 2, bound=bound)

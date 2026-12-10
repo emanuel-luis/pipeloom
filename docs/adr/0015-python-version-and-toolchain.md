@@ -1,6 +1,6 @@
 # ADR-0015: Python 3.11 or newer; click CLI; pydantic v2; hatchling; mypy strict
 
-Architecture: [Section 17, ADR-0015 text, and section 18](../architecture.md#17-adr-list-and-diagrams)
+Architecture: [Internals](../internals.md)
 
 ## Context
 

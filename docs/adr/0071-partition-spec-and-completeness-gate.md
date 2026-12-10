@@ -1,6 +1,6 @@
 # ADR-0071: Partition spec and the completeness gate
 
-Architecture: [Section 9, Write strategies and idempotency](../architecture.md)
+Architecture: [Section 9, Write strategies and idempotency](../internals.md#9-incremental-processing-write-strategies-schema-change)
 
 Builds on [ADR-0054](0054-interval-incrementals.md) (windows, ledger) and [ADR-0056](0056-run-outcome-fields.md) (skip reasons). The 1.5 roadmap named ADR-0056 for this item; the work is large enough for its own record, so it takes the next free number outside the range the roadmap reserves.
 

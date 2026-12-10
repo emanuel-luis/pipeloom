@@ -1,6 +1,6 @@
 # ADR-0037: Airflow packaging and rendering
 
-Architecture: [Section 13, The Airflow plugin](../architecture.md#13-the-airflow-plugin)
+Architecture: [Section 13, The Airflow plugin](../internals.md#13-the-airflow-plugin)
 
 Amends [ADR-0005](0005-packaging.md) and [ADR-0012](0012-airflow-rendering-and-modes.md).
 

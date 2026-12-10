@@ -34,6 +34,10 @@ def _spec(e: ExpectationConfig) -> ExpectationSpec:
         elif check.row_count is not None:
             kind = "row_count"
             params = {"min": check.row_count.min, "max": check.row_count.max}
+            if check.row_count.change_vs_last is not None:
+                params["change_vs_last"] = check.row_count.change_vs_last.model_dump()
+            if check.row_count.anomaly is not None:
+                params["anomaly"] = check.row_count.anomaly.model_dump()
         else:
             assert check.freshness is not None
             kind, cols = "freshness", (check.freshness.column,)
@@ -52,7 +56,18 @@ def build_data_specs(tests: Sequence[DataTestConfig]) -> tuple[ExpectationSpec, 
     out: list[ExpectationSpec] = []
     for t in tests:
         c = t.check
-        if c.relationships is not None:
+        if c.reconcile is not None:
+            r = c.reconcile
+            out.append(
+                ExpectationSpec(
+                    t.name,
+                    "reconcile",
+                    t.on_violation,
+                    (*r.group_by, *([r.measure] if r.measure and r.agg != "count" else [])),
+                    {},
+                )
+            )
+        elif c.relationships is not None:
             rel = c.relationships
             out.append(
                 ExpectationSpec(

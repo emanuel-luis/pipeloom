@@ -49,6 +49,8 @@ job's start time. The value needs a UTC offset (`2026-11-05T03:00:00+00:00` or a
 needs `--run-id`. Giving a different value for a run id that already has a start is PLX108 and
 exit code 2. The Spark engine derives its Delta write version from this time.
 
+`--schema-contract freeze` fails any new column, removed column or type change (ADR-0059), for CI. It also applies to models that replace the table (`overwrite`), but not to views; `--full-refresh` runs are exempt, as they rebuild the table. A retry of a frozen run stays frozen.
+
 `--full-refresh` rebuilds append tables from scratch. It takes an optional `true` or `false`, so
 an orchestrator can pass a templated value.
 
@@ -130,6 +132,21 @@ The dev loop:
 ```bash
 pipeloom run --target dev --state state -s "state:modified+" --defer
 ```
+
+## Skipping unchanged models
+
+`pipeloom build --skip-unchanged` (also on `run`) skips a model whose code (its file and every Python file under `python_paths`), config, upstream
+fingerprints and input data versions are those of its last successful run and whose table is still
+there. The row in `run_results.json` has status `skipped` and reason `up_to_date`, with no warning;
+children run as after a success. A second identical build runs nothing.
+
+When a model runs anyway, an info log line `skip-unchanged: runs because ...` says why. That
+happens on a full refresh, a backfill, an interval model, a first run, a changed input, a missing
+or rewritten table, and any input whose catalog reports no data version (DuckDB reports none yet).
+External writes are detected only when the catalog reports a version, and code that reads the
+clock, random numbers or remote services is not detected, so leave the flag off for such models.
+A plain run without the flag invalidates the stamps of the models it runs. A run with data tests on does not skip a model whose last stamp was written without them. `pipeloom retry` does not inherit the flag. The design is in
+[ADR-0058](../adr/0058-skip-unchanged.md).
 
 ## Reviewing a change: plan --diff
 
@@ -277,3 +294,17 @@ These commands write no data. The flags of each are in the
   distributions provide is PLU002 and exit 1.
 - `pipeloom schema export --out DIR` writes the JSON Schemas of `pipeloom.yml` and the
   properties files; see [JSON Schema](../reference/schema.md).
+
+## Column lineage
+
+`pipeloom compile` adds `nodes[].column_lineage` to the manifest for every model whose function returns one literal `ctx.sql` query (needs the sqlglot extra; `--no-lineage` leaves it out). Each output column lists the input columns that feed it (kind DIRECT, subtype IDENTITY, TRANSFORMATION or AGGREGATION) and the ones that filter, join, group or window the rows (kind INDIRECT, subtype FILTER, JOIN, GROUP_BY or WINDOW), with `complete: false` when something could not be resolved, for example a star over an input with no declared columns. The field is not part of the plan hash. [ADR-0060](../adr/0060-column-lineage.md) has the rules.
+
+```console
+$ pipeloom lineage --column fct_orders.total --indirect
+fct_orders.total
+  stg_orders.amount
+    orders.amount
+  [FILTER] stg_orders.status
+```
+
+Declare `columns` on a model to give its consumers the column names that make `select *` and joins resolvable.

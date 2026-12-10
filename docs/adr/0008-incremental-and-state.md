@@ -1,6 +1,6 @@
 # ADR-0008: Incremental key, watermark state, strategies
 
-Architecture: [Section 9, Incremental processing, write strategies, schema change](../architecture.md#9-incremental-processing-write-strategies-schema-change)
+Architecture: [Section 9, Incremental processing, write strategies, schema change](../internals.md#9-incremental-processing-write-strategies-schema-change)
 
 ## Context
 

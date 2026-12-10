@@ -1,6 +1,5 @@
-# The orchestrator protocol: compile once and read the unit graph, run one task per unit in
-# order, always run finalize. Every invocation shares one artifacts root. Illustrates
-# docs/guide/orchestrators.md and ADR-0049.
+# The orchestrator protocol: compile once, read the unit graph, run one task per unit in order,
+# always finalize. Every invocation shares one artifacts root.
 ...@_style
 (** -> **)[*].style.font-size: 14
 
@@ -11,10 +10,9 @@ units: "Unit graph" {class: source}
 orch: Orchestrator {class: external}
 task: "run per\nunit" {class: process}
 root: "Artifacts\nroot" {class: store}
-fin: "finalize" {class: process}
+fin: finalize {class: process}
 
-prepare -> units
-units -> orch {class: meta}
+prepare -> units -> orch {class: meta}
 orch -> task: in order
 orch -> fin: always
 task -> root

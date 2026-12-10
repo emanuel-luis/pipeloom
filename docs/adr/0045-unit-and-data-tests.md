@@ -1,6 +1,6 @@
 # ADR-0045: Unit tests, post-write data tests and pipeloom build
 
-Architecture: [Section 4, Configuration, section 5, Validation, section 7, Execution, and section 10, Data quality](../architecture.md)
+Architecture: [Section 4, Configuration, section 5, Validation, section 7, Execution, and section 10, Data quality](../internals.md#4-configuration)
 
 ## Context
 

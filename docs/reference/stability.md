@@ -24,7 +24,9 @@ Within a major version these do not change in a breaking way:
   plugin built for 1.0 keeps loading and simply does not declare `interval_writes`. Plugin API
   1.2 (pipeloom 1.4) adds the capability `spark_session` and the optional `SupportsSparkHandle`
   protocol behind `ctx.spark` ([ADR-0069](../adr/0069-ctx-read.md)); plugins built for 1.0 or
-  1.1 keep loading and have no `ctx.spark`.
+  1.1 keep loading and have no `ctx.spark`. Plugin API 1.3 adds the optional `VersionedCatalog`
+  protocol (`data_version`) behind `build --skip-unchanged`
+  ([ADR-0058](../adr/0058-skip-unchanged.md)); a catalog without it stays valid.
 - The engine conformance kit: the `-p pipeloom.testing.pytest_plugin` plugin, its
   `--pipeloom-harness` option, `EngineContract` and `EngineHarness`, and the kit version in the
   report header. Within 1.x the kit changes only additively: a minor kit version adds cells and
@@ -77,4 +79,5 @@ run an older minor, upgrade to the latest one to get fixes.
 
 | Item | Deprecated in | Replacement | Earliest removal |
 | ---- | ------------- | ----------- | ---------------- |
+| `write.on_schema_change` | 1.6 | `write.schema_contract` ([guide](../guide/write-strategies.md#schema_contract)) | 2.0 |
 | `sources` as a mapping | 1.4 | a list of groups with `name` ([how to migrate](../guide/migrate-1.x.md#sources-as-a-list)) | 2.0 |

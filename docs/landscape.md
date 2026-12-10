@@ -81,7 +81,7 @@ the dbt language server, Soda and Pathway were treated as behavior only, with no
 | DuckDB and DuckLake | Local SQL engine, MERGE, Iceberg writes, lakehouse format | `pipeloom-duckdb` and the demo (1.1). |
 | Polars 2.0 | DataFrame engine | CI against 2.0 now (1.0.x patch). |
 | Narwhals | Frame API over many backends | The portable layer. Cross-engine matrix (1.1). |
-| delta-rs | Delta without Spark | Delta targets and state store (1.9). |
+| delta-rs | Delta without Spark | Delta targets (1.9); a state store follows later. |
 | PyIceberg 0.12.0 | Iceberg catalogs and tables | Stretch in 1.9. Write support is unverified. |
 | Sail | Spark Connect compatible engine | CI recipe (1.1 stretch). |
 

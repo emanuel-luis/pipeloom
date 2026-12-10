@@ -1,6 +1,6 @@
 # ADR-0006: Ready-queue scheduler
 
-Architecture: [Section 8, Execution and scheduler](../architecture.md#8-execution-and-scheduler)
+Architecture: [Section 8, Execution and scheduler](../internals.md#8-execution-and-scheduler)
 
 ## Context
 

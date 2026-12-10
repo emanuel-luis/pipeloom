@@ -1,7 +1,11 @@
-# How pipeloom thinks
+# Core concepts
 
-This page names the moving parts and how they connect. The [glossary](architecture.md#2-glossary) has the short
-definitions; the [architecture](architecture.md) has the full design.
+This page names the moving parts and how they connect. The [glossary](#glossary) at the end has the short
+definitions, the [architecture](architecture.md) shows how the parts fit, and [internals](internals.md) has the
+rules for contributors.
+
+In short: you write models and YAML, pipeloom compiles them into a plan, and a runner executes the plan on an engine
+while one event stream feeds logs, artifacts and lineage.
 
 ## A project
 
@@ -60,7 +64,7 @@ come from the same stream, so they always agree.
 ## Orchestrators
 
 pipeloom does not schedule. It **renders** a plan for an orchestrator, which then runs one unit per task with the same
-command and the same `run_id`, and finishes with `pipeloom finalize`. The Databricks and Airflow plugins do this for
+command and the same `run_id`, and finishes with `pipeloom finalize`. The Databricks, Airflow and Dagster plugins do this for
 you; for anything else, the [orchestrator protocol](guide/orchestrators.md) describes the contract.
 
 ## Plugins
@@ -70,7 +74,44 @@ core never imports a plugin until a config names it, and every engine passes the
 [conformance kit](plugins/writing-an-engine.md).
 
 <figure markdown="span">
-  ![From the author's YAML and @model files to pipeloom core, which runs engines that write tables and state, writes run artifacts, sends events to sinks such as OpenLineage, and renders plans for Databricks and Airflow.](diagrams/context.light.svg#only-light)
-  ![From the author's YAML and @model files to pipeloom core, which runs engines that write tables and state, writes run artifacts, sends events to sinks such as OpenLineage, and renders plans for Databricks and Airflow.](diagrams/context.dark.svg#only-dark)
+  ![From the author's YAML and @model files to pipeloom core, which runs engines that write tables and state, writes run artifacts, sends events to sinks such as OpenLineage, and renders plans for Databricks, Airflow and Dagster.](diagrams/context.light.svg#only-light)
+  ![From the author's YAML and @model files to pipeloom core, which runs engines that write tables and state, writes run artifacts, sends events to sinks such as OpenLineage, and renders plans for Databricks, Airflow and Dagster.](diagrams/context.dark.svg#only-dark)
   <figcaption>The pieces around pipeloom core. Source: <a href="https://github.com/emanuel-luis/pipeloom/blob/main/docs/diagrams/context.d2">context.d2</a>.</figcaption>
 </figure>
+
+## Glossary
+
+- **Project**: a directory with `pipeloom.yml`, Python model modules and properties YAML files.
+- **Model**: a named dataset built from declared inputs. It is a Python function marked with `@model`, and its parameters are its inputs.
+- **Source**: an external table declared in a named group under `sources:` in `pipeloom.yml`. Its id is `source.<project>.<group>.<table>`.
+- **Properties file**: any other YAML file under `model_paths`. It describes and configures models by name and never declares one.
+- **Folder config**: the `models:` tree of `pipeloom.yml`, whose `+key` settings apply to the models of a folder and its subfolders.
+- **Target**: a named runtime environment: engine, catalog, naming, state store.
+- **Materialization**: what a model becomes: `table`, `incremental`, `view`, `ephemeral` or `intermediate`.
+- **Write strategy**: how rows land: `append`, `overwrite`, `replace_partitions`, `merge` or `scd2`.
+- **Plan**: an immutable compiled graph of resolved models.
+- **Execution unit** (unit): one schedulable node of the plan, holding one persisted model plus any ephemeral models inlined into it.
+- **Boundary**: `process` (all units in one process) or `task` (each unit in its own process or orchestrator task).
+- **Manifest**: the serialized plan, `manifest.json`, with its plan hash.
+- **Run**: one execution of a plan, identified by `run_id`.
+- **Invocation**: one process taking part in a run.
+- **Attempt**: one try of a unit.
+- **Watermark**: the high-water value of an incremental key.
+- **Expectation**: a data-quality rule on a batch, with action `warn`, `drop` or `fail`.
+- **Sink**: an event subscriber.
+- **Renderer**: turns a plan into an orchestrator artifact.
+- **Executor**: runs units inside one process.
+- **Plugin API version**: the version of the protocol contract between the core and plugins.
+
+## Lifecycle in short
+
+`load`, `validate schema`, `resolve graph`, `validate plan`, `compile`, `execute`, `finalize`. The first four find
+problems before any data moves; compile freezes the plan and writes the manifest; execute runs the units; finalize
+writes `run_results.json` and commits run state. The [architecture](architecture.md#lifecycle) walks through each stage.
+
+## Where to go next
+
+- [Quickstart](quickstart.md) to run a project.
+- [Write strategies](guide/write-strategies.md) and [incremental models](guide/incremental.md) for how rows land.
+- [Retries and cancellation](guide/retries-and-cancellation.md) and [orchestrators](guide/orchestrators.md) for running in production.
+- [Internals](internals.md) for the contracts behind each part.
