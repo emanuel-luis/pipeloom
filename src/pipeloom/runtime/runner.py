@@ -1959,10 +1959,14 @@ class ModelRunner:
                 "PLM202",
                 "write",
                 exc,
-                f"schema change rejected for model '{node.name}' (schema_contract)"
+                f"schema change rejected for model '{node.name}' (--schema-contract freeze)"
+                if self._rt.schema_contract == "freeze"
+                else f"schema change rejected for model '{node.name}' (schema_contract)"
                 if policy == "schema_contract"
                 else f"schema change rejected for model '{node.name}' (on_schema_change: {exc.policy})",
-                "change the model, or relax write.schema_contract"
+                "change the model, or run without --schema-contract freeze"
+                if self._rt.schema_contract == "freeze"
+                else "change the model, or relax write.schema_contract"
                 if policy == "schema_contract"
                 else "change the model, or set write.on_schema_change to ignore, "
                 "append_new_columns or sync_all_columns",

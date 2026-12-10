@@ -119,3 +119,28 @@ def test_legacy_policies_map_onto_contracts() -> None:
     assert contract_for("fail", None) == LEGACY["fail"]
     frozen = contract_for("sync_all_columns", None, freeze=True)
     assert (frozen.new_table, frozen.new_column, frozen.type_change) == ("evolve", "fail", "fail")
+
+
+def test_freeze_also_applies_to_a_write_that_replaces_the_table(tmp_path: Path) -> None:
+    root = _project(tmp_path, "{strategy: overwrite}", ADD)
+    row = _row(_run(root, "--schema-contract", "freeze"))
+    assert row["status"] == "failed" and row["error"]["code"] == "PLM202"
+    assert "--schema-contract freeze" in row["error"]["message"]
+    assert "without --schema-contract freeze" in row["error"]["hint"]
+
+
+def test_freeze_does_not_stop_a_full_refresh(tmp_path: Path) -> None:
+    root = _project(tmp_path, "{strategy: overwrite}", ADD)
+    assert (
+        _row(_run(root, "--schema-contract", "freeze", "--full-refresh"))["status"] == "succeeded"
+    )
+
+
+def test_retry_keeps_the_freeze(tmp_path: Path) -> None:
+    root = _project(tmp_path, "{strategy: append}", ADD)
+    assert _row(_run(root, "--schema-contract", "freeze"))["status"] == "failed"
+    argv = ["retry", "--project-dir", str(root), "--from", "r1", "--run-id", "r2"]
+    CliRunner().invoke(main, argv, env={"PIPELOOM_TARGET": "", "PIPELOOM_USER": "tester"})
+    doc = json.loads((root / "target/runs/r2/run_results.json").read_bytes())
+    assert doc["args"]["schema_contract"] == "freeze"
+    assert _row(doc)["status"] == "failed"

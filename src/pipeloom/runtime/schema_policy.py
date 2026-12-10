@@ -113,6 +113,8 @@ class Contract:
     new_column: str = "evolve"
     type_change: str = "evolve"
     removed: Literal["keep", "drop", "fail"] = "keep"
+    frozen: bool = False
+    """`--schema-contract freeze`: also applies to writes that replace the table."""
 
 
 LEGACY: Final = {
@@ -142,7 +144,7 @@ def contract_for(
             "fail" if new_column == "fail" else "keep",
         )
     if freeze:
-        return replace(base, new_column="fail", type_change="fail", removed="fail")
+        return replace(base, new_column="fail", type_change="fail", removed="fail", frozen=True)
     return base
 
 
@@ -231,6 +233,8 @@ def resolve_columns(
             )
         return batch, SchemaDiff(()), "none"
     diff = diff_schemas(target, batch)
+    if c.frozen and not full_refresh and not diff.empty:
+        raise SchemaRejected(policy, diff, "the batch schema differs from the target", c)
     if full_refresh or strategy not in KEEPS_ROWS:
         return batch, diff, "none" if diff.empty else "replaced"
     missing = [k for k in keys if k not in {col.name for col in batch}]

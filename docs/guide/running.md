@@ -49,7 +49,7 @@ job's start time. The value needs a UTC offset (`2026-11-05T03:00:00+00:00` or a
 needs `--run-id`. Giving a different value for a run id that already has a start is PLX108 and
 exit code 2. The Spark engine derives its Delta write version from this time.
 
-`--schema-contract freeze` fails any new column, removed column or type change (ADR-0059), for CI.
+`--schema-contract freeze` fails any new column, removed column or type change (ADR-0059), for CI. It also applies to models that replace the table (`overwrite`, views); `--full-refresh` runs are exempt, as they rebuild the table. A retry of a frozen run stays frozen.
 
 `--full-refresh` rebuilds append tables from scratch. It takes an optional `true` or `false`, so
 an orchestrator can pass a templated value.

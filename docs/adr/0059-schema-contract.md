@@ -26,7 +26,7 @@ Builds on [ADR-0056](0056-run-outcome-fields.md) (run_results fields). It is the
 
 **Deprecation.** A model that sets `on_schema_change` gets the warning PLV050 at validate time. It keeps working through 1.x; a new major may remove it.
 
-**Freeze.** `pipeloom run --schema-contract freeze` turns new columns, removed columns and type changes into failures for every model, whatever it sets. The first build of a table is still allowed. The flag is passed on to child processes and recorded in the `args` of run_results.
+**Freeze.** `pipeloom run --schema-contract freeze` turns new columns, removed columns and type changes into failures for every model, whatever it sets. It applies to every strategy, including those that replace the table; a `--full-refresh` run is exempt because it rebuilds the table. The first build of a table is still allowed. `pipeloom retry` carries the flag over from the run it retries. The flag is passed on to child processes and recorded in the `args` of run_results.
 
 **Failures.** A rejected change is PLM202 as before; its message says `schema_contract` when the contract rejected it.
 
