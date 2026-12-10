@@ -74,6 +74,47 @@ fails and tells you to use mode `active`. Classic and Connect cannot share one P
   catalog must exist, and on a local session it must be registered in the Spark conf
   (`spark.sql.catalog.<name>`).
 
+- `iceberg`: Iceberg tables by name in a Spark catalog that holds Iceberg tables (`catalog`
+  option), such as a REST catalog, Unity Catalog's Iceberg REST endpoint or a Hadoop catalog. See
+  [Iceberg tables](#iceberg-tables).
+
+## Iceberg tables
+
+```yaml
+targets:
+  dev:
+    engine:
+      kind: spark
+      mode: local
+      iceberg:                  # local sessions only: a cluster brings its own Iceberg
+        version: "1.12.0"
+        catalogs:
+          lake:
+            type: rest
+            uri: "http://localhost:8181"
+    catalog:
+      kind: iceberg
+      catalog: lake
+```
+
+The engine option `iceberg` is for sessions pipeloom builds (local and local Connect). It adds the
+`iceberg-spark-runtime` jar (fetched when the session starts), the Iceberg SQL extensions and one
+Spark catalog per entry of `catalogs`, whose properties are the Iceberg catalog properties. In a
+session someone else owns, configure the catalog there and name it in the `iceberg` catalog.
+
+All strategies work: `append`, `overwrite`, `merge` (with hard and soft deletes),
+`replace_partitions`, `scd2` and interval windows. The token rides in the snapshot summary, so a
+replayed write returns its stored result. `overwrite` is one `createOrReplace` commit. `replace_partitions` and interval windows work on tables of any partitioning, at different cost. When the table is partitioned by the `partition_by` columns (or the window column) with identity partitions, one commit drops only the files of the replaced partitions. Otherwise (including a table whose partition spec changed and still holds files of the old one) one `MERGE` commit deletes the matching rows and inserts the batch, and it rewrites every data file of the table, so `bytes_written` counts the whole table. A column type change that Iceberg cannot make in place (anything but int to long, float to double or a wider decimal) copies the column through a temporary one, and an interrupted copy is finished by the next write. Limits:
+
+- Iceberg 1.12 publishes runtime jars for Spark 4.0 and 4.1. On another line the session fails
+  and says so. Pin `pyspark` and `delta-spark` to the same line, for example 4.1, because the
+  `local` extra also allows 4.2.
+- No views, and no stale-run guard like PLM207 (Iceberg has no transaction version).
+- Intermediates stay Delta tables at a path, so `delta` must stay on (the default).
+- The `table` state store still writes Delta.
+
+Design: [ADR-0064](../adr/0064-iceberg-on-spark.md).
+
 ## Capabilities
 
 | Capability | Value |
@@ -300,3 +341,7 @@ Spark (for example with `unix_micros`) when the exact instant matters.
 Spark tests opt in with `PIPELOOM_TEST_SPARK=classic` or `connect` and skip otherwise (pyspark,
 `java` on the path and a non-Windows host are needed). Classic and Connect run as two pytest
 invocations. A test that starts a second JVM also needs `PIPELOOM_TEST_SPARK_HEAVY=1`.
+
+The Iceberg contract cells opt in with `PIPELOOM_TEST_SPARK=iceberg` and need Spark 4.0 or 4.1.
+They run on a Hadoop catalog; set `PIPELOOM_TEST_ICEBERG_REST` to the URL of a REST catalog to run
+them there too.

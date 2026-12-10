@@ -126,7 +126,7 @@ Summary by version:
 | 1.6 | Run history does the work | Catch stale or unusual data from run history | Shipped in 1.6.0 |
 | 1.7 | Lineage and telemetry from the manifest | Read column lineage and follow a run as a trace | Shipped in 1.6.0 |
 | 1.8 | One read layer for people and agents | Browse runs in a local viewer and query them from an agent (the UI shipped in 1.6.0) | Shipped in 1.6.0 |
-| 1.9 | Open table formats without a cluster | Write Delta without Spark and Iceberg on Spark | Delta targets shipped in 1.6.0; Iceberg and the Delta state store are planned |
+| 1.9 | Open table formats without a cluster | Write Delta without Spark and Iceberg on Spark | Delta targets shipped in 1.6.0; Iceberg on Spark is merged for the next release; the Delta state store is planned |
 | 1.10 | The editor knows your project | Get diagnostics and completion in the editor | Planned |
 
 ### Delivered
@@ -142,7 +142,7 @@ Summary by version:
 | 1.3 | Delivered in 1.3.0: interval incrementals, interval ledger and `replace_range` writes ([ADR-0054](adr/0054-interval-incrementals.md)), Spark/Delta windows ([ADR-0032](adr/0032-delta-writes-and-idempotency.md) amendment), `pipeloom backfill` and the Migrating within 1.x guide, run outcome fields ([ADR-0056](adr/0056-run-outcome-fields.md)), `on_cursor_value_missing` ([ADR-0027](adr/0027-incremental-models.md) amendment), plugin API (1, 1). The stretch items `sequence_by` and ignore-null updates, an EL-then-T recipe with dlt and SIGTERM process-group signaling did not ship and stay stretch for a later minor |
 | 1.4 | Delivered in 1.4.0: `ctx.read`, `ctx.spark.table` and `ctx.spark.sql` with physical-name resolution ([ADR-0069](adr/0069-ctx-read.md)), sources as a list with `enabled` ([ADR-0070](adr/0070-sources-as-a-list.md)), native DataFrame examples, plugin API (1, 2). This work was added to the plan on 2026-11-29; the partition work planned for 1.4 moves to 1.5 and every later version moves up by one |
 | 1.5 | Delivered in 1.5.0: partition spec and completeness gate ([ADR-0071](adr/0071-partition-spec-and-completeness-gate.md)), `run --partition-key` and experimental Airflow partitioned assets ([ADR-0072](adr/0072-airflow-partitions-and-watcher-settling.md)), Databricks window parameters and CLI range check ([ADR-0073](adr/0073-databricks-windows-and-cli-range.md)), `pipeloom-dagster` ([ADR-0066](adr/0066-dagster-plugin.md)). The stretch items DOCKER mode, the `airflow` secret provider, an orchestrator conformance kit and a Prefect recipe did not ship |
-| 1.6 | Shipped in 1.6.0 together with the items planned for 1.7, 1.8 and the Delta targets of 1.9: history checks and `reconcile` ([ADR-0057](adr/0057-history-checks-and-reconcile.md)), `sources freshness`, `build --skip-unchanged` ([ADR-0058](adr/0058-skip-unchanged.md)), `schema_contract` ([ADR-0059](adr/0059-schema-contract.md)), ODCS export ([ADR-0074](adr/0074-odcs-export.md)), column lineage ([ADR-0060](adr/0060-column-lineage.md)), OpenLineage facets, `pipeloom-otel` ([ADR-0061](adr/0061-opentelemetry-sink.md)), the read layer ([ADR-0075](adr/0075-read-layer.md)), `pipeloom-mcp` ([ADR-0062](adr/0062-mcp-and-ui-surface.md)), `pipeloom-ui` ([ADR-0076](adr/0076-pipeloom-ui.md)) and Delta targets through delta-rs ([ADR-0063](adr/0063-delta-targets-delta-rs.md)). Still planned: the Delta state store, Iceberg on Spark and the language server |
+| 1.6 | Shipped in 1.6.0 together with the items planned for 1.7, 1.8 and the Delta targets of 1.9: history checks and `reconcile` ([ADR-0057](adr/0057-history-checks-and-reconcile.md)), `sources freshness`, `build --skip-unchanged` ([ADR-0058](adr/0058-skip-unchanged.md)), `schema_contract` ([ADR-0059](adr/0059-schema-contract.md)), ODCS export ([ADR-0074](adr/0074-odcs-export.md)), column lineage ([ADR-0060](adr/0060-column-lineage.md)), OpenLineage facets, `pipeloom-otel` ([ADR-0061](adr/0061-opentelemetry-sink.md)), the read layer ([ADR-0075](adr/0075-read-layer.md)), `pipeloom-mcp` ([ADR-0062](adr/0062-mcp-and-ui-surface.md)), `pipeloom-ui` ([ADR-0076](adr/0076-pipeloom-ui.md)) and Delta targets through delta-rs ([ADR-0063](adr/0063-delta-targets-delta-rs.md)). Merged for the next release: Iceberg on Spark ([ADR-0064](adr/0064-iceberg-on-spark.md)). Still planned: the Delta state store and the language server |
 
 The full list per version is in the CHANGELOG and in section 16 of the architecture.
 
@@ -205,7 +205,7 @@ Stretch: `profile` and `test scaffold`.
 
 - Delta targets through delta-rs for polars, pandas and DuckDB. ADR: 0063. Done when: The Delta contract cells pass on polars and DuckDB. A table written by polars reads in Spark with the same schema.
 - Delta state store through delta-rs, so a run on polars, pandas or DuckDB can share state on object storage without Spark.
-- `iceberg` format in pipeloom-spark against UC or REST catalogs, all strategies. ADR: 0064. Done when: Engine contract cells pass on local Spark with a containerized REST catalog.
+- `iceberg` format in pipeloom-spark against UC or REST catalogs, all strategies. ADR: 0064 (merged for the next release, not shipped). Done when: Engine contract cells pass on local Spark with a containerized REST catalog.
 
 Plugin API: unchanged.
 
