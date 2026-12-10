@@ -382,6 +382,12 @@ type = "forbidden"
 source_modules = ["pipeloom"]
 forbidden_modules = ["pipeloom_mcp", "mcp"]
 
+[[tool.importlinter.contracts]]
+name = "The core never imports the language server or pygls"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_lsp", "pygls", "lsprotocol"]
+
 # The server reads artifacts only (ADR-0062): no engine, plugin, runtime or user-code loader.
 [[tool.importlinter.contracts]]
 name = "The MCP server imports no engine, runtime or project loader"
