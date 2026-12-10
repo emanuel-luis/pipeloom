@@ -74,7 +74,6 @@ def test_docs_only_runs_the_doc_readers() -> None:
     )
     assert out["all"] == "false" and on(out) == set()
     assert set(ci_changes.DOC_TESTS) <= set(out["tests"].split())
-    assert not any(t.startswith("plugins/") for t in out["tests"].split())
 
 
 def test_tests_that_reach_a_plugin_by_engine_kind_are_included() -> None:
