@@ -22,6 +22,7 @@ from pipeloom.cli.retry import retry
 from pipeloom.cli.run import run
 from pipeloom.cli.runs import runs
 from pipeloom.cli.schema import schema
+from pipeloom.cli.sources import sources
 from pipeloom.cli.test import unit_tests
 from pipeloom.cli.validate import validate
 
@@ -52,6 +53,7 @@ main.add_command(schema)
 main.add_command(explain)
 main.add_command(plugins)
 main.add_command(diff)
+main.add_command(sources)
 main.add_command(contract)
 
 __all__ = ["main"]
