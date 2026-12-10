@@ -8,6 +8,15 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal
 
+from pipeloom.artifacts.read import (
+    ArtifactReader,
+    CatalogEntry,
+    EventPage,
+    ReadError,
+    RunDocument,
+    RunSummary,
+    catalog,
+)
 from pipeloom.artifacts.reference import load_reference
 from pipeloom.artifacts.table_diff import DiffError, TableDiff, compare
 from pipeloom.config.bind import BoundProject, bind_project
@@ -50,7 +59,19 @@ from pipeloom.secrets.resolve import SecretError, SecretResolver, secret_diagnos
 from pipeloom.validate import validate_project
 from pipeloom.validate.references import check_references
 
-__all__ = ["DiffOutcome", "Project", "ProjectOptions", "TestRunOutcome"]
+__all__ = [
+    "ArtifactReader",
+    "CatalogEntry",
+    "DiffOutcome",
+    "EventPage",
+    "Project",
+    "ProjectOptions",
+    "ReadError",
+    "RunDocument",
+    "RunSummary",
+    "TestRunOutcome",
+    "catalog",
+]
 
 
 @dataclass(frozen=True)

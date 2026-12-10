@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipeloom"
-version = "1.4.1"
+version = "1.5.0"
 description = "Engine-agnostic data pipelines: Python models marked with @model, YAML for the project."
 readme = "README.pypi.md"
 requires-python = ">=3.11"
@@ -32,13 +32,17 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-polars = ["pipeloom-polars==1.4.1"]
-pandas = ["pipeloom-pandas==1.4.1"]
-spark = ["pipeloom-spark[local]==1.4.1"]
-databricks = ["pipeloom-databricks==1.4.1"]
-airflow = ["pipeloom-airflow==1.4.1"]
-openlineage = ["pipeloom-openlineage==1.4.1"]
-duckdb = ["pipeloom-duckdb==1.4.1"]
+polars = ["pipeloom-polars==1.5.0"]
+pandas = ["pipeloom-pandas==1.5.0"]
+spark = ["pipeloom-spark[local]==1.5.0"]
+databricks = ["pipeloom-databricks==1.5.0"]
+airflow = ["pipeloom-airflow==1.5.0"]
+openlineage = ["pipeloom-openlineage==1.5.0"]
+duckdb = ["pipeloom-duckdb==1.5.0"]
+dagster = ["pipeloom-dagster==1.5.0"]
+otel = ["pipeloom-otel==1.5.0"]
+mcp = ["pipeloom-mcp==1.5.0"]
+ui = ["pipeloom-ui==1.5.0"]
 sqlglot = ["sqlglot>=26"]
 
 [project.urls]
@@ -89,7 +93,11 @@ pipeloom-spark = { workspace = true }
 pipeloom-databricks = { workspace = true }
 pipeloom-airflow = { workspace = true }
 pipeloom-openlineage = { workspace = true }
+pipeloom-otel = { workspace = true }
 pipeloom-duckdb = { workspace = true }
+pipeloom-ui = { workspace = true }
+pipeloom-dagster = { workspace = true }
+pipeloom-mcp = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pipeloom"]
@@ -109,7 +117,11 @@ src = [
     "plugins/pipeloom-databricks/src",
     "plugins/pipeloom-airflow/src",
     "plugins/pipeloom-openlineage/src",
+    "plugins/pipeloom-otel/src",
     "plugins/pipeloom-duckdb/src",
+    "plugins/pipeloom-ui/src",
+    "plugins/pipeloom-dagster/src",
+    "plugins/pipeloom-mcp/src",
 ]
 
 [tool.ruff.lint]
@@ -132,8 +144,16 @@ files = [
     "plugins/pipeloom-airflow/tests",
     "plugins/pipeloom-openlineage/src",
     "plugins/pipeloom-openlineage/tests",
+    "plugins/pipeloom-otel/src",
+    "plugins/pipeloom-otel/tests",
     "plugins/pipeloom-duckdb/src",
+    "plugins/pipeloom-ui/src",
     "plugins/pipeloom-duckdb/tests",
+    "plugins/pipeloom-ui/tests",
+    "plugins/pipeloom-dagster/src",
+    "plugins/pipeloom-dagster/tests",
+    "plugins/pipeloom-mcp/src",
+    "plugins/pipeloom-mcp/tests",
 ]
 
 [[tool.mypy.overrides]]
@@ -162,7 +182,7 @@ disallow_subclassing_any = false
 [tool.pytest.ini_options]
 addopts = "-ra --strict-markers --strict-config --import-mode=importlib"
 timeout = 60
-testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests"]
+testpaths = ["tests", "plugins/pipeloom-polars/tests", "plugins/pipeloom-pandas/tests", "plugins/pipeloom-spark/tests", "plugins/pipeloom-databricks/tests", "plugins/pipeloom-airflow/tests", "plugins/pipeloom-openlineage/tests", "plugins/pipeloom-duckdb/tests", "plugins/pipeloom-dagster/tests", "plugins/pipeloom-otel/tests", "plugins/pipeloom-mcp/tests", "plugins/pipeloom-ui/tests"]
 pythonpath = ["."]
 markers = [
     "spark: needs local Spark (PIPELOOM_TEST_SPARK=classic, Linux or macOS, Java)",
@@ -185,11 +205,15 @@ source = [
   "plugins/pipeloom-databricks/src/pipeloom_databricks",
   "plugins/pipeloom-airflow/src/pipeloom_airflow",
   "plugins/pipeloom-openlineage/src/pipeloom_openlineage",
+  "plugins/pipeloom-otel/src/pipeloom_otel",
   "plugins/pipeloom-duckdb/src/pipeloom_duckdb",
+  "plugins/pipeloom-ui/src/pipeloom_ui",
+  "plugins/pipeloom-dagster/src/pipeloom_dagster",
+  "plugins/pipeloom-mcp/src/pipeloom_mcp",
 ]
 
 [tool.importlinter]
-root_packages = ["pipeloom", "pipeloom_databricks", "pipeloom_airflow"]
+root_packages = ["pipeloom", "pipeloom_databricks", "pipeloom_airflow", "pipeloom_dagster", "pipeloom_mcp"]
 include_external_packages = true
 exclude_type_checking_imports = true
 
@@ -312,10 +336,54 @@ source_modules = ["pipeloom"]
 forbidden_modules = ["pipeloom_openlineage", "openlineage"]
 
 [[tool.importlinter.contracts]]
+name = "The core never imports the UI plugin"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_ui"]
+
+[[tool.importlinter.contracts]]
+name = "The core never imports the OpenTelemetry plugin or SDK"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_otel", "opentelemetry"]
+
+[[tool.importlinter.contracts]]
 name = "The core never imports the DuckDB plugin or DuckDB"
 type = "forbidden"
 source_modules = ["pipeloom"]
 forbidden_modules = ["pipeloom_duckdb", "duckdb"]
+
+[[tool.importlinter.contracts]]
+name = "The core never imports the Dagster plugin or Dagster"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_dagster", "dagster"]
+
+[[tool.importlinter.contracts]]
+name = "The core never imports the MCP server or the MCP SDK"
+type = "forbidden"
+source_modules = ["pipeloom"]
+forbidden_modules = ["pipeloom_mcp", "mcp"]
+
+# The server reads artifacts only (ADR-0062): no engine, plugin, runtime or user-code loader.
+[[tool.importlinter.contracts]]
+name = "The MCP server imports no engine, runtime or project loader"
+type = "forbidden"
+source_modules = ["pipeloom_mcp"]
+forbidden_modules = [
+    "pipeloom.runtime",
+    "pipeloom.discovery",
+    "pipeloom.engine",
+    "pipeloom.builtins",
+    "pipeloom.plugins",
+    "pipeloom_polars",
+    "pipeloom_pandas",
+    "pipeloom_spark",
+    "pipeloom_duckdb",
+    "pipeloom_databricks",
+    "pipeloom_airflow",
+]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Only pipeloom.engine.portable imports narwhals"

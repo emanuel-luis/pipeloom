@@ -53,7 +53,15 @@
         "{run_id}",
         "--expect-plan-hash",
         "<plan_hash>"
-      ]
+      ],
+      "file": "models/staging/stg_customers.py",
+      "line": 6,
+      "group_by": {
+        "folder": [
+          "staging"
+        ],
+        "tag": "staging"
+      }
     },
     {
       "unit_id": "stg_orders",
@@ -94,7 +102,15 @@
         "{run_id}",
         "--expect-plan-hash",
         "<plan_hash>"
-      ]
+      ],
+      "file": "models/staging/stg_orders.py",
+      "line": 6,
+      "group_by": {
+        "folder": [
+          "staging"
+        ],
+        "tag": "staging"
+      }
     },
     {
       "unit_id": "dim_customers",
@@ -139,7 +155,15 @@
         "{run_id}",
         "--expect-plan-hash",
         "<plan_hash>"
-      ]
+      ],
+      "file": "models/marts/dim_customers.py",
+      "line": 6,
+      "group_by": {
+        "folder": [
+          "marts"
+        ],
+        "tag": "mart"
+      }
     },
     {
       "unit_id": "stg_payments",
@@ -180,7 +204,15 @@
         "{run_id}",
         "--expect-plan-hash",
         "<plan_hash>"
-      ]
+      ],
+      "file": "models/staging/stg_payments.py",
+      "line": 6,
+      "group_by": {
+        "folder": [
+          "staging"
+        ],
+        "tag": "staging"
+      }
     },
     {
       "unit_id": "fct_orders",
@@ -226,7 +258,15 @@
         "{run_id}",
         "--expect-plan-hash",
         "<plan_hash>"
-      ]
+      ],
+      "file": "models/marts/fct_orders.py",
+      "line": 6,
+      "group_by": {
+        "folder": [
+          "marts"
+        ],
+        "tag": "mart"
+      }
     },
     {
       "unit_id": "rpt_revenue",
@@ -267,7 +307,15 @@
         "{run_id}",
         "--expect-plan-hash",
         "<plan_hash>"
-      ]
+      ],
+      "file": "models/marts/rpt_revenue.py",
+      "line": 6,
+      "group_by": {
+        "folder": [
+          "marts"
+        ],
+        "tag": "untagged"
+      }
     },
     {
       "unit_id": "top_customers",
@@ -308,7 +356,15 @@
         "{run_id}",
         "--expect-plan-hash",
         "<plan_hash>"
-      ]
+      ],
+      "file": "models/marts/top_customers.py",
+      "line": 8,
+      "group_by": {
+        "folder": [
+          "marts"
+        ],
+        "tag": "untagged"
+      }
     }
   ],
   "edges": [

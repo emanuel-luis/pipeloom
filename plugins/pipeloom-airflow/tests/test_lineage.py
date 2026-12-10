@@ -42,7 +42,7 @@ def test_static_facets_come_from_the_manifest(shop: LoadedPlan) -> None:
     assert [i.name for i in inputs] == ["/p/raw/orders"]
     assert [o.name.rsplit(".", 1)[-1] for o in outputs] == ["stg_orders"]
     assert "parent" not in run_facets  # the provider's parent is the DAG run
-    assert set(job_facets) == {"sourceCodeLocation"}
+    assert set(job_facets) == {"sourceCodeLocation", "sql"}  # stg_orders uses a literal ctx.sql
 
 
 def test_hooks_return_empty_lineage_without_pipeloom_openlineage(

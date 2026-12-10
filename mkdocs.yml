@@ -110,8 +110,13 @@ nav:
       - Platforms:
           - Databricks: plugins/databricks.md
           - Airflow: plugins/airflow.md
+          - Local viewer: plugins/ui.md
+          - Dagster: plugins/dagster.md
+          - OpenTelemetry: plugins/otel.md
           - Lineage with OpenLineage: guide/openlineage.md
           - Orchestrator protocol: guide/orchestrators.md
+      - Agents:
+          - MCP server: plugins/mcp.md
   - Reference:
       - Command line: reference/cli.md
       - Databricks commands: reference/databricks-cli.md
