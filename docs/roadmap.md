@@ -125,7 +125,7 @@ Summary by version:
 | 1.5 | Orchestrators run partitions | Run one partition from Airflow, Databricks or Dagster | Delivered |
 | 1.6 | Run history does the work | Catch stale or unusual data from run history | Shipped in 1.6.0 |
 | 1.7 | Lineage and telemetry from the manifest | Read column lineage and follow a run as a trace | Shipped in 1.6.0 |
-| 1.8 | One read layer for people and agents | Browse runs in a local viewer and query them from an agent (the UI ships as 1.8.x) | Shipped in 1.6.0 |
+| 1.8 | One read layer for people and agents | Browse runs in a local viewer and query them from an agent (the UI shipped in 1.6.0) | Shipped in 1.6.0 |
 | 1.9 | Open table formats without a cluster | Write Delta without Spark and Iceberg on Spark | Delta targets shipped in 1.6.0; Iceberg and the Delta state store are planned |
 | 1.10 | The editor knows your project | Get diagnostics and completion in the editor | Planned |
 
@@ -190,13 +190,12 @@ joins system tables through orchestrator_ids (the optional hook takes the next A
 
 ### 1.8: One read layer for people and agents (shipped in 1.6.0)
 
-The read layer and MCP ship first. The UI follows as 1.8.x with its own cut date, so the largest item cannot hold
-the release.
+The read layer, MCP and the UI all shipped in 1.6.0.
 
 - A read layer over manifest, run_results, events by offset, runs and catalog, placed in `pipeloom.artifacts` (below docs in the layer contract) and re-exported from `pipeloom.api`. Docs, UI and MCP all use it. Done when: `docs generate` output is byte-identical before and after the refactor, and `lint-imports` passes.
 - `group_by` in unit_graph (additive /1). File and line already exist on plan nodes. Done when: Goldens updated, and the old goldens still validate.
 - `pipeloom-mcp`: read-only tools (models, runs, node, explain, plan diff, lineage). No tool runs SQL. Artifact text is wrapped as data, the threat is described in SECURITY.md, and the distribution is separate with an import-linter rule that keeps it out of core. No row data unless the user opts in. ADR: 0062. Done when: An MCP client test lists the tools and asserts none mutates.
-- `pipeloom-ui` (1.8.x, moved from 1.1): GET only, 127.0.0.1, run picker, DAG colored by the last run, event tail, `ui export`, path-traversal guard, never imports user code. Host and Origin allowlist, a random session token in the URL, no CORS. ADR: 0076. Done when: A test asserts no non-GET route. A foreign Host is rejected. The traversal fuzz test returns 404, with a Windows corpus (drive letters, backslashes, UNC paths, reserved names, case-insensitive matching). Diffs, partitions, anomalies and lineage for TPC-H are viewable.
+- `pipeloom-ui` (shipped in 1.6.0, moved from 1.1): GET only, 127.0.0.1, run picker, DAG colored by the last run, event tail, `ui export`, path-traversal guard, never imports user code. Host and Origin allowlist, a random session token in the URL, no CORS. ADR: 0076. Done when: A test asserts no non-GET route. A foreign Host is rejected. The traversal fuzz test returns 404, with a Windows corpus (drive letters, backslashes, UNC paths, reserved names, case-insensitive matching). Diffs, partitions, anomalies and lineage for TPC-H are viewable.
 
 Plugin API: unchanged.
 
@@ -314,7 +313,7 @@ Ordered by impact. All were decided on 2026-11-20; each item names the alternati
 
 1. Dagster. Decided 2026-11-20: `pipeloom-dagster` ships as a plugin in 1.5, as the 1.0 roadmap promised. The
    alternative was a recipe over `graph --units --output json` and a plugin only with a co-maintainer.
-2. `pipeloom ui`. Decided 2026-11-20: it moves from 1.1 to 1.8.x and ships as its own distribution that reads the artifact files (ADR-0076). The alternatives
+2. `pipeloom ui`. Decided 2026-11-20: it moves from 1.1 to 1.8 and shipped in 1.6.0 as its own distribution that reads the artifact files (ADR-0076). The alternatives
    were 1.2, or keeping 1.1.
 3. Version order. Decided 2026-11-20: DuckDB and the kit in 1.1, change intelligence in 1.2, intervals in 1.3. The
    alternatives put intervals or change intelligence first.

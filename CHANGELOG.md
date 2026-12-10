@@ -8,11 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [1.6.0] - 2026-12-10
 
-pipeloom 1.6.0 ships the work planned for 1.6 to 1.9 in one release. Run history now drives data checks (history checks, reconcile, source freshness), `build --skip-unchanged` skips units whose inputs did not change, `schema_contract` replaces `on_schema_change`, and contracts export to ODCS. Column lineage, OpenLineage facets and an OpenTelemetry sink follow. A read layer feeds three new distributions: `pipeloom-otel`, `pipeloom-mcp` and `pipeloom-ui`. Delta tables can be written without Spark through delta-rs.
+pipeloom 1.6.0 ships the work planned for 1.6 to 1.9 in one release. Run history now drives data checks (history checks, reconcile, source freshness), `build --skip-unchanged` skips units whose inputs did not change, `schema_contract` replaces `on_schema_change`, and contracts export to ODCS. Column lineage, OpenLineage facets and an OpenTelemetry sink follow. A read layer feeds three new distributions: `pipeloom-otel`, `pipeloom-mcp` and `pipeloom-ui`. Delta tables can be written without Spark through delta-rs. The plugin API moves to (1, 3) for the optional `VersionedCatalog`; plugins built for (1, 0) to (1, 2) still load.
 
 ### Added
 
-- `nodes[].column_lineage` in the manifest: per output column, the input columns that feed it (DIRECT, with the OpenLineage subtypes) and the ones that filter, join, group or window the rows (INDIRECT), with a completeness flag. It stays outside the plan hash, results are cached in `.pipeloom/cache/lineage.json`, and `compile --no-lineage` turns it off ([ADR-0060](../docs/adr/0060-column-lineage.md)).
+- `nodes[].column_lineage` in the manifest: per output column, the input columns that feed it (DIRECT, with the OpenLineage subtypes) and the ones that filter, join, group or window the rows (INDIRECT), with a completeness flag. It stays outside the plan hash, results are cached in `.pipeloom/cache/lineage.json`, and `compile --no-lineage` turns it off ([ADR-0060](docs/adr/0060-column-lineage.md)).
 - `pipeloom lineage --column MODEL.COLUMN [--indirect]` traces a column upstream through the models' literal `ctx.sql` queries.
 - A weekly `sqlglot-latest` workflow and golden lineage tests over the TPC-H queries.
 - Delta targets without Spark: `format: delta` on the filesystem catalog and `delta_root` on the DuckDB catalog write Delta tables through delta-rs for polars, pandas and DuckDB. Install the `delta` extra. A table written this way reads in Spark with the same schema ([ADR-0063](https://emanuel-luis.github.io/pipeloom/latest/adr/0063-delta-targets-delta-rs/)).
@@ -20,10 +20,9 @@ pipeloom 1.6.0 ships the work planned for 1.6 to 1.9 in one release. Run history
 - `reconcile` data test: per-group aggregates of a model against a model or source, with filters on both sides, absolute or relative tolerance, and groups missing on either side.
 - `pipeloom sources freshness` and a `freshness` block on source tables. PLQ340 reports a stale source and PLX140 a source that cannot be read.
 - `anomaly.warmup` above `anomaly.window` is rejected. `contract export` reports history checks and reconcile as PLQ356.
-- `pipeloom.quality.threshold.Threshold`, shared by the history checks and the contract export.
 - `pipeloom contract export MODEL` writes an ODCS v3.1 data contract from a model's columns, expectations and data tests, as YAML or JSON ([ADR-0074](docs/adr/0074-odcs-export.md)).
 - PLQ355 and PLQ356 warn when a column type or a check has no ODCS mapping.
-- `pipeloom.quality.threshold.Threshold(op, value)`, a comparison shared with the anomaly checks.
+- `pipeloom.quality.threshold.Threshold(op, value)`, a comparison shared by the history checks, the anomaly checks and the contract export.
 - OpenLineage sink: `sql` job facet from a model's literal `ctx.sql` queries, and the `columnLineage` dataset facet when a manifest node has the optional `column_lineage` ([ADR-0046](docs/adr/0046-openlineage.md) amendment).
 - `pipeloom openlineage export --run RUN_ID` writes a finished run as OpenLineage events, one JSON object per line. Added by the pipeloom-openlineage plugin.
 - New distribution `pipeloom-mcp`: a read-only MCP server (stdio) with the tools list_runs, list_models, get_node, explain_diagnostic, plan_diff and lineage. It reads run artifacts only, runs no SQL, returns no table data and wraps artifact text as data ([ADR-0062](docs/adr/0062-mcp-and-ui-surface.md), [guide](docs/plugins/mcp.md)).
