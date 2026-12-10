@@ -9,12 +9,11 @@ from typing import Any
 from click.testing import CliRunner
 
 from pipeloom.builtins.filesystem import FilesystemCatalog
+from pipeloom.cli import main
 from pipeloom.engine.protocols import VersionedCatalog
 from pipeloom.engine.types import TargetRef
-from pipeloom.testing.memory import MemoryCatalog
-
-from pipeloom.cli import main
 from pipeloom.runtime.executors.process import ChildCommand
+from pipeloom.testing.memory import MemoryCatalog
 from tests.conftest import make_project
 
 MODEL = """\
