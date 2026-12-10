@@ -178,8 +178,9 @@ jobs:
         # The server writes table metadata and Spark writes data files: both see one directory.
         volumes:
           - /tmp/iceberg-wh:/tmp/iceberg-wh
-        # Same uid as the runner user, so files either side creates stay writable for the other.
-        options: --user 1001:1001
+        # Root can write the Docker-created mount; the default ACL set below keeps what it creates
+        # writable for the runner user, which writes the data files.
+        options: --user root
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -199,7 +200,7 @@ jobs:
           restore-keys: ivy-iceberg-${{ runner.os }}-
       - run: uv sync --locked --all-packages --group spark
       - run: uv pip install "pyspark[connect]>=4.1,<4.2" "delta-spark>=4.1,<4.2"
-      - run: sudo chmod 777 /tmp/iceberg-wh
+      - run: sudo chmod 777 /tmp/iceberg-wh && sudo setfacl -d -m u::rwx,g::rwx,o::rwx /tmp/iceberg-wh
       - run: for i in $(seq 30); do curl -sf http://localhost:8181/v1/config && exit 0; sleep 2; done; exit 1
       - name: Spark tests (iceberg)
         env:
