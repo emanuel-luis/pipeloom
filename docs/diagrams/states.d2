@@ -8,18 +8,21 @@ direction: right
 run: Run {
   class: group
   created: created {class: process}
+  compiled: compiled {class: process}
   running: running {class: process}
   ended: "succeeded,\nfailed, cancelled" {class: store}
-  created -> running -> ended
+  created -> compiled -> running -> ended
 }
 unit: Unit {
   class: group
   pending: pending {class: process}
+  queued: queued {class: process}
   urunning: running {class: process}
   retrying: retrying {class: process}
   uended: "succeeded, failed,\ntimed out, cancelled" {class: store}
   skipped: skipped {class: process}
-  pending -> urunning
+  pending -> queued
+  queued -> urunning
   urunning -> uended
   urunning -> retrying: transient
   retrying -> urunning: after delay {class: meta}

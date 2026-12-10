@@ -29,12 +29,11 @@ from pipeloom import Expectation, ModelContext, model, row_count
 
 
 @model(expectations=[Expectation(name="not_empty", check=row_count(min=1), on_violation="fail")])
-def revenue_by_region(ctx: ModelContext, orders_enriched, lineitem_revenue):
+def revenue_by_customer(ctx: ModelContext, orders_clean):
     return ctx.sql("""
-        select o.region, round(sum(l.net_revenue), 2) as net_revenue
-        from orders_enriched o
-        join lineitem_revenue l on o.order_key = l.order_key
-        group by o.region
+        select customer_id, count(*) as orders, round(sum(amount), 2) as revenue
+        from orders_clean
+        group by customer_id
     """)
 ```
 
@@ -46,8 +45,8 @@ def revenue_by_region(ctx: ModelContext, orders_enriched, lineitem_revenue):
 
     ---
 
-    The same models run on DuckDB, polars, pandas and Spark. SQL in `ctx.sql` is translated to each engine's
-    dialect, and [portable models](guide/portable-models.md) use one frame API everywhere.
+    The same models run on DuckDB, polars, pandas and Spark. `ctx.sql` is written in the engine's dialect, or in a dialect the
+    model declares and pipeloom translates (sqlglot extra), and [portable models](guide/portable-models.md) use one frame API everywhere.
 
 -   **Checked before it runs**
 
@@ -67,7 +66,7 @@ def revenue_by_region(ctx: ModelContext, orders_enriched, lineitem_revenue):
 
     ---
 
-    Locally, as one Databricks job per pipeline, as an Airflow DAG with a task or a watcher per model, or as Dagster
+    Locally, as one Databricks job per pipeline, as an Airflow 3.2+ DAG with a task or a watcher per model, or as Dagster
     assets. Any other orchestrator follows the [orchestrator protocol](guide/orchestrators.md).
 
 -   **Observable by default**

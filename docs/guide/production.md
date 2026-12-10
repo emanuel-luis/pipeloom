@@ -20,9 +20,11 @@ The state store holds watermarks, the interval ledger, run history and the run l
 | Runner | Store |
 | --- | --- |
 | One process on one machine | `json` or `sqlite` |
-| Many processes or machines (Airflow, Databricks, one unit per task) | A shared store: the Spark engine's `table` store |
+| Many processes or machines (Airflow, Databricks, one unit per task) | The Spark plugin's `table` store |
 
-A store that the runner cannot share is rejected at validation (PLC503), not at 3 a.m. See
+The only shared store is the `table` store that comes with the Spark plugin, which keeps state in a Delta table. The `json` and `sqlite` stores are for one machine.
+
+A store that the runner cannot share is rejected at validation (PLC503), before the first run. See
 [Choosing an engine](choosing-an-engine.md#state-store).
 
 ## Make writes safe to repeat

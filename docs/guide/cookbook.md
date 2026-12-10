@@ -112,7 +112,7 @@ are accepted, are in [Schema changes](write-strategies.md#schema-changes).
 
 ## Point the project at other data
 
-A value that changes between environments goes in `vars`, and `--vars` overrides it for one run:
+A value that changes between environments goes in `vars`, and `--vars` overrides it for one run. In `pipeloom.yml`:
 
 ```yaml
 vars:
@@ -143,6 +143,8 @@ error PLS104 pipeloom.yml:27:19 literal value in secret-like field 'secret_url'
       hint: use ${secret:provider/path} or ${env:NAME}
 ```
 
+In `pipeloom.yml`:
+
 ```yaml
 events:
   sinks:
@@ -158,7 +160,7 @@ same way. See [Alerts with the webhook sink](alerts.md) and the secrets decision
 ## Fail on a bad feed, not on one bad row
 
 An expectation with `on_violation: drop` moves bad rows to a quarantine table. Add a ratio so a feed
-that is mostly bad still fails the run:
+that is mostly bad still fails the run. In the model's properties file, for example `models/orders.yml`:
 
 ```yaml
 models:

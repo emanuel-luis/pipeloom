@@ -1,4 +1,4 @@
-# How pipeloom thinks
+# Core concepts
 
 This page names the moving parts and how they connect. The [glossary](#glossary) at the end has the short
 definitions, the [architecture](architecture.md) shows how the parts fit, and [internals](internals.md) has the
@@ -64,7 +64,7 @@ come from the same stream, so they always agree.
 ## Orchestrators
 
 pipeloom does not schedule. It **renders** a plan for an orchestrator, which then runs one unit per task with the same
-command and the same `run_id`, and finishes with `pipeloom finalize`. The Databricks and Airflow plugins do this for
+command and the same `run_id`, and finishes with `pipeloom finalize`. The Databricks, Airflow and Dagster plugins do this for
 you; for anything else, the [orchestrator protocol](guide/orchestrators.md) describes the contract.
 
 ## Plugins
@@ -74,8 +74,8 @@ core never imports a plugin until a config names it, and every engine passes the
 [conformance kit](plugins/writing-an-engine.md).
 
 <figure markdown="span">
-  ![From the author's YAML and @model files to pipeloom core, which runs engines that write tables and state, writes run artifacts, sends events to sinks such as OpenLineage, and renders plans for Databricks and Airflow.](diagrams/context.light.svg#only-light)
-  ![From the author's YAML and @model files to pipeloom core, which runs engines that write tables and state, writes run artifacts, sends events to sinks such as OpenLineage, and renders plans for Databricks and Airflow.](diagrams/context.dark.svg#only-dark)
+  ![From the author's YAML and @model files to pipeloom core, which runs engines that write tables and state, writes run artifacts, sends events to sinks such as OpenLineage, and renders plans for Databricks, Airflow and Dagster.](diagrams/context.light.svg#only-light)
+  ![From the author's YAML and @model files to pipeloom core, which runs engines that write tables and state, writes run artifacts, sends events to sinks such as OpenLineage, and renders plans for Databricks, Airflow and Dagster.](diagrams/context.dark.svg#only-dark)
   <figcaption>The pieces around pipeloom core. Source: <a href="https://github.com/emanuel-luis/pipeloom/blob/main/docs/diagrams/context.d2">context.d2</a>.</figcaption>
 </figure>
 

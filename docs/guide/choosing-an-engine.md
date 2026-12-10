@@ -2,8 +2,7 @@
 
 An engine is the plugin that executes a model's frames and SQL and writes its tables. The project
 does not change when you change engine: the models, the YAML and the tests stay the same, and the
-target names which engine runs them. Pick one by where the data lives and how big it is, not by
-taste. Each engine has its own page under Integrations; this page helps you choose between them.
+target names which engine runs them. Pick one by where the data lives and how big it is. Each engine has its own page under Integrations; this page helps you choose between them.
 
 ## A short decision path
 
@@ -34,9 +33,8 @@ for the engines installed in the docs build.
 
 - **Views.** DuckDB, polars and Spark (on `spark_catalog`) support the `view` materialization. pandas
   rejects it with PLC507.
-- **`scd2`.** DuckDB supports it; polars, pandas and Spark list `append`, `overwrite`, `merge` and
-  `replace_partitions`. See [write strategies](write-strategies.md) before you plan a dimension
-  with history on another engine.
+- **`scd2`.** Every engine supports it, along with `append`, `overwrite`, `merge` and
+  `replace_partitions`. See [write strategies](write-strategies.md) for what each strategy needs.
 - **SQL.** DuckDB, polars and Spark run `ctx.sql`. pandas runs it only with the `sql` extra, which
   executes the query in DuckDB. Without it a model that calls `ctx.sql` fails.
 - **Cancel.** DuckDB and Spark stop a running unit on Ctrl+C or a timeout; polars and pandas cannot
@@ -56,7 +54,9 @@ The state store holds watermarks, run history and the run lock. Pair it with the
 | --- | --- |
 | One machine, one process at a time | `json` or `sqlite` |
 | One unit per process on one machine (`boundary: task`) | `json` (`sqlite` is PLC503) |
-| Several machines or an orchestrator (Airflow, Databricks) | A shared store such as Spark's `table` store, a Delta table |
+| Several machines or an orchestrator (Airflow, Databricks) | The Spark plugin's `table` store |
+
+The only shared store is the `table` store that comes with the Spark plugin, which keeps state in a Delta table. The `json` and `sqlite` stores are for one machine.
 
 ## Develop on one engine, ship on another
 

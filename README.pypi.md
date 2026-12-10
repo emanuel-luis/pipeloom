@@ -15,7 +15,9 @@ from pipeloom import ModelContext, model
 
 @model
 def revenue_by_customer(ctx: ModelContext, orders_clean):
-    return ctx.sql("select customer_id, round(sum(amount), 2) as revenue from orders_clean group by customer_id")
+    return ctx.sql(
+        "select customer_id, round(sum(amount), 2) as revenue from orders_clean group by customer_id"
+    )
 ```
 
 ```console

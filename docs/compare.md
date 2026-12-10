@@ -7,35 +7,37 @@ wider research.
 
 ## In one table
 
-| Tool | Models are written in | Where they run | Scheduling | A good fit when |
-|---|---|---|---|---|
-| pipeloom | Python functions, SQL through `ctx.sql` | DuckDB, polars, pandas, Spark, locally or rendered to Databricks, Airflow and Dagster | None: it renders to orchestrators | The same Python pipeline must run on a laptop and on a cluster, with typed artifacts other tools can read |
-| dbt | SQL `select` statements, Python on some platforms | In the data platform, through adapters | Through the dbt platform; dbt Core runs from the command line | A SQL-first team works on one warehouse and wants the largest ecosystem |
-| SQLMesh | SQL and Python | Execution engines, with SQL transpiled between dialects | A built-in scheduler | Virtual environments and change categorization matter most |
-| dlt | Python sources and resources | Wherever Python runs, loading to a destination | None built in; runs inside Airflow and similar | The job is loading data into a warehouse, lake or database |
-| Dagster | Python assets | Its own runtime and integrations | Schedules and sensors, with a UI | One product should orchestrate, observe and catalog data assets |
-| Airflow | Python DAG files with tasks and operators | On workers, through operators | Yes, with a web UI | A general scheduler for many kinds of workflow |
-| Hamilton | Python functions as dataflow nodes | In process, or on Spark, Ray, DuckDB and others | None | Python dataflows and feature engineering, often inside other applications |
-| Kedro | Python nodes in pipelines, with a data catalog | One machine or deployed to many platforms | None | Data science projects that want a template and a catalog |
+| Tool | Models are written in | A good fit when |
+|---|---|---|
+| pipeloom | Python functions, SQL through `ctx.sql` | One Python pipeline must run on a laptop and on a cluster, with no scheduler of its own |
+| dbt | SQL `select` statements | A SQL-first team works on one warehouse and wants the largest ecosystem |
+| SQLMesh | SQL and Python | Virtual environments and change categorization matter most |
+| dlt | Python sources and resources | The job is loading data into a warehouse, lake or database |
+| Dagster | Python assets | One product should orchestrate, observe and catalog assets |
+| Airflow | Python DAG files | A general scheduler for many kinds of workflow |
+| Hamilton | Python functions as dataflow nodes | Python dataflows and feature engineering inside other applications |
+| Kedro | Python nodes with a data catalog | Data science projects that want a template and a catalog |
+
+pipeloom, Hamilton and dlt have no scheduler of their own; dbt Core, SQLMesh, Dagster and Airflow cover scheduling to different degrees, as the sections below say.
 
 ## What pipeloom does differently
 
-- **One model, any engine.** SQL runs through `ctx.sql` and is translated to the target's dialect, and
-  [portable models](guide/portable-models.md) use one frame API, so the same code runs on DuckDB in a test and on
+- One model, any engine. `ctx.sql` is written in the engine's dialect or in one the model declares, and pipeloom
+  translates it when they differ (sqlglot extra). [Portable models](guide/portable-models.md) use one frame API, so the same code runs on DuckDB in a test and on
   Spark in production. The [conformance kit](plugins/writing-an-engine.md) holds every engine to the same behavior.
-- **No templating layer.** Models are plain Python, configuration is YAML with a JSON Schema, and there is no Jinja.
-- **Artifacts are the contract.** The manifest, `run_results.json`, the events and the attempt files have published
-  JSON Schemas under a stability policy. Orchestrators, lineage tools and the docs site read files, not internals.
-- **Export, not a server.** pipeloom renders a plan for Databricks, Airflow or Dagster and leaves scheduling and any UI
+- No templating layer. Models are plain Python, configuration is YAML with a JSON Schema, and there is no Jinja.
+- Artifacts are the contract. The manifest, `run_results.json`, the events and the attempt files have published
+  JSON Schemas under a stability policy. Orchestrators, lineage tools and the docs site read files and never import pipeloom internals.
+- Export instead of a server. pipeloom renders a plan for Databricks, Airflow or Dagster and leaves scheduling and any UI
   that starts runs to them.
-- **Data quality in the write path.** Expectations judge each batch before the write and can quarantine rows,
+- Data quality in the write path. Expectations judge each batch before the write and can quarantine rows,
   contracts check columns, and data tests judge the table after the write.
 
 ## dbt
 
 dbt turns SQL `select` statements into models in your warehouse and handles materialization and execution order. Its
 introduction also mentions Python DataFrame models, and Python models are supported on a few platforms, where the code
-runs on the platform and not locally ([dbt introduction](https://docs.getdbt.com/docs/introduction),
+runs on the platform and does not run locally ([dbt introduction](https://docs.getdbt.com/docs/introduction),
 [Python models](https://docs.getdbt.com/docs/build/python-models)).
 
 Choose dbt for a SQL-first team on one warehouse, where its ecosystem and hiring pool matter. Choose pipeloom when
@@ -109,8 +111,8 @@ closer.
 
 ## Using pipeloom with them
 
-- **Airflow** runs a project as a DAG with one task or one watcher per model ([Airflow plugin](plugins/airflow.md)).
-- **Databricks** runs it as one job per pipeline ([Databricks plugin](plugins/databricks.md)).
-- **Dagster** loads it as one asset per model ([Dagster plugin](plugins/dagster.md)).
-- **OpenLineage** consumers such as Marquez receive its lineage ([OpenLineage guide](guide/openlineage.md)).
+- Airflow 3.2 or newer runs a project as a DAG with one task or one watcher per model ([Airflow plugin](plugins/airflow.md)).
+- Databricks runs it as one job per pipeline ([Databricks plugin](plugins/databricks.md)).
+- Dagster loads it as one asset per model ([Dagster plugin](plugins/dagster.md)).
+- OpenLineage consumers such as Marquez receive its lineage ([OpenLineage guide](guide/openlineage.md)).
 - Any other orchestrator can follow the [orchestrator protocol](guide/orchestrators.md).

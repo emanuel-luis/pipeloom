@@ -31,7 +31,7 @@ project in YAML. pipeloom checks everything before it runs, compiles an immutabl
 on DuckDB, polars, pandas or Spark, on your machine, as a Databricks job, as an Airflow DAG or as Dagster assets.
 
 Every run writes one event stream and files you can query, so "what ran, what failed, what was quarantined" is a
-lookup and not a log search.
+lookup, with no log search.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/how-it-works.dark.svg">
@@ -43,7 +43,7 @@ lookup and not a log search.
 
 | The problem | What pipeloom does |
 |---|---|
-| The pipeline is tied to one engine, so tests on a laptop and production on a cluster are different code. | The same models run on DuckDB, polars, pandas and Spark. `ctx.sql` is translated when the model declares another dialect (sqlglot extra), and [portable models](https://emanuel-luis.github.io/pipeloom/latest/guide/portable-models/) use one frame API everywhere. |
+| The pipeline is tied to one engine, so tests on a laptop and production on a cluster are different code. | The same models run on DuckDB, polars, pandas and Spark. `ctx.sql` is translated when the model declares another dialect (needs the sqlglot extra), and [portable models](https://emanuel-luis.github.io/pipeloom/latest/guide/portable-models/) use one frame API everywhere. |
 | Mistakes show up halfway through a run. | Layered validation with file and line diagnostics runs first: YAML, schema, references, graph, engine capabilities. |
 | Templated SQL is hard to lint, type-check and unit test. | Models are Python. Configuration is YAML with a published JSON Schema. There is no Jinja. |
 | Bad rows reach the tables. | Expectations judge each batch before the write and can quarantine rows. Contracts and data tests cover the rest. |
@@ -52,13 +52,13 @@ lookup and not a log search.
 
 ## Try it in 30 seconds
 
-One command writes a sample project on DuckDB, tests it, builds it and writes a docs site. Nothing else to install or start.
+One command writes a sample project on DuckDB in a new `pipeloom_demo` folder, tests it, builds it and writes a docs site. Nothing else to install or start.
 
 ```console
 $ uvx --from "pipeloom[duckdb]" pipeloom demo
 ```
 
-The project is a few files. A model is a function whose parameters are its inputs:
+The project is a few files, shown here trimmed. A model is a function whose parameters are its inputs:
 
 ```python
 from pipeloom import Expectation, ModelContext, model, row_count
@@ -91,8 +91,11 @@ targets:
     state: {kind: json, path: .pipeloom/state}
 ```
 
+`uvx` does not put `pipeloom` on your PATH, so run later commands through it from inside the folder:
+
 ```console
-$ pipeloom build
+$ cd pipeloom_demo
+$ uvx --from "pipeloom[duckdb]" pipeloom build
 PASS   orders_clean: drops_zero_amounts
 unit tests: 1 passed, 0 failed
 run 20261210T130026Z-d90657 | engine duckdb 2.0.1
@@ -106,6 +109,8 @@ finished in 0.72s | OK 3 | rows written 14
 <p align="center">
   <img src="docs/assets/demo.svg" alt="A terminal session: pipeloom validate and pipeloom run on the demo project, three models written." width="760">
 </p>
+
+<p align="center"><sub>The recording runs validate and run by hand on the same project. The demo command does the tests and the build for you.</sub></p>
 
 To start your own project, run `pipeloom init my_project`, then `pipeloom validate` and `pipeloom run`. The
 [quickstart](https://emanuel-luis.github.io/pipeloom/latest/quickstart/) goes through each step.
@@ -123,7 +128,7 @@ To start your own project, run `pipeloom init my_project`, then `pipeloom valida
 |---|---|---|
 | Local CLI | `pipeloom` | `run`, `build`, `test`, `retry`, `backfill` |
 | Databricks | `pipeloom-databricks` | One job per pipeline, with `deploy`, `run` and `repair` |
-| Airflow | `pipeloom-airflow` | A DAG with one task, or one watcher, per model |
+| Airflow | `pipeloom-airflow` | A DAG with one task, or one watcher, per model (Airflow 3.2 or newer) |
 | Dagster | `pipeloom-dagster` | One asset per model, data tests as asset checks |
 | Anything else | `pipeloom` | The [orchestrator protocol](https://emanuel-luis.github.io/pipeloom/latest/guide/orchestrators/) |
 
@@ -132,12 +137,12 @@ local viewer of runs.
 
 ## What is in the box
 
-- **Incremental and safe writes**: watermarks, interval models with `backfill`, `merge`, `replace_partitions`, `scd2`, schema-change policies, idempotent writes. [Guide](https://emanuel-luis.github.io/pipeloom/latest/guide/incremental/)
-- **Data quality**: expectations with quarantine, contracts, unit tests with given and expected rows, data tests. [Guide](https://emanuel-luis.github.io/pipeloom/latest/guide/quality/)
-- **Reliability**: retries, timeouts, cancellation, `retry` from a failed run, a lock on the state store. [Guide](https://emanuel-luis.github.io/pipeloom/latest/guide/retries-and-cancellation/)
-- **Change safety**: `plan --diff` sorts each change into a category and can gate CI, `state:modified` selectors, `diff` compares a table with a reference. [Guide](https://emanuel-luis.github.io/pipeloom/latest/guide/table-diff/)
-- **Observability**: typed events, `run_results.json`, manifest, run history, webhook alerts. [Artifacts](https://emanuel-luis.github.io/pipeloom/latest/reference/artifacts/)
-- **Stable contracts**: the CLI, config, plugin API and artifact schemas follow Semantic Versioning. [Stability](https://emanuel-luis.github.io/pipeloom/latest/reference/stability/)
+- Incremental and safe writes: watermarks, interval models with `backfill`, `merge`, `replace_partitions`, `scd2`, schema-change policies, idempotent writes. [Guide](https://emanuel-luis.github.io/pipeloom/latest/guide/incremental/)
+- Data quality: expectations with quarantine, contracts, unit tests with given and expected rows, data tests. [Guide](https://emanuel-luis.github.io/pipeloom/latest/guide/quality/)
+- Reliability: retries, timeouts, cancellation, `retry` from a failed run, a lock on the state store. [Guide](https://emanuel-luis.github.io/pipeloom/latest/guide/retries-and-cancellation/)
+- Change safety: `plan --diff` sorts each change into a category and can gate CI, `state:modified` selectors, `diff` compares a table with a reference. [Guide](https://emanuel-luis.github.io/pipeloom/latest/guide/table-diff/)
+- Observability: typed events, `run_results.json`, manifest, run history, webhook alerts. [Artifacts](https://emanuel-luis.github.io/pipeloom/latest/reference/artifacts/)
+- Stable contracts: the CLI, config, plugin API and artifact schemas follow Semantic Versioning. [Stability](https://emanuel-luis.github.io/pipeloom/latest/reference/stability/)
 
 ## Where it fits
 
@@ -161,7 +166,7 @@ $ pip install "pipeloom[duckdb]"     # or pipeloom[polars], pipeloom[pandas], pi
 $ uv add "pipeloom[duckdb]"          # in a uv project
 ```
 
-Python 3.11 or newer. Add the `sqlglot` extra for warnings about SQL that reads tables you did not declare. All
+Python 3.11 or newer. Add the `sqlglot` extra to translate `ctx.sql` between dialects and to get warnings about SQL that reads tables you did not declare. All
 distributions are released together with one version number; the core, the engines and the integrations are listed in
 the [documentation](https://emanuel-luis.github.io/pipeloom/latest/).
 

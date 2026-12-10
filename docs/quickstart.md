@@ -1,15 +1,16 @@
 # Quickstart
 
-This walks through a small project with one source and two models, then runs it on polars.
+This walks through a small project with one source and two models, then runs it on DuckDB.
 
 ## Install
 
 ```console
-$ pip install "pipeloom[polars]"
+$ pip install "pipeloom[duckdb]"
 ```
 
-Use `pipeloom[pandas]` for the pandas engine and `pipeloom[duckdb]` for DuckDB. Add the `sqlglot` extra to get warnings about SQL
-that reads tables you did not declare (`pipeloom[polars,sqlglot]`).
+Use `pipeloom[polars]` or `pipeloom[pandas]` for those engines. Add the `sqlglot` extra (`pipeloom[duckdb,sqlglot]`) to get
+warnings about SQL that reads tables you did not declare, and to translate `ctx.sql` when a model declares a dialect other
+than the engine's.
 
 ## Try it in one command
 
@@ -31,13 +32,12 @@ to try next. See [pipeloom demo](reference/cli.md#pipeloom-demo).
 
 ## Start from `pipeloom init`
 
-The fastest start is to let pipeloom write the project:
+The fastest start is to let pipeloom write the project. In a terminal, `init` asks for the name and the engine (polars by
+default) unless you pass them:
 
 ```console
-$ pipeloom init shop
-Project name [shop]:
-Engine (polars, pandas, spark, databricks, duckdb) [polars]:
-Created project 'shop' (polars) in shop
+$ pipeloom init shop --engine duckdb
+Created project 'shop' (duckdb) in shop
 Next steps:
   cd shop
   pipeloom validate
@@ -88,10 +88,10 @@ sources:
 targets:
   dev:
     engine:
-      kind: polars
+      kind: duckdb
     catalog:
-      kind: filesystem
-      root: target/warehouse
+      kind: duckdb
+      path: target/warehouse.duckdb
     state:
       kind: json
       path: .pipeloom/state
@@ -158,14 +158,14 @@ $ pipeloom run
 ... 2/2 OK     orders_by_customer ..... table/overwrite        2 rows ...
 ```
 
-Each model is now a table under `target/warehouse/main/`. Rerun with the same `--run-id` and the
+Each model is now a table in `target/warehouse.duckdb`. Rerun with the same `--run-id` and the
 data stays byte-identical. See [Running a pipeline](guide/running.md).
 
 ## Read the results
 
 ```console
 $ ls target
-manifest.json  run_results.json  runs  warehouse
+manifest.json  run_results.json  runs  warehouse.duckdb
 ```
 
 `run_results.json` has one row per model with its status, timing, rows and bytes written and

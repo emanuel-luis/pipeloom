@@ -218,17 +218,23 @@ A failing data test fails its unit and skips what depends on it. See [Testing mo
 
 ## 7. Review a change before you run it
 
-Freeze the current plan as a reference, then change a model. Add a column to
-`revenue_by_customer` in `models/gold/gold.py`:
+Freeze the current plan as a reference:
+
+```console
+$ pipeloom compile --stable
+target/manifest.json
+```
+
+Then change a model. Add a column to `revenue_by_customer` in `models/gold/gold.py`:
 
 ```sql
 round(sum(amount), 2) as revenue,
 max(order_date) as last_order_date
 ```
 
+Compare the changed project with the reference:
+
 ```console
-$ pipeloom compile --stable
-target/manifest.json
 $ pipeloom plan --diff --state target
 model                category  parts  reason
 revenue_by_customer  breaking  code   a column was added to a DISTINCT or aggregate query

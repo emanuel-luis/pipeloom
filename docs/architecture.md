@@ -3,8 +3,8 @@
 pipeloom turns a project of Python models and YAML files into an immutable plan, then runs that plan on the engine and the runner you choose. This page shows how the parts fit. The rules behind them are in [Internals](internals.md), and the reason for each choice is in the [ADRs](adr/README.md).
 
 <figure markdown="span">
-  ![pipeloom in context: an author writes YAML and @model functions, the core runs them on the polars, pandas, DuckDB or Spark engine, writes tables, state and run artifacts, sends events to sinks and OpenLineage, and renders Databricks jobs and Airflow DAGs.](diagrams/context.light.svg#only-light)
-  ![pipeloom in context: an author writes YAML and @model functions, the core runs them on the polars, pandas, DuckDB or Spark engine, writes tables, state and run artifacts, sends events to sinks and OpenLineage, and renders Databricks jobs and Airflow DAGs.](diagrams/context.dark.svg#only-dark)
+  ![pipeloom in context: an author writes YAML and @model functions, the core runs them on the polars, pandas, DuckDB or Spark engine, writes tables, state and run artifacts, sends events to sinks and OpenLineage, and renders Databricks jobs, Airflow DAGs and Dagster assets.](diagrams/context.light.svg#only-light)
+  ![pipeloom in context: an author writes YAML and @model functions, the core runs them on the polars, pandas, DuckDB or Spark engine, writes tables, state and run artifacts, sends events to sinks and OpenLineage, and renders Databricks jobs, Airflow DAGs and Dagster assets.](diagrams/context.dark.svg#only-dark)
   <figcaption>pipeloom in context. Source: <a href="https://github.com/emanuel-luis/pipeloom/blob/main/docs/diagrams/context.d2">context.d2</a>.</figcaption>
 </figure>
 
@@ -28,22 +28,20 @@ Each stage is a pure function of the one before it, and every stage emits events
   <figcaption>Lifecycle stages and the artifacts they write. Source: <a href="https://github.com/emanuel-luis/pipeloom/blob/main/docs/diagrams/lifecycle.d2">lifecycle.d2</a>.</figcaption>
 </figure>
 
-1. **Load.** Find the YAML files and the `@model` functions. Decorators with literal arguments are read with `ast`; only modules with computed arguments are imported.
-2. **Validate schema.** Check the YAML and the decorator arguments against typed models.
-3. **Resolve graph.** Bind inputs, apply defaults and precedence, build physical names, apply selectors.
-4. **Validate plan.** Check semantics, plugin capabilities and static code.
-5. **Compile.** Fuse ephemeral models into units and freeze the plan. The manifest carries a plan hash that ties each run to the plan it ran.
-6. **Execute.** The scheduler starts each unit as soon as its inputs are done, with retries, timeouts and cancellation.
-7. **Finalize.** Merge the results, write `run_results.json`, commit run state and close the sinks.
+1. Load and resolve. Find the YAML files and the `@model` functions (decorators with literal arguments are read with `ast`; only modules with computed arguments are imported), check them against typed models, bind inputs, apply defaults and precedence, build physical names and apply selectors.
+2. Validate. Check semantics, plugin capabilities and static code.
+3. Compile. Fuse ephemeral models into units and freeze the plan. The manifest carries a plan hash that ties each run to the plan it ran.
+4. Execute. The scheduler starts each unit as soon as its inputs are done, with retries, timeouts and cancellation.
+5. Finalize. Merge the results, write `run_results.json`, commit run state and close the sinks.
 
 Every problem found before a run is a diagnostic with a code, a file and a line; the codes are in the [error reference](reference/errors.md). The stage-by-stage table of codes and written files is in [Internals](internals.md#3-layers-and-lifecycle).
 
 ## Units and states
 
-A unit is one schedulable node of the plan: one persisted model plus the ephemeral models inlined into it. Units never share memory, so the same plan runs in one process, in many, or as orchestrator tasks. A unit moves through pending, queued, running and one end state; a run moves through created, compiled, running and one end state.
+A unit is one schedulable node of the plan: one persisted model plus the ephemeral models inlined into it. Units never share memory, so the same plan runs in one process, in many, or as orchestrator tasks. A unit moves through pending, queued, running and one end state; a run moves through created, compiled, running and one end state. The diagram shows the same states.
 
 <figure markdown="span">
-  ![Unit states from pending to succeeded, failed, timed out, cancelled or skipped, with retrying between attempts, and run states from created to succeeded, failed or cancelled.](diagrams/states.light.svg#only-light)
+  ![Unit states from pending through queued and running to succeeded, failed, timed out, cancelled or skipped, with retrying between attempts, and run states from created through compiled and running to succeeded, failed or cancelled.](diagrams/states.light.svg#only-light)
   ![Unit states from pending to succeeded, failed, timed out, cancelled or skipped, with retrying between attempts, and run states from created to succeeded, failed or cancelled.](diagrams/states.dark.svg#only-dark)
   <figcaption>Unit and run states. Source: <a href="https://github.com/emanuel-luis/pipeloom/blob/main/docs/diagrams/states.d2">states.d2</a>.</figcaption>
 </figure>
@@ -77,7 +75,17 @@ The full list is in [Internals](internals.md#1-principles).
 
 ## Non-goals
 
-streaming (reading Auto Loader or Lakeflow Connect landing tables through `incremental` is supported, checkpoint-based state is not); a scheduler service, or any UI or agent tool that starts, schedules or changes runs (MCP write tools fall under it); a portable SQL dialect; Jinja templating; user code at compile time beyond [ADR-0050](adr/0050-python-first-authoring.md); Airflow 2 support; zero-copy environments (clone-only dev copies are allowed, promotion is not); a semantic layer; cross-engine data diff; ML anomaly models beyond fixed statistics. Engines beyond polars, pandas, Spark and DuckDB are community plugins tested by the conformance kit.
+These are outside pipeloom's scope:
+
+- Streaming. Reading Auto Loader or Lakeflow Connect landing tables through `incremental` is supported, and checkpoint-based state is not.
+- A scheduler service, or any UI or agent tool that starts, schedules or changes runs. MCP write tools fall under this.
+- A portable SQL dialect.
+- Jinja templating, and user code at compile time beyond [ADR-0050](adr/0050-python-first-authoring.md).
+- Airflow 2 support.
+- Zero-copy environments. Clone-only dev copies are allowed, promotion is not.
+- A semantic layer, cross-engine data diff, and ML anomaly models beyond fixed statistics.
+
+Engines beyond polars, pandas, Spark and DuckDB are community plugins tested by the conformance kit.
 
 ## Decisions and plans
 
