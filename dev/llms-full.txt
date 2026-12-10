@@ -654,6 +654,8 @@ Reusing a run id continues that run. Every write carries the idempotency token `
 
 Every engine sees one start time for the run. By default it is the time the run began, and a reused run id keeps the start recorded the first time. `--run-started-at ISO8601` (or `PIPELOOM_RUN_STARTED_AT`) sets it instead, for an orchestrator that wants every task to share the job's start time. The value needs a UTC offset (`2026-11-05T03:00:00+00:00` or a trailing `Z`) and needs `--run-id`. Giving a different value for a run id that already has a start is PLX108 and exit code 2. The Spark engine derives its Delta write version from this time.
 
+`--schema-contract freeze` fails any new column, removed column or type change (ADR-0059), for CI. It also applies to models that replace the table (`overwrite`), but not to views; `--full-refresh` runs are exempt, as they rebuild the table. A retry of a frozen run stays frozen.
+
 `--full-refresh` rebuilds append tables from scratch. It takes an optional `true` or `false`, so an orchestrator can pass a templated value.
 
 To run exactly the plan you compiled earlier, pass `--manifest target/runs/<id>/manifest.json`. Add `--expect-plan-hash <sha256>` to stop with PLX103 when the plan changed.
@@ -1096,7 +1098,28 @@ Widening means a wider integer, an integer to float64, float32 to float64, a dec
 
 The policy applies to `append`, `merge`, `replace_partitions` and `scd2` on an existing table. `overwrite`, `--full-refresh` and the first build use the batch's schema, and report the difference with the action `replaced`.
 
-With `fail`, adding a column to the model fails like this:
+### schema_contract
+
+Since 1.6, `write.schema_contract` sets a mode per kind of change and replaces `on_schema_change`, which now warns with PLV050 and keeps working through 1.x. When both are set, `schema_contract` wins.
+
+```
+write:
+  strategy: append
+  schema_contract:
+    new_table: evolve
+    new_column: evolve
+    type_change: fail
+```
+
+| Key           | Modes                          | Meaning                                                                   |
+| ------------- | ------------------------------ | ------------------------------------------------------------------------- |
+| `new_table`   | `evolve`, `fail`               | `fail` rejects the first build of the table.                              |
+| `new_column`  | `evolve`, `fail`, `drop_value` | `fail` also rejects a removed column. `drop_value` drops the new column.  |
+| `type_change` | `evolve`, `fail`, `drop_value` | `evolve` accepts a widening only. `drop_value` casts to the table's type. |
+
+An unset key is `evolve`. Run `pipeloom run --schema-contract freeze` in CI to fail every new column, removed column and type change whatever the models set. Each entry of `schema_changes` in run_results has `entity` and `mode`.
+
+With `on_schema_change: fail`, adding a column to the model fails like this:
 
 ```
 FAIL   daily_clicks ... PLM202
@@ -2107,6 +2130,10 @@ pipeloom build [OPTIONS]
                                Default: a timestamp and a suffix.
   --full-refresh BOOLEAN       Rebuild append tables from scratch. Takes an
                                optional true or false.  [default: False]
+  --schema-contract [freeze]   freeze: fail on a new column, a removed column
+                               or a type change, whatever the models set
+                               (ADR-0059). A first build of a table is still
+                               allowed. For CI.
   --run-started-at ISO8601     Start time of the run, with a UTC offset (for
                                example the start of the orchestrator job).
                                Engines use it to make writes idempotent. Needs
@@ -2848,6 +2875,10 @@ pipeloom run [OPTIONS]
                                Default: a timestamp and a suffix.
   --full-refresh BOOLEAN       Rebuild append tables from scratch. Takes an
                                optional true or false.  [default: False]
+  --schema-contract [freeze]   freeze: fail on a new column, a removed column
+                               or a type change, whatever the models set
+                               (ADR-0059). A first build of a table is still
+                               allowed. For CI.
   --run-started-at ISO8601     Start time of the run, with a UTC offset (for
                                example the start of the orchestrator job).
                                Engines use it to make writes idempotent. Needs
@@ -3761,7 +3792,7 @@ The engine failed to write a model's result or to create its view.
 
 Schema change rejected. Severity: error. Status: active. Since: 0.3.
 
-The batch schema differs from the existing target and the model's on_schema_change policy does not allow it.
+The batch schema differs from the existing target and the model's schema_contract (or the deprecated on_schema_change policy) does not allow it, or the target does not exist and new_table is fail, or the run used --schema-contract freeze.
 
 ### PLM203
 
@@ -4168,6 +4199,12 @@ pipeloom databricks bundle found a Databricks CLI on the path whose version is b
 The mapping form of sources is deprecated. Severity: warning. Status: active. Since: 1.4.
 
 A sources block in pipeloom.yml (top-level or under a target) maps group names to groups, and tables map table names to entries. Since 1.4 sources is a list of groups with name, and tables a list of tables with name (ADR-0070). The mapping form keeps working until 2.0, which removes it. Reported once per block, at its sources key. The hint links the migration guide. A warning never fails a command.
+
+### PLV050
+
+on_schema_change is deprecated. Severity: warning. Status: active. Since: 1.6.
+
+A model sets write.on_schema_change. Since 1.6 (ADR-0059) the schema change rules are write.schema_contract, with a mode (evolve, fail or drop_value) per kind of change: new_table, new_column and type_change. on_schema_change keeps working through 1.x and maps onto the contract; when both are set, schema_contract wins. A new major may remove it. Reported once per model, at its on_schema_change key. A warning never fails a command.
 
 ## Experimental
 

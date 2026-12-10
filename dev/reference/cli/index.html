@@ -4431,30 +4431,34 @@ of each changed model).
 <a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a>                               Default: a timestamp and a suffix.
 <a id="__codelineno-5-34" name="__codelineno-5-34" href="#__codelineno-5-34"></a>  --full-refresh BOOLEAN       Rebuild append tables from scratch. Takes an
 <a id="__codelineno-5-35" name="__codelineno-5-35" href="#__codelineno-5-35"></a>                               optional true or false.  [default: False]
-<a id="__codelineno-5-36" name="__codelineno-5-36" href="#__codelineno-5-36"></a>  --run-started-at ISO8601     Start time of the run, with a UTC offset (for
-<a id="__codelineno-5-37" name="__codelineno-5-37" href="#__codelineno-5-37"></a>                               example the start of the orchestrator job).
-<a id="__codelineno-5-38" name="__codelineno-5-38" href="#__codelineno-5-38"></a>                               Engines use it to make writes idempotent. Needs
-<a id="__codelineno-5-39" name="__codelineno-5-39" href="#__codelineno-5-39"></a>                               --run-id. A reused run id keeps the start it
-<a id="__codelineno-5-40" name="__codelineno-5-40" href="#__codelineno-5-40"></a>                               recorded.
-<a id="__codelineno-5-41" name="__codelineno-5-41" href="#__codelineno-5-41"></a>  --orchestrator-id KEY=VALUE  An id the orchestrator gave this run, such as
-<a id="__codelineno-5-42" name="__codelineno-5-42" href="#__codelineno-5-42"></a>                               job_run_id=42. It goes into the attempt files,
-<a id="__codelineno-5-43" name="__codelineno-5-43" href="#__codelineno-5-43"></a>                               the run results and the context of every event.
-<a id="__codelineno-5-44" name="__codelineno-5-44" href="#__codelineno-5-44"></a>                               Repeatable; a later duplicate wins. Key:
-<a id="__codelineno-5-45" name="__codelineno-5-45" href="#__codelineno-5-45"></a>                               [a-z][a-z0-9_]{0,63}; value: 1 to 256 printable
-<a id="__codelineno-5-46" name="__codelineno-5-46" href="#__codelineno-5-46"></a>                               characters.
-<a id="__codelineno-5-47" name="__codelineno-5-47" href="#__codelineno-5-47"></a>  --fail-fast                  After the first failure, start no more units.
-<a id="__codelineno-5-48" name="__codelineno-5-48" href="#__codelineno-5-48"></a>  --no-lock                    Do not take the run lock.
-<a id="__codelineno-5-49" name="__codelineno-5-49" href="#__codelineno-5-49"></a>  --workers INTEGER RANGE      Units to run at once. Default: the target's
-<a id="__codelineno-5-50" name="__codelineno-5-50" href="#__codelineno-5-50"></a>                               setting, else min(4, CPUs).  [x&gt;=1]
-<a id="__codelineno-5-51" name="__codelineno-5-51" href="#__codelineno-5-51"></a>  --boundary [process|task]    process runs units on threads here; task runs
-<a id="__codelineno-5-52" name="__codelineno-5-52" href="#__codelineno-5-52"></a>                               each in its own process. Default: the target's
-<a id="__codelineno-5-53" name="__codelineno-5-53" href="#__codelineno-5-53"></a>                               boundary.
-<a id="__codelineno-5-54" name="__codelineno-5-54" href="#__codelineno-5-54"></a>  --warn-error                 Exit 1 on warnings too.
-<a id="__codelineno-5-55" name="__codelineno-5-55" href="#__codelineno-5-55"></a>  --cancel-grace DURATION      After a stop request (Ctrl+C, SIGTERM) or a
-<a id="__codelineno-5-56" name="__codelineno-5-56" href="#__codelineno-5-56"></a>                               timeout, how long running units may finish
-<a id="__codelineno-5-57" name="__codelineno-5-57" href="#__codelineno-5-57"></a>                               before they are killed, as 30s, 2m or 30.
-<a id="__codelineno-5-58" name="__codelineno-5-58" href="#__codelineno-5-58"></a>                               Default: the setting, else 30s.
-<a id="__codelineno-5-59" name="__codelineno-5-59" href="#__codelineno-5-59"></a>  --help                       Show this message and exit.
+<a id="__codelineno-5-36" name="__codelineno-5-36" href="#__codelineno-5-36"></a>  --schema-contract [freeze]   freeze: fail on a new column, a removed column
+<a id="__codelineno-5-37" name="__codelineno-5-37" href="#__codelineno-5-37"></a>                               or a type change, whatever the models set
+<a id="__codelineno-5-38" name="__codelineno-5-38" href="#__codelineno-5-38"></a>                               (ADR-0059). A first build of a table is still
+<a id="__codelineno-5-39" name="__codelineno-5-39" href="#__codelineno-5-39"></a>                               allowed. For CI.
+<a id="__codelineno-5-40" name="__codelineno-5-40" href="#__codelineno-5-40"></a>  --run-started-at ISO8601     Start time of the run, with a UTC offset (for
+<a id="__codelineno-5-41" name="__codelineno-5-41" href="#__codelineno-5-41"></a>                               example the start of the orchestrator job).
+<a id="__codelineno-5-42" name="__codelineno-5-42" href="#__codelineno-5-42"></a>                               Engines use it to make writes idempotent. Needs
+<a id="__codelineno-5-43" name="__codelineno-5-43" href="#__codelineno-5-43"></a>                               --run-id. A reused run id keeps the start it
+<a id="__codelineno-5-44" name="__codelineno-5-44" href="#__codelineno-5-44"></a>                               recorded.
+<a id="__codelineno-5-45" name="__codelineno-5-45" href="#__codelineno-5-45"></a>  --orchestrator-id KEY=VALUE  An id the orchestrator gave this run, such as
+<a id="__codelineno-5-46" name="__codelineno-5-46" href="#__codelineno-5-46"></a>                               job_run_id=42. It goes into the attempt files,
+<a id="__codelineno-5-47" name="__codelineno-5-47" href="#__codelineno-5-47"></a>                               the run results and the context of every event.
+<a id="__codelineno-5-48" name="__codelineno-5-48" href="#__codelineno-5-48"></a>                               Repeatable; a later duplicate wins. Key:
+<a id="__codelineno-5-49" name="__codelineno-5-49" href="#__codelineno-5-49"></a>                               [a-z][a-z0-9_]{0,63}; value: 1 to 256 printable
+<a id="__codelineno-5-50" name="__codelineno-5-50" href="#__codelineno-5-50"></a>                               characters.
+<a id="__codelineno-5-51" name="__codelineno-5-51" href="#__codelineno-5-51"></a>  --fail-fast                  After the first failure, start no more units.
+<a id="__codelineno-5-52" name="__codelineno-5-52" href="#__codelineno-5-52"></a>  --no-lock                    Do not take the run lock.
+<a id="__codelineno-5-53" name="__codelineno-5-53" href="#__codelineno-5-53"></a>  --workers INTEGER RANGE      Units to run at once. Default: the target's
+<a id="__codelineno-5-54" name="__codelineno-5-54" href="#__codelineno-5-54"></a>                               setting, else min(4, CPUs).  [x&gt;=1]
+<a id="__codelineno-5-55" name="__codelineno-5-55" href="#__codelineno-5-55"></a>  --boundary [process|task]    process runs units on threads here; task runs
+<a id="__codelineno-5-56" name="__codelineno-5-56" href="#__codelineno-5-56"></a>                               each in its own process. Default: the target's
+<a id="__codelineno-5-57" name="__codelineno-5-57" href="#__codelineno-5-57"></a>                               boundary.
+<a id="__codelineno-5-58" name="__codelineno-5-58" href="#__codelineno-5-58"></a>  --warn-error                 Exit 1 on warnings too.
+<a id="__codelineno-5-59" name="__codelineno-5-59" href="#__codelineno-5-59"></a>  --cancel-grace DURATION      After a stop request (Ctrl+C, SIGTERM) or a
+<a id="__codelineno-5-60" name="__codelineno-5-60" href="#__codelineno-5-60"></a>                               timeout, how long running units may finish
+<a id="__codelineno-5-61" name="__codelineno-5-61" href="#__codelineno-5-61"></a>                               before they are killed, as 30s, 2m or 30.
+<a id="__codelineno-5-62" name="__codelineno-5-62" href="#__codelineno-5-62"></a>                               Default: the setting, else 30s.
+<a id="__codelineno-5-63" name="__codelineno-5-63" href="#__codelineno-5-63"></a>  --help                       Show this message and exit.
 </code></pre></div>
 <h4 id="pipeloom-compile-">pipeloom compile-<a class="headerlink" href="#pipeloom-compile-" title="Permanent link">¶</a></h4>
 <p>Validate the project and write the plan to a manifest file.</p>
@@ -5013,38 +5017,42 @@ process executor uses it.</p>
 <a id="__codelineno-47-33" name="__codelineno-47-33" href="#__codelineno-47-33"></a>                               Default: a timestamp and a suffix.
 <a id="__codelineno-47-34" name="__codelineno-47-34" href="#__codelineno-47-34"></a>  --full-refresh BOOLEAN       Rebuild append tables from scratch. Takes an
 <a id="__codelineno-47-35" name="__codelineno-47-35" href="#__codelineno-47-35"></a>                               optional true or false.  [default: False]
-<a id="__codelineno-47-36" name="__codelineno-47-36" href="#__codelineno-47-36"></a>  --run-started-at ISO8601     Start time of the run, with a UTC offset (for
-<a id="__codelineno-47-37" name="__codelineno-47-37" href="#__codelineno-47-37"></a>                               example the start of the orchestrator job).
-<a id="__codelineno-47-38" name="__codelineno-47-38" href="#__codelineno-47-38"></a>                               Engines use it to make writes idempotent. Needs
-<a id="__codelineno-47-39" name="__codelineno-47-39" href="#__codelineno-47-39"></a>                               --run-id. A reused run id keeps the start it
-<a id="__codelineno-47-40" name="__codelineno-47-40" href="#__codelineno-47-40"></a>                               recorded.
-<a id="__codelineno-47-41" name="__codelineno-47-41" href="#__codelineno-47-41"></a>  --orchestrator-id KEY=VALUE  An id the orchestrator gave this run, such as
-<a id="__codelineno-47-42" name="__codelineno-47-42" href="#__codelineno-47-42"></a>                               job_run_id=42. It goes into the attempt files,
-<a id="__codelineno-47-43" name="__codelineno-47-43" href="#__codelineno-47-43"></a>                               the run results and the context of every event.
-<a id="__codelineno-47-44" name="__codelineno-47-44" href="#__codelineno-47-44"></a>                               Repeatable; a later duplicate wins. Key:
-<a id="__codelineno-47-45" name="__codelineno-47-45" href="#__codelineno-47-45"></a>                               [a-z][a-z0-9_]{0,63}; value: 1 to 256 printable
-<a id="__codelineno-47-46" name="__codelineno-47-46" href="#__codelineno-47-46"></a>                               characters.
-<a id="__codelineno-47-47" name="__codelineno-47-47" href="#__codelineno-47-47"></a>  --fail-fast                  After the first failure, start no more units.
-<a id="__codelineno-47-48" name="__codelineno-47-48" href="#__codelineno-47-48"></a>  --no-lock                    Do not take the run lock.
-<a id="__codelineno-47-49" name="__codelineno-47-49" href="#__codelineno-47-49"></a>  --workers INTEGER RANGE      Units to run at once. Default: the target's
-<a id="__codelineno-47-50" name="__codelineno-47-50" href="#__codelineno-47-50"></a>                               setting, else min(4, CPUs).  [x&gt;=1]
-<a id="__codelineno-47-51" name="__codelineno-47-51" href="#__codelineno-47-51"></a>  --boundary [process|task]    process runs units on threads here; task runs
-<a id="__codelineno-47-52" name="__codelineno-47-52" href="#__codelineno-47-52"></a>                               each in its own process. Default: the target's
-<a id="__codelineno-47-53" name="__codelineno-47-53" href="#__codelineno-47-53"></a>                               boundary.
-<a id="__codelineno-47-54" name="__codelineno-47-54" href="#__codelineno-47-54"></a>  --warn-error                 Exit 1 on warnings too.
-<a id="__codelineno-47-55" name="__codelineno-47-55" href="#__codelineno-47-55"></a>  --cancel-grace DURATION      After a stop request (Ctrl+C, SIGTERM) or a
-<a id="__codelineno-47-56" name="__codelineno-47-56" href="#__codelineno-47-56"></a>                               timeout, how long running units may finish
-<a id="__codelineno-47-57" name="__codelineno-47-57" href="#__codelineno-47-57"></a>                               before they are killed, as 30s, 2m or 30.
-<a id="__codelineno-47-58" name="__codelineno-47-58" href="#__codelineno-47-58"></a>                               Default: the setting, else 30s.
-<a id="__codelineno-47-59" name="__codelineno-47-59" href="#__codelineno-47-59"></a>  --partition-key KEY          Run the interval models of the selection over
-<a id="__codelineno-47-60" name="__codelineno-47-60" href="#__codelineno-47-60"></a>                               the one window this partition key names under
-<a id="__codelineno-47-61" name="__codelineno-47-61" href="#__codelineno-47-61"></a>                               each model's own partition spec (ADR-0071), as
-<a id="__codelineno-47-62" name="__codelineno-47-62" href="#__codelineno-47-62"></a>                               pipeloom backfill does for a range: windows the
-<a id="__codelineno-47-63" name="__codelineno-47-63" href="#__codelineno-47-63"></a>                               ledger holds are not run again. Models without
-<a id="__codelineno-47-64" name="__codelineno-47-64" href="#__codelineno-47-64"></a>                               incremental.interval run as in a normal run.
-<a id="__codelineno-47-65" name="__codelineno-47-65" href="#__codelineno-47-65"></a>                               Not with --full-refresh. A key that names no
-<a id="__codelineno-47-66" name="__codelineno-47-66" href="#__codelineno-47-66"></a>                               window of a selected model is PLX133.
-<a id="__codelineno-47-67" name="__codelineno-47-67" href="#__codelineno-47-67"></a>  --help                       Show this message and exit.
+<a id="__codelineno-47-36" name="__codelineno-47-36" href="#__codelineno-47-36"></a>  --schema-contract [freeze]   freeze: fail on a new column, a removed column
+<a id="__codelineno-47-37" name="__codelineno-47-37" href="#__codelineno-47-37"></a>                               or a type change, whatever the models set
+<a id="__codelineno-47-38" name="__codelineno-47-38" href="#__codelineno-47-38"></a>                               (ADR-0059). A first build of a table is still
+<a id="__codelineno-47-39" name="__codelineno-47-39" href="#__codelineno-47-39"></a>                               allowed. For CI.
+<a id="__codelineno-47-40" name="__codelineno-47-40" href="#__codelineno-47-40"></a>  --run-started-at ISO8601     Start time of the run, with a UTC offset (for
+<a id="__codelineno-47-41" name="__codelineno-47-41" href="#__codelineno-47-41"></a>                               example the start of the orchestrator job).
+<a id="__codelineno-47-42" name="__codelineno-47-42" href="#__codelineno-47-42"></a>                               Engines use it to make writes idempotent. Needs
+<a id="__codelineno-47-43" name="__codelineno-47-43" href="#__codelineno-47-43"></a>                               --run-id. A reused run id keeps the start it
+<a id="__codelineno-47-44" name="__codelineno-47-44" href="#__codelineno-47-44"></a>                               recorded.
+<a id="__codelineno-47-45" name="__codelineno-47-45" href="#__codelineno-47-45"></a>  --orchestrator-id KEY=VALUE  An id the orchestrator gave this run, such as
+<a id="__codelineno-47-46" name="__codelineno-47-46" href="#__codelineno-47-46"></a>                               job_run_id=42. It goes into the attempt files,
+<a id="__codelineno-47-47" name="__codelineno-47-47" href="#__codelineno-47-47"></a>                               the run results and the context of every event.
+<a id="__codelineno-47-48" name="__codelineno-47-48" href="#__codelineno-47-48"></a>                               Repeatable; a later duplicate wins. Key:
+<a id="__codelineno-47-49" name="__codelineno-47-49" href="#__codelineno-47-49"></a>                               [a-z][a-z0-9_]{0,63}; value: 1 to 256 printable
+<a id="__codelineno-47-50" name="__codelineno-47-50" href="#__codelineno-47-50"></a>                               characters.
+<a id="__codelineno-47-51" name="__codelineno-47-51" href="#__codelineno-47-51"></a>  --fail-fast                  After the first failure, start no more units.
+<a id="__codelineno-47-52" name="__codelineno-47-52" href="#__codelineno-47-52"></a>  --no-lock                    Do not take the run lock.
+<a id="__codelineno-47-53" name="__codelineno-47-53" href="#__codelineno-47-53"></a>  --workers INTEGER RANGE      Units to run at once. Default: the target's
+<a id="__codelineno-47-54" name="__codelineno-47-54" href="#__codelineno-47-54"></a>                               setting, else min(4, CPUs).  [x&gt;=1]
+<a id="__codelineno-47-55" name="__codelineno-47-55" href="#__codelineno-47-55"></a>  --boundary [process|task]    process runs units on threads here; task runs
+<a id="__codelineno-47-56" name="__codelineno-47-56" href="#__codelineno-47-56"></a>                               each in its own process. Default: the target's
+<a id="__codelineno-47-57" name="__codelineno-47-57" href="#__codelineno-47-57"></a>                               boundary.
+<a id="__codelineno-47-58" name="__codelineno-47-58" href="#__codelineno-47-58"></a>  --warn-error                 Exit 1 on warnings too.
+<a id="__codelineno-47-59" name="__codelineno-47-59" href="#__codelineno-47-59"></a>  --cancel-grace DURATION      After a stop request (Ctrl+C, SIGTERM) or a
+<a id="__codelineno-47-60" name="__codelineno-47-60" href="#__codelineno-47-60"></a>                               timeout, how long running units may finish
+<a id="__codelineno-47-61" name="__codelineno-47-61" href="#__codelineno-47-61"></a>                               before they are killed, as 30s, 2m or 30.
+<a id="__codelineno-47-62" name="__codelineno-47-62" href="#__codelineno-47-62"></a>                               Default: the setting, else 30s.
+<a id="__codelineno-47-63" name="__codelineno-47-63" href="#__codelineno-47-63"></a>  --partition-key KEY          Run the interval models of the selection over
+<a id="__codelineno-47-64" name="__codelineno-47-64" href="#__codelineno-47-64"></a>                               the one window this partition key names under
+<a id="__codelineno-47-65" name="__codelineno-47-65" href="#__codelineno-47-65"></a>                               each model's own partition spec (ADR-0071), as
+<a id="__codelineno-47-66" name="__codelineno-47-66" href="#__codelineno-47-66"></a>                               pipeloom backfill does for a range: windows the
+<a id="__codelineno-47-67" name="__codelineno-47-67" href="#__codelineno-47-67"></a>                               ledger holds are not run again. Models without
+<a id="__codelineno-47-68" name="__codelineno-47-68" href="#__codelineno-47-68"></a>                               incremental.interval run as in a normal run.
+<a id="__codelineno-47-69" name="__codelineno-47-69" href="#__codelineno-47-69"></a>                               Not with --full-refresh. A key that names no
+<a id="__codelineno-47-70" name="__codelineno-47-70" href="#__codelineno-47-70"></a>                               window of a selected model is PLX133.
+<a id="__codelineno-47-71" name="__codelineno-47-71" href="#__codelineno-47-71"></a>  --help                       Show this message and exit.
 </code></pre></div>
 <h4 id="pipeloom-runs">pipeloom runs<a class="headerlink" href="#pipeloom-runs" title="Permanent link">¶</a></h4>
 <p>List past runs and show one run (read only).</p>

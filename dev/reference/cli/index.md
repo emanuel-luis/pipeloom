@@ -220,6 +220,10 @@ pipeloom build [OPTIONS]
                                Default: a timestamp and a suffix.
   --full-refresh BOOLEAN       Rebuild append tables from scratch. Takes an
                                optional true or false.  [default: False]
+  --schema-contract [freeze]   freeze: fail on a new column, a removed column
+                               or a type change, whatever the models set
+                               (ADR-0059). A first build of a table is still
+                               allowed. For CI.
   --run-started-at ISO8601     Start time of the run, with a UTC offset (for
                                example the start of the orchestrator job).
                                Engines use it to make writes idempotent. Needs
@@ -961,6 +965,10 @@ pipeloom run [OPTIONS]
                                Default: a timestamp and a suffix.
   --full-refresh BOOLEAN       Rebuild append tables from scratch. Takes an
                                optional true or false.  [default: False]
+  --schema-contract [freeze]   freeze: fail on a new column, a removed column
+                               or a type change, whatever the models set
+                               (ADR-0059). A first build of a table is still
+                               allowed. For CI.
   --run-started-at ISO8601     Start time of the run, with a UTC offset (for
                                example the start of the orchestrator job).
                                Engines use it to make writes idempotent. Needs

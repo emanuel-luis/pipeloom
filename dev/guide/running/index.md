@@ -31,6 +31,8 @@ Reusing a run id continues that run. Every write carries the idempotency token `
 
 Every engine sees one start time for the run. By default it is the time the run began, and a reused run id keeps the start recorded the first time. `--run-started-at ISO8601` (or `PIPELOOM_RUN_STARTED_AT`) sets it instead, for an orchestrator that wants every task to share the job's start time. The value needs a UTC offset (`2026-11-05T03:00:00+00:00` or a trailing `Z`) and needs `--run-id`. Giving a different value for a run id that already has a start is PLX108 and exit code 2. The Spark engine derives its Delta write version from this time.
 
+`--schema-contract freeze` fails any new column, removed column or type change (ADR-0059), for CI. It also applies to models that replace the table (`overwrite`), but not to views; `--full-refresh` runs are exempt, as they rebuild the table. A retry of a frozen run stays frozen.
+
 `--full-refresh` rebuilds append tables from scratch. It takes an optional `true` or `false`, so an orchestrator can pass a templated value.
 
 To run exactly the plan you compiled earlier, pass `--manifest target/runs/<id>/manifest.json`. Add `--expect-plan-hash <sha256>` to stop with PLX103 when the plan changed.

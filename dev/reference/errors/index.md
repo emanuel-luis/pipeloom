@@ -526,7 +526,7 @@ The engine failed to write a model's result or to create its view.
 
 Schema change rejected. Severity: error. Status: active. Since: 0.3.
 
-The batch schema differs from the existing target and the model's on_schema_change policy does not allow it.
+The batch schema differs from the existing target and the model's schema_contract (or the deprecated on_schema_change policy) does not allow it, or the target does not exist and new_table is fail, or the run used --schema-contract freeze.
 
 ### PLM203
 
@@ -933,6 +933,12 @@ pipeloom databricks bundle found a Databricks CLI on the path whose version is b
 The mapping form of sources is deprecated. Severity: warning. Status: active. Since: 1.4.
 
 A sources block in pipeloom.yml (top-level or under a target) maps group names to groups, and tables map table names to entries. Since 1.4 sources is a list of groups with name, and tables a list of tables with name (ADR-0070). The mapping form keeps working until 2.0, which removes it. Reported once per block, at its sources key. The hint links the migration guide. A warning never fails a command.
+
+### PLV050
+
+on_schema_change is deprecated. Severity: warning. Status: active. Since: 1.6.
+
+A model sets write.on_schema_change. Since 1.6 (ADR-0059) the schema change rules are write.schema_contract, with a mode (evolve, fail or drop_value) per kind of change: new_table, new_column and type_change. on_schema_change keeps working through 1.x and maps onto the contract; when both are set, schema_contract wins. A new major may remove it. Reported once per model, at its on_schema_change key. A warning never fails a command.
 
 ## Experimental
 

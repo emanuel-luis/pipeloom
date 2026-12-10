@@ -1184,6 +1184,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Schema changes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#schema_contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        schema_contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3200,6 +3217,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Schema changes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#schema_contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        schema_contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3367,14 +3401,50 @@ under every policy.</p>
 <p>The policy applies to <code>append</code>, <code>merge</code>, <code>replace_partitions</code> and <code>scd2</code> on an existing table. <code>overwrite</code>,
 <code>--full-refresh</code> and the first build use the batch's schema, and report the difference with the
 action <code>replaced</code>.</p>
-<p>With <code>fail</code>, adding a column to the model fails like this:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>FAIL   daily_clicks ... PLM202
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>  schema change rejected for model 'daily_clicks' (on_schema_change: fail): the batch schema
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>  differs from the target: added extra (int32)
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>  hint: change the model, or set write.on_schema_change to ignore, append_new_columns or sync_all_columns
+<h3 id="schema_contract">schema_contract<a class="headerlink" href="#schema_contract" title="Permanent link">¶</a></h3>
+<p>Since 1.6, <code>write.schema_contract</code> sets a mode per kind of change and replaces <code>on_schema_change</code>, which now warns with PLV050 and keeps working through 1.x. When both are set, <code>schema_contract</code> wins.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">write</span><span class="p">:</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">strategy</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">append</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">schema_contract</span><span class="p">:</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">    </span><span class="nt">new_table</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">evolve</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nt">new_column</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">evolve</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">    </span><span class="nt">type_change</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fail</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Modes</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>new_table</code></td>
+<td><code>evolve</code>, <code>fail</code></td>
+<td><code>fail</code> rejects the first build of the table.</td>
+</tr>
+<tr>
+<td><code>new_column</code></td>
+<td><code>evolve</code>, <code>fail</code>, <code>drop_value</code></td>
+<td><code>fail</code> also rejects a removed column. <code>drop_value</code> drops the new column.</td>
+</tr>
+<tr>
+<td><code>type_change</code></td>
+<td><code>evolve</code>, <code>fail</code>, <code>drop_value</code></td>
+<td><code>evolve</code> accepts a widening only. <code>drop_value</code> casts to the table's type.</td>
+</tr>
+</tbody>
+</table>
+<p>An unset key is <code>evolve</code>. Run <code>pipeloom run --schema-contract freeze</code> in CI to fail every new column, removed column and type change whatever the models set. Each entry of <code>schema_changes</code> in run_results has <code>entity</code> and <code>mode</code>.</p>
+<p>With <code>on_schema_change: fail</code>, adding a column to the model fails like this:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>FAIL   daily_clicks ... PLM202
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>  schema change rejected for model 'daily_clicks' (on_schema_change: fail): the batch schema
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>  differs from the target: added extra (int32)
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>  hint: change the model, or set write.on_schema_change to ignore, append_new_columns or sync_all_columns
 </code></pre></div>
 <p>With <code>append_new_columns</code> the same run succeeds and prints one line:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>daily_clicks: schema changed on main.daily_clicks (policy append_new_columns, applied): +device string
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>daily_clicks: schema changed on main.daily_clicks (policy append_new_columns, applied): +device string
 </code></pre></div>
 <p>Each change is an event <code>model.schema_changed</code> (relation, policy, action and the list of changes),
 and <code>schema_changes[]</code> of the unit in <code>run_results.json</code> carries the same diff. The filesystem

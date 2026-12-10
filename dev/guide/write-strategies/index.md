@@ -90,7 +90,28 @@ Widening means a wider integer, an integer to float64, float32 to float64, a dec
 
 The policy applies to `append`, `merge`, `replace_partitions` and `scd2` on an existing table. `overwrite`, `--full-refresh` and the first build use the batch's schema, and report the difference with the action `replaced`.
 
-With `fail`, adding a column to the model fails like this:
+### schema_contract
+
+Since 1.6, `write.schema_contract` sets a mode per kind of change and replaces `on_schema_change`, which now warns with PLV050 and keeps working through 1.x. When both are set, `schema_contract` wins.
+
+```
+write:
+  strategy: append
+  schema_contract:
+    new_table: evolve
+    new_column: evolve
+    type_change: fail
+```
+
+| Key           | Modes                          | Meaning                                                                   |
+| ------------- | ------------------------------ | ------------------------------------------------------------------------- |
+| `new_table`   | `evolve`, `fail`               | `fail` rejects the first build of the table.                              |
+| `new_column`  | `evolve`, `fail`, `drop_value` | `fail` also rejects a removed column. `drop_value` drops the new column.  |
+| `type_change` | `evolve`, `fail`, `drop_value` | `evolve` accepts a widening only. `drop_value` casts to the table's type. |
+
+An unset key is `evolve`. Run `pipeloom run --schema-contract freeze` in CI to fail every new column, removed column and type change whatever the models set. Each entry of `schema_changes` in run_results has `entity` and `mode`.
+
+With `on_schema_change: fail`, adding a column to the model fails like this:
 
 ```
 FAIL   daily_clicks ... PLM202
