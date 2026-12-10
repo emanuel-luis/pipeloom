@@ -135,7 +135,15 @@ expectations:
 
 The baseline holds the counts of earlier runs of the same target that succeeded. Retries, backfills
 and full refreshes are left out, and a change of the model's config starts the baseline again.
-Fewer than 2 points give no score, and fewer than `warmup` points give no verdict.
+Fewer than 2 points give no score, and fewer than `warmup` points give no verdict. `warmup` cannot
+exceed `window`.
+
+With `on_violation: fail`, a failed unit never enters the baseline, so after a real level shift the
+check keeps failing. To get out, change the model's config (this resets the baseline) or use
+`warn` for history checks. A full refresh or backfill does not reseed the baseline.
+
+The `reconcile` data test (ADR-0057) aggregates lazily, so on Spark only the grouped rows reach
+the driver. `pipeloom contract export` reports history checks and reconcile as PLQ356.
 
 ### Source freshness
 

@@ -233,6 +233,12 @@ class AnomalyConfig(_Model):
     warmup: int = Field(default=7, ge=2)
     """Fewer baseline points than this give no verdict."""
 
+    @model_validator(mode="after")
+    def _warmup_within_window(self) -> AnomalyConfig:
+        if self.warmup > self.window:
+            raise ValueError("anomaly.warmup cannot exceed anomaly.window")
+        return self
+
 
 class RowCountCheck(_Model):
     min: int | None = None

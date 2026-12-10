@@ -64,6 +64,27 @@ def test_range_on_a_string_column_is_lossy(tmp_path: Path) -> None:
     )
 
 
+def _lossy_messages(result: Any) -> list[str]:
+    return [json.loads(ln)["data"].get("message", "") for ln in result.stderr.splitlines()]
+
+
+def test_history_checks_and_reconcile_are_lossy(tmp_path: Path) -> None:
+    model = MODEL.replace(
+        '"row_count": {"min": 1, "max": 100}',
+        '"row_count": {"min": 1, "max": 100, "change_vs_last": {"op": "<=", "value": 0.5}}',
+    ).replace(
+        "\n)\ndef orders",
+        '\n    data_tests=[{"name": "rec", "check": {"reconcile": {"to": {"ref": "parent"}, "group_by": ["id"], "measure": "id"}}}],\n)\ndef orders',
+    )
+    parent = 'from pipeloom import model\n\n\n@model()\ndef parent(ctx):\n    return ctx.sql("select 1 as id")\n'
+    files = {"pipeloom.yml": PROJECT, "models/m.py": model, "models/p.py": parent}
+    result = _export(make_project(tmp_path, files, convert=False), "--log-format", "json")
+    assert result.exit_code == 0, result.stderr
+    msgs = _lossy_messages(result)
+    assert any("Check rows" in m and "a row_count history check" in m for m in msgs)
+    assert any("Check rec" in m and "reconcile" in m for m in msgs)
+
+
 def test_output_json_out_and_version(tmp_path: Path) -> None:
     project = _project(tmp_path)
     result = _export(

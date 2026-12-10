@@ -161,7 +161,7 @@ def group_aggregate(
 ) -> list[tuple[Any, ...]]:
     """Rows of (group key parts..., aggregate) of the frame after the (column, op, value)
     filters. `agg` is sum, count, min, max or mean; count counts rows and ignores `measure`."""
-    frame = _eager(native)
+    frame = nw.from_native(native)  # lazy on Spark: only the grouped rows are collected
     for column, op, value in filters:
         frame = frame.filter(_CMP[op](nw.col(column), value))
     value_name = "__pipeloom_agg"
@@ -170,7 +170,7 @@ def group_aggregate(
     else:
         assert measure is not None
         expr = getattr(nw.col(measure), agg)()
-    grouped = frame.group_by(*group_by).agg(expr.alias(value_name))
+    grouped = _collect(frame.group_by(*group_by).agg(expr.alias(value_name)))
     return [tuple(_plain(v) for v in row) for row in grouped.rows()]
 
 
