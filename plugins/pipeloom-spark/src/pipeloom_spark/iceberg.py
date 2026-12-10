@@ -159,7 +159,9 @@ class IcebergWriter:
         return props
 
     def _writer(self, frame: Any, target: TargetRef, props: Mapping[str, str]) -> Any:
-        writer = frame.writeTo(self._host.catalog.ident(target))
+        # select("*") resolves the plan: a ctx.sql frame refers to temp views that are already
+        # dropped, which a V2 write would look up again
+        writer = frame.select("*").writeTo(self._host.catalog.ident(target))
         for key, value in props.items():
             writer = writer.option(key, value)
         return writer
@@ -259,25 +261,17 @@ class IcebergWriter:
     ) -> WriteResult:
         from pyspark.sql import functions as F
 
-        existing = self._host.catalog.table_schema(target)
-        wanted = cfg.columns if cfg.columns is not None else schema_of(frame)
         props = self._props(token, cfg.commit_meta, result)
 
         def write() -> None:
-            writer = self._writer(frame, target, props)
-            if existing is not None and not diff_schemas(existing, wanted).empty:
-                # a new schema replaces the table in one commit: a failing batch changes nothing
-                writer = writer.using("iceberg")
-                if cfg.partition_by:
-                    writer = writer.partitionedBy(
-                        *(F.col(sqltext.quote_ident(c)) for c in cfg.partition_by)
-                    )
-                writer.createOrReplace()
-            else:
-                writer.overwrite(F.lit(True))
+            # one commit replaces data and schema, so a failing batch changes nothing
+            writer = self._writer(frame, target, props).using("iceberg")
+            if cfg.partition_by:
+                writer = writer.partitionedBy(
+                    *(F.col(sqltext.quote_ident(c)) for c in cfg.partition_by)
+                )
+            writer.createOrReplace()
 
-        if existing is None:
-            self._create(frame, target, cfg)
         return self._commit(frame, target, ident, cfg, token, props, write)
 
     def _append(
@@ -301,6 +295,30 @@ class IcebergWriter:
             lambda: self._writer(frame, target, props).append(),
         )
 
+    def _replace_where(
+        self,
+        batch: Any,
+        target: TargetRef,
+        ident: str,
+        cfg: WriteConfig,
+        token: str,
+        predicate: str | None,
+    ) -> WriteResult:
+        """One MERGE commit: the target rows matching `predicate` go and the batch comes in. With
+        `ON false` nothing matches, so every target row is "not matched by source", and that clause
+        sees target columns only. None replaces nothing: only the token commit."""
+        self._prepare(batch, target, cfg)
+        if predicate is None:
+            return self._token_commit(batch, target, ident, cfg, token, merge_result(None))
+        before = self._current(ident)
+        self._spark.sql(
+            f"MERGE INTO {ident} AS target USING {{src}} AS source ON false\n"
+            "WHEN NOT MATCHED THEN INSERT *\n"
+            f"WHEN NOT MATCHED BY SOURCE AND coalesce({predicate}, false) THEN DELETE",
+            src=batch,
+        )
+        return self._token_commit(batch, target, ident, cfg, token, self._merged(ident, before))
+
     def _replace_partitions(
         self, rel: Relation, target: TargetRef, ident: str, cfg: WriteConfig, token: str
     ) -> WriteResult:
@@ -308,21 +326,21 @@ class IcebergWriter:
             raise WriteKeyError("replace_partitions needs partition_by")
         batch = self._host.persist(rel).native
         self._delta._check_keys(batch, cfg.partition_by, "partition_by")
-        self._prepare(batch, target, cfg)
-        props = self._props(token, cfg.commit_meta, None)
-
-        def write() -> None:
-            if not batch.isEmpty():  # an empty batch replaces nothing: only the token commit
-                self._writer(batch, target, props).overwritePartitions()
-
-        return self._commit(batch, target, ident, cfg, token, props, write)
+        types = {c.name: c.dtype for c in schema_of(batch)}
+        tuples = self._delta._partition_values(batch, cfg.partition_by)
+        predicate = (
+            sqltext.partition_predicate(
+                cfg.partition_by, tuples, [types[c] for c in cfg.partition_by]
+            )
+            if tuples
+            else None
+        )
+        return self._replace_where(batch, target, ident, cfg, token, predicate)
 
     def _replace_range(
         self, rel: Relation, target: TargetRef, ident: str, cfg: WriteConfig, token: str
     ) -> WriteResult:
         """One commit: the rows inside the window go and the batch comes in (ADR-0054)."""
-        from pyspark.sql import functions as F
-
         rng = cfg.replace_range
         assert rng is not None
         batch = self._host.persist(rel)
@@ -335,17 +353,7 @@ class IcebergWriter:
                 raise WriteKeyError(
                     f"the batch has row(s) with '{rng.column}' outside the replace_range or null"
                 )
-            existing = self._prepare(frame, target, cfg)
-            props = self._props(token, cfg.commit_meta, None)
-
-            def write() -> None:
-                writer = self._writer(frame, target, props)
-                if existing is None:
-                    writer.append()
-                else:
-                    writer.overwrite(F.expr(inside))
-
-            return self._commit(frame, target, ident, cfg, token, props, write)
+            return self._replace_where(frame, target, ident, cfg, token, inside)
         finally:
             self._host.release(batch.native)
 
