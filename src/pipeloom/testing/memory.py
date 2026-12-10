@@ -161,6 +161,24 @@ def _json_default(value: Any) -> Any:
     raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
 
 
+REPLACE_RETRIES = 10
+REPLACE_BACKOFF = 0.05
+
+
+def _replace(tmp: Path, path: Path) -> None:
+    """`os.replace`, retried: Windows refuses with PermissionError while another process, such as
+    a sibling child seeding the same table, has the target open or is replacing it."""
+    for attempt in range(REPLACE_RETRIES):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt == REPLACE_RETRIES - 1:
+                tmp.unlink(missing_ok=True)
+                raise
+            time.sleep(REPLACE_BACKOFF)
+
+
 class JsonTableStore(MutableMapping[str, Rows]):
     """A table store backed by one JSON file per table under `root`."""
 
@@ -184,7 +202,7 @@ class JsonTableStore(MutableMapping[str, Rows]):
         tmp.write_bytes(
             json.dumps(list(rows), ensure_ascii=True, default=_json_default).encode("utf-8")
         )
-        os.replace(tmp, path)
+        _replace(tmp, path)
 
     def __delitem__(self, key: str) -> None:
         try:
