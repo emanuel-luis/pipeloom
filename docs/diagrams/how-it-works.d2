@@ -1,0 +1,21 @@
+# README hero: the whole flow in one picture. Project files go through validate and plan, then
+# run on an engine; every run leaves tables, artifacts and events. An orchestrator can drive the plan.
+...@_style
+(** -> **)[*].style.font-size: 14
+
+direction: right
+
+project: "Python models\n+ YAML" {class: source}
+validate: validate {class: process}
+plan: plan {class: process}
+run: "run on an engine\npolars, pandas,\nDuckDB, Spark" {class: process}
+tables: Tables {class: store}
+artifacts: "Run artifacts" {class: store}
+events: "Events,\nlineage" {class: serving}
+orch: "Airflow, Dagster,\nDatabricks" {class: external}
+
+project -> validate -> plan -> run
+run -> tables
+run -> artifacts
+run -> events
+plan -> orch: renders {class: meta}

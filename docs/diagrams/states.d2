@@ -1,0 +1,27 @@
+# Run and unit states in one picture. A run with warnings still succeeds. Retry, timeout and
+# the full transition table are in docs/internals.md.
+...@_style
+(** -> **)[*].style.font-size: 14
+
+direction: right
+
+run: Run {
+  class: group
+  created: created {class: process}
+  running: running {class: process}
+  ended: "succeeded,\nfailed, cancelled" {class: store}
+  created -> running -> ended
+}
+unit: Unit {
+  class: group
+  pending: pending {class: process}
+  urunning: running {class: process}
+  retrying: retrying {class: process}
+  uended: "succeeded, failed,\ntimed out, cancelled" {class: store}
+  skipped: skipped {class: process}
+  pending -> urunning
+  urunning -> uended
+  urunning -> retrying: transient
+  retrying -> urunning: after delay {class: meta}
+  pending -> skipped: upstream failed
+}
