@@ -180,3 +180,31 @@ def test_an_edited_helper_module_reruns_everything(tmp_path: Path) -> None:
     _project(tmp_path, helper="2")  # same models, another helpers.py
     assert _run(root, "--skip-unchanged", "--run-id", "r2").exit_code == 0
     assert _status(root, "r2") == {"a": RAN, "b": RAN, "c": RAN}
+
+
+RELS = """\
+models:
+  - name: d
+    data_tests:
+      - name: id_in_b
+        check:
+          relationships:
+            column: id
+            to:
+              ref: b
+            field: id
+"""
+
+
+def test_a_relationships_target_reruns_the_test(tmp_path: Path) -> None:
+    extra = {
+        "models/d.py": MODEL.format(name="d", arg="", frm="", n=2, tag="x"),
+        "models/props.yml": RELS,
+    }
+    root = _project(tmp_path, extra=extra)
+    assert _run(root, "--skip-unchanged", "--run-id", "r1").exit_code == 0
+    assert _run(root, "--skip-unchanged", "--run-id", "r2").exit_code == 0
+    assert _status(root, "r2")["d"] == SKIPPED
+    _project(tmp_path, tag="v2", extra=extra)  # b changes; d does not read it
+    assert _run(root, "--skip-unchanged", "--run-id", "r3").exit_code == 0
+    assert _status(root, "r3")["d"] == RAN

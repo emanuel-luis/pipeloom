@@ -14,6 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Final
 
+from pipeloom.config.resolve import source_id
 from pipeloom.engine.protocols import Catalog
 from pipeloom.engine.types import TargetRef
 from pipeloom.plan.manifest import canonical_json
@@ -70,7 +71,9 @@ class Fingerprints:
         to_ref: Callable[[str], TargetRef],
         deferred: frozenset[str],
         python_paths: tuple[str, ...] = (".",),
+        data_tests: bool = False,
     ) -> None:
+        self._data_tests = data_tests
         self._python_paths = python_paths
         self._code: str | None = None
         self._plan = plan
@@ -172,7 +175,23 @@ class Fingerprints:
                 parts.append(
                     [alias, canonical_json(source.model_dump(mode="json")).decode(), version]
                 )
-        for parent in sorted(unit.parents):
+        parents = set(unit.parents)
+        for uid in unit.nodes:
+            for test in plan.nodes[uid].data_tests or () if self._data_tests else ():
+                check = test.check.relationships
+                if check is None:
+                    continue
+                # A relationships target is no input edge, yet its rows decide the test.
+                if check.to.ref is not None:
+                    if check.to.ref in plan.units and check.to.ref != unit_id:
+                        parents.add(check.to.ref)
+                    continue
+                src = plan.sources.get(source_id(self._project, check.to.source or ""))
+                version = None if src is None else self._source(src)
+                if src is None or version is None:
+                    return None, f"relationships source '{check.to.source}' reports no data version"
+                parts.append(["rel", src.unique_id, version])
+        for parent in sorted(parents):
             if parent in self._deferred:
                 return None, f"parent '{parent}' is deferred"
             stamp = self.stored(parent)

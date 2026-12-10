@@ -12,7 +12,7 @@ The 1.6 roadmap asks for an opt-in `build --skip-unchanged`. A unit is skipped w
 
 **Stamp storage.** Each unit's stamp (fingerprint, the version of its own table after the write, and whether its data tests ran) is a watermark of the existing state store under the key `<unit>#fingerprint`. No new state store protocol, so every executor and store sees it. Before a unit runs it is marked dirty and it is stamped only after a successful write and data tests, so a failed run never leaves a valid stamp. A child then finds its parent's stamp missing and runs.
 
-**Decision point.** A unit skips when its fingerprint equals its stamp, its table exists and its table's data version equals the stamped one (when the catalog reports one). A unit that runs without `--skip-unchanged` marks its stamp invalid, so a plain run cannot leave a stale stamp behind. A unit with data tests is not skipped by a run that runs data tests when its stamp was written by a run that did not. Never skipped: a full refresh, a backfill, an interval model (its windows move with time), a unit with an unversioned input, parent table or own table, and a parent not selected in this run that has no stamp.
+**Decision point.** A unit skips when its fingerprint equals its stamp, its table exists and its table's data version equals the stamped one (when the catalog reports one). A unit that runs without `--skip-unchanged` marks its stamp invalid, so a plain run cannot leave a stale stamp behind. A unit with data tests is not skipped by a run that runs data tests when its stamp was written by a run that did not. When data tests run, the target of each relationships test (a model or a source) is added to the fingerprint like a parent, although it is no input edge. Never skipped: a full refresh, a backfill, an interval model (its windows move with time), a unit with an unversioned input, parent table or own table, and a parent not selected in this run that has no stamp.
 
 **Scheduler.** The decision is taken in the runner when the unit starts, not before QUEUED. It needs the stored stamps of the parents, which exist only once they finished, and under `boundary: task` it must run in the unit's own process. The transition is RUNNING to SKIPPED, which ADR-0071 already allows. The scheduler needs no change: a `skipped` completion with the reason `up_to_date` releases the children like a success, while `upstream_incomplete` skips them. The row has `status: skipped`, `skip_reason: up_to_date` and no warning; `unit.skipped` carries the same reason. `--warn-error` does not count it.
 
@@ -22,7 +22,7 @@ The 1.6 roadmap asks for an opt-in `build --skip-unchanged`. A unit is skipped w
 
 - External writes to a model's table are detected only when its catalog reports a version. Code that reads the clock, random numbers or remote services is not detected; a team that has such models should not use the flag for them.
 - Plugin API moves to (1, 3); (1, 0) to (1, 2) plugins still load.
-- Gaps left: a DuckDB `data_version`, relationship data test parents in the fingerprint, and `retry` support.
+- Gaps left: a DuckDB `data_version`, and `retry` support.
 - Provenance: designed from this project's own scheduler and public descriptions of state-aware runs in other tools; no code was copied.
 
 ## Status

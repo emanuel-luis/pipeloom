@@ -321,6 +321,7 @@ class ModelRunner:
             to_ref=_target_ref,
             deferred=frozenset(self._deferred),
             python_paths=plan.metadata.python_paths,
+            data_tests=data_tests,
         )
 
     # -- the unit ---------------------------------------------------------------------------
