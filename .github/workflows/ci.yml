@@ -15,6 +15,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which jobs a change can affect (tools/ci_changes.py, rules in CONTRIBUTING.md). Anything but a
+  # pull request, and any failure to read the diff, turns everything on. The jobs that are
+  # required checks (lint, typecheck, build, docs, diagrams, test) always run and report: the
+  # test matrix only narrows its pytest paths. Only jobs that are not required use a job-level if.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      all: ${{ steps.classify.outputs.all }}
+      tests: ${{ steps.classify.outputs.tests }}
+      spark: ${{ steps.classify.outputs.spark }}
+      duckdb: ${{ steps.classify.outputs.duckdb }}
+      airflow: ${{ steps.classify.outputs.airflow }}
+      dagster: ${{ steps.classify.outputs.dagster }}
+      databricks: ${{ steps.classify.outputs.databricks }}
+      polars_floor: ${{ steps.classify.outputs.polars_floor }}
+      perf: ${{ steps.classify.outputs.perf }}
+      demo: ${{ steps.classify.outputs.demo }}
+    steps:
+      # A pull request checks out the merge commit: HEAD^1 is the base tip, HEAD the merge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          out=""
+          if [ "$EVENT_NAME" = pull_request ] && files="$(git diff --name-only HEAD^1 HEAD)"; then
+            out="$(printf '%s\n' "$files" | python3 tools/ci_changes.py)" || out=""
+          fi
+          [ -n "$out" ] || out="$(python3 tools/ci_changes.py --all)" || out="all=true"
+          echo "$out" | tee -a "$GITHUB_OUTPUT"
+
   lint:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -49,7 +86,7 @@ jobs:
       - run: uv run mypy --strict src plugins/pipeloom-polars/src plugins/pipeloom-pandas/src plugins/pipeloom-spark/src plugins/pipeloom-databricks/src plugins/pipeloom-airflow/src plugins/pipeloom-openlineage/src plugins/pipeloom-duckdb/src plugins/pipeloom-dagster/src plugins/pipeloom-otel/src plugins/pipeloom-mcp/src plugins/pipeloom-ui/src plugins/pipeloom-lsp/src tests/typing/authoring_sample.py
 
   test:
-    needs: [lint]
+    needs: [lint, changes]
     name: test (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
@@ -67,13 +104,22 @@ jobs:
         with:
           persist-credentials: false
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
-      - run: uv sync --locked --all-packages
-      - run: uv run pytest -q --cov --cov-report=term-missing
+      - if: needs.changes.outputs.all == 'true' || needs.changes.outputs.tests != ''
+        run: uv sync --locked --all-packages
+      - if: needs.changes.outputs.all == 'true'
+        run: uv run pytest -q --cov --cov-report=term-missing
+      # A narrowed run: only the paths the change can reach, no coverage report. No paths, no run.
+      - if: needs.changes.outputs.all != 'true' && needs.changes.outputs.tests != ''
+        shell: bash
+        env:
+          TESTS: ${{ needs.changes.outputs.tests }}
+        run: uv run pytest -q -p no:cacheprovider $TESTS
 
   perf:
     # Wall-clock budgets for a synthetic 1,000-model project (tests/perf). One job, one OS: timing
     # on a shared matrix cell is noise. Raise PIPELOOM_TEST_PERF_BUDGET_SCALE only with a reason.
-    needs: [lint]
+    needs: [lint, changes]
+    if: needs.changes.outputs.perf == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -92,7 +138,8 @@ jobs:
 
   polars-floor:
     # The oldest polars the plugin declares (>=1.30), outside the lock, which resolves 2.x.
-    needs: [lint]
+    needs: [lint, changes]
+    if: needs.changes.outputs.polars_floor == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -107,7 +154,8 @@ jobs:
 
   spark:
     # Not a required check yet: two green runs on main first.
-    needs: [lint]
+    needs: [lint, changes]
+    if: needs.changes.outputs.spark == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -164,7 +212,8 @@ jobs:
     # run without network: Linux cuts it with a network namespace; macOS and Windows rely on the
     # engine never installing (install_extensions off, autoinstall off). One leg per OS, so the
     # Delta read test runs on all three (ADR-0051).
-    needs: [lint]
+    needs: [lint, changes]
+    if: needs.changes.outputs.duckdb == 'true'
     name: duckdb extensions (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
@@ -201,7 +250,8 @@ jobs:
   airflow:
     # Not a required check yet: two green runs on main first. Airflow gets a throwaway home and
     # a sqlite database under $RUNNER_TEMP; the test conftest refuses anything else.
-    needs: [lint]
+    needs: [lint, changes]
+    if: needs.changes.outputs.airflow == 'true'
     name: airflow (${{ matrix.leg }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -267,7 +317,8 @@ jobs:
     # Dagster is a dependency of pipeloom-dagster, so the lock covers the latest release; the floor
     # leg runs the oldest supported release outside the lock (ADR-0066). Linux only: the tests start
     # pipeloom child processes, as the Airflow ones do.
-    needs: [lint]
+    needs: [lint, changes]
+    if: needs.changes.outputs.dagster == 'true'
     name: dagster (${{ matrix.leg }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -305,7 +356,8 @@ jobs:
     # the direct deployment engine with the oldest and the newest Databricks CLI (ADR-0073). The
     # leg names are the check names; the CLI floor is plugins/pipeloom-databricks cli_check.MIN_CLI
     # (a test keeps the two equal). Validation runs against a stand-in on 127.0.0.1, never a workspace.
-    needs: [lint]
+    needs: [lint, changes]
+    if: needs.changes.outputs.databricks == 'true'
     name: databricks-bundle (${{ matrix.leg }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -389,7 +441,8 @@ jobs:
 
   demo:
     name: demo (${{ matrix.os }})
-    needs: [lint]
+    needs: [lint, changes]
+    if: needs.changes.outputs.demo == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     permissions:

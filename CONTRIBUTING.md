@@ -66,6 +66,21 @@ Every CLI flag has a test that uses `click.testing.CliRunner`. A behavior change
 
 The performance budget (`tests/perf`, a generated 1,000-model project) runs only with `PIPELOOM_TEST_PERF=1`, in its own CI job on ubuntu. `PIPELOOM_TEST_PERF_BUDGET_SCALE` multiplies every budget (default 1); use 3 on a slow disk such as WSL `/mnt/<drive>`.
 
+## Which CI jobs run
+
+A pull request runs only the jobs its diff can reach. `tools/ci_changes.py` (stdlib only, table-tested in `tests/test_ci_changes.py`) reads the changed paths and the `changes` job in `ci.yml` passes its answer to the other jobs. Push to main, tags, the weekly schedule, manual runs, an empty diff and any diff the job cannot read run everything.
+
+| Changed path | Runs |
+| - | - |
+| `src/**`, `tests/**`, `tools/**`, `scripts/**`, root `pyproject.toml`, `uv.lock`, `Makefile`, `ci.yml`, dotfiles, `plugins/pipeloom-polars/**`, any path no rule names | everything |
+| `plugins/pipeloom-<name>/**` | that plugin's tests in the test matrix, its dedicated jobs, the root tests that import it, and every plugin that imports it (found by scanning imports and pyproject files: spark brings databricks and airflow) |
+| `docs/**`, `*.md`, `changelog.d/**`, `mkdocs.yml`, other files under `.github/` | the tests that read those files (`tests/docs`, docs hooks, YAML style, agent files) |
+| `examples/**` | the same plus `tests/examples` and every test file that mentions `examples/` |
+
+Dedicated jobs follow the plugin: spark, duckdb-extensions and demo, airflow, dagster, databricks-bundle, polars-floor. Perf runs only when everything does. A new Spark job such as spark-iceberg gates on the same `spark` output.
+
+Lint, typecheck, build, docs, diagrams and the test matrix are required checks, so they always run and report; the test matrix only narrows its pytest paths (a narrowed run skips the coverage report). Gate a new job with `if: needs.changes.outputs.<flag> == 'true'` only when it is not a required check: a skipped matrix job reports one check with the unexpanded name, and the required names would stay pending. A new plugin or rule goes in `tools/ci_changes.py` with a case in its test.
+
 ## Architecture decisions
 
 A change to the architecture needs an ADR. Copy `docs/adr/0000-template.md`, number it next in
