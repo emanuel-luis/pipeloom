@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -138,7 +139,8 @@ def test_builtin_catalogs_report_data_versions(tmp_path: Path) -> None:
 def test_a_catalog_without_data_versions_never_skips(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delattr(MemoryCatalog, "data_version")
+    # The class the registry builds from, as the suite may have reloaded the module.
+    monkeypatch.delattr(sys.modules["pipeloom.testing.memory"].MemoryCatalog, "data_version")
     root = _project(tmp_path)
     first = _run(root, "--skip-unchanged", "--run-id", "r1")
     assert first.exit_code == 0, first.output

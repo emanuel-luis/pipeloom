@@ -105,6 +105,8 @@ class Fingerprints:
     def _put(self, unit_id: str, text: str) -> None:
         key = self._key(unit_id)
         cur = self._state.get_watermark(key)
+        if text == DIRTY and (cur is None or cur.value == DIRTY):
+            return  # nothing to invalidate: a plain run of a project that never used the flag
         self._state.cas_watermark(key, cur, Watermark(text, "string", self._run_id, self._now()))
 
     def mark_dirty(self, unit_id: str) -> None:
