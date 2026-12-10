@@ -356,15 +356,22 @@ class IcebergWriter:
             return self._token_commit(batch, target, ident, cfg, token, merge_result(None))
         if set(on) <= self._identity_columns(ident):
             props = self._props(token, cfg.commit_meta, None)
-            return self._commit(
-                batch,
-                target,
-                ident,
-                cfg,
-                token,
-                props,
-                lambda: self._writer(batch, target, props).overwrite(F.expr(predicate)),
-            )
+            try:
+                return self._commit(
+                    batch,
+                    target,
+                    ident,
+                    cfg,
+                    token,
+                    props,
+                    lambda: self._writer(batch, target, props).overwrite(F.expr(predicate)),
+                )
+            except Exception as exc:
+                # The partitions table spans every spec the table had: after partition evolution
+                # the filter can still split files of an older spec. Iceberg refuses that and
+                # commits nothing, so the MERGE below takes over.
+                if "some, but not all, rows match" not in str(exc):
+                    raise
         before = self._current(ident)
         self._spark.sql(
             f"MERGE INTO {ident} AS target USING {{src}} AS source ON false\n"

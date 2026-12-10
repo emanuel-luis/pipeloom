@@ -53,6 +53,21 @@ class TestIcebergHadoop(EngineContract):
         assert row["summary"]["deleted-data-files"] == "1"
         assert row["summary"]["added-data-files"] == "1"
 
+    def test_replace_partitions_after_the_partition_spec_evolved(
+        self, h: EngineHarness, tmp_path: Path, iceberg_spark: Any
+    ) -> None:
+        """An unpartitioned table that gains a partition field still holds files of the old spec."""
+        schema = (Column("part", "string"), Column("v", "int64"))
+        seed = ({"part": "a", "v": 1}, {"part": "a", "v": 2}, {"part": "b", "v": 3})
+        with self.session(h, tmp_path) as s:
+            self.put(s, h, "t_rp_evolved", seed, schema, WriteConfig("overwrite"), "seed")
+            iceberg_spark.sql("ALTER TABLE hadoop.main.t_rp_evolved ADD PARTITION FIELD part")
+            cfg = WriteConfig("replace_partitions", partition_by=("part",))
+            result = self.put(s, h, "t_rp_evolved", ({"part": "a", "v": 9},), schema, cfg, "r:a")
+            rows = self.table_rows(s, h, "t_rp_evolved")
+        assert sorted((r["part"], r["v"]) for r in rows) == [("a", 9), ("b", 3)]
+        assert result.rows_deleted == 2
+
     @pytest.mark.parametrize("dropped", [True, False])
     def test_a_crashed_retype_is_finished_before_the_next_write(
         self, h: EngineHarness, tmp_path: Path, iceberg_spark: Any, dropped: bool
