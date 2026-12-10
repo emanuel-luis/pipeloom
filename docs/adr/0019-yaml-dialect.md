@@ -1,6 +1,6 @@
 # ADR-0019: YAML dialect: PyYAML with YAML 1.2 core scalars
 
-Architecture: [Section 4](../architecture.md#4-configuration)
+Architecture: [Section 4](../internals.md#4-configuration)
 
 ## Context
 

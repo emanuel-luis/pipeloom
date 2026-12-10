@@ -1,6 +1,6 @@
 # ADR-0029: Retries, timeouts and cancellation
 
-Architecture: [Section 8, Execution](../architecture.md)
+Architecture: [Section 8, Execution](../internals.md#8-execution-and-scheduler)
 
 Amends [ADR-0006](0006-ready-queue-scheduler.md) and [ADR-0020](0020-execution-model-0-2.md).
 

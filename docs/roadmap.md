@@ -1,12 +1,12 @@
 # Roadmap
 
 Status: plan as of 2026-12-06, written against 1.5.0. Versions 0.8 to 1.5 are delivered; this page now plans 1.6 to
-1.10 and lists the breaking changes the stability policy holds back. Section 16 of [architecture.md](architecture.md#16-roadmap) keeps the record of what each
+1.10 and lists the breaking changes the stability policy holds back. The [changelog](https://github.com/emanuel-luis/pipeloom/blob/main/CHANGELOG.md) keeps the record of what each
 delivered version contains. The market research behind the plan is in [Market landscape](landscape.md). Items that
 change a decision name the ADR they need: ADRs up to 0050 exist and are accepted, and new ones continue from 0051.
 
 Terms such as unit, run, boundary and artifacts root are defined in the
-[glossary](architecture.md#2-glossary). In short, a unit is one schedulable node of the plan (a persisted model
+[glossary](concepts.md#glossary). In short, a unit is one schedulable node of the plan (a persisted model
 plus the ephemeral models inlined into it), and the artifacts root is the folder where each run writes its
 manifest, results, events and logs.
 

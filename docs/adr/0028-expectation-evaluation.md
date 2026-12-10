@@ -1,6 +1,6 @@
 # ADR-0028: Expectation evaluation
 
-Architecture: [Section 10, Data quality](../architecture.md)
+Architecture: [Section 10, Data quality](../internals.md#10-data-quality)
 
 Amends [ADR-0009](0009-expectations-and-quarantine.md).
 

@@ -1,6 +1,6 @@
 # ADR-0020: Execution model in 0.2
 
-Architecture: [Section 8, Execution and scheduler](../architecture.md#8-execution-and-scheduler)
+Architecture: [Section 8, Execution and scheduler](../internals.md#8-execution-and-scheduler)
 
 Amends [ADR-0006](0006-ready-queue-scheduler.md), [ADR-0007](0007-data-handoff.md) and [ADR-0010](0010-events-sinks-artifacts.md).
 
