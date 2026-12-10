@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import threading
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -80,6 +81,7 @@ from pipeloom.runtime.context import ModelContext, RuntimeContext
 from pipeloom.runtime.control import CancelToken, Reason, UnitInterrupted, interrupt_error
 from pipeloom.runtime.errors import ErrorInfo, Phase, build_error, full_traceback
 from pipeloom.runtime.executors import UnitCompletion, UnitHandle
+from pipeloom.runtime.fingerprint import Fingerprints
 from pipeloom.runtime.incremental import IncrementalError, IncrementalState, WatermarkConflict
 from pipeloom.runtime.intervals import IntervalError, Window
 from pipeloom.runtime.memo import EphemeralMemo
@@ -298,6 +300,7 @@ class ModelRunner:
         redactor: Redactor | None = None,
         deferred: Mapping[str, TargetRef] | None = None,
         data_tests: bool = False,
+        skip_unchanged: bool = False,
     ) -> None:
         self._run_data_tests = data_tests
         self._deferred = deferred or {}
@@ -317,6 +320,24 @@ class ModelRunner:
         self._tls = threading.local()
         self._rows: dict[UnitHandle, tuple[dict[str, Any], datetime]] = {}
         self._first: dict[str, int] = {}
+        self._skip_unchanged = skip_unchanged
+        # Built for every run: a plain run must invalidate the stamps of the units it rewrites.
+        self._fps: Fingerprints | None = Fingerprints(
+            plan=plan,
+            catalog=catalog,
+            state=state,
+            project=rt.project,
+            target=rt.target,
+            project_dir=rt.project_dir,
+            vars=json.loads(json.dumps(dict(rt.vars), default=str)),
+            engine=f"{engine.name} {engine.version}",
+            run_id=rt.run_id,
+            now=rt.clock.now,
+            to_ref=_target_ref,
+            deferred=frozenset(self._deferred),
+            python_paths=plan.metadata.python_paths,
+            data_tests=data_tests,
+        )
 
     # -- the unit ---------------------------------------------------------------------------
 
@@ -421,7 +442,8 @@ class ModelRunner:
         self._rows.pop(handle, None)
         if skip is not None and status == "skipped":
             row["skip_reason"] = skip.reason
-            row["warnings"].append(f"{skip.reason}: {skip.message}")
+            if skip.reason != "up_to_date":  # a normal outcome, not a warning (ADR-0058)
+                row["warnings"].append(f"{skip.reason}: {skip.message}")
         row.update(
             status=status,
             ended_at=_iso(ended),
@@ -650,6 +672,65 @@ class ModelRunner:
         return result
 
     def _execute(
+        self,
+        unit_id: str,
+        node: PlanNode,
+        strategy: str | None,
+        attempt: int,
+        started: datetime,
+        row: dict[str, Any],
+    ) -> None:
+        fps = self._fps
+        if fps is None or not self._skip_unchanged:
+            if fps is not None:
+                fps.mark_dirty(unit_id)  # the table changes: an old stamp no longer describes it
+            self._execute_node(unit_id, node, strategy, attempt, started, row)
+            return
+        fingerprint = self._decide(fps, unit_id, node, attempt)  # raises _Skip when unchanged
+        fps.mark_dirty(unit_id)
+        self._execute_node(unit_id, node, strategy, attempt, started, row)
+        if fingerprint is not None:
+            fps.remember(unit_id, fingerprint, self._run_data_tests or not node.data_tests)
+
+    def _decide(self, fps: Fingerprints, unit_id: str, node: PlanNode, attempt: int) -> str | None:
+        """`build --skip-unchanged` (ADR-0058): raise _Skip(up_to_date), or return the
+        fingerprint to remember (None when the unit cannot be fingerprinted)."""
+        rt = self._rt
+        cfg = node.config.incremental
+        fingerprint: str | None = None
+        if rt.full_refresh:
+            reason = "full refresh"
+        elif rt.backfill is not None or (cfg is not None and cfg.interval is not None):
+            reason = "interval models and backfills always run"
+        else:
+            fingerprint, why = fps.compute(unit_id)
+            stamp = fps.stored(unit_id)
+            exists, own = fps.own_version(unit_id)
+            if fingerprint is None:
+                reason = why or "no fingerprint"
+            elif stamp is None:
+                reason = "no earlier fingerprint"
+            elif not exists:
+                reason = "its target is missing"
+            elif own is None:
+                reason = "its table reports no data version"
+            elif self._run_data_tests and node.data_tests and not stamp.tested:
+                reason = "its data tests have not run"
+            elif stamp.fingerprint != fingerprint:
+                reason = "code, config or an input changed"
+            elif stamp.own != own:
+                reason = "its target changed since the last write"
+            else:
+                raise _Skip("up_to_date", "code, config and inputs are unchanged")
+        self._bus.emit(
+            ModelLog(message=f"skip-unchanged: runs because {reason}", level="info"),
+            unit_id=unit_id,
+            model=node.name,
+            attempt=attempt,
+        )
+        return fingerprint
+
+    def _execute_node(
         self,
         unit_id: str,
         node: PlanNode,

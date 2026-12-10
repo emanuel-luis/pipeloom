@@ -61,6 +61,11 @@ class FilesystemCatalog:
         commit = self.table(target).current()
         return None if commit is None else commit.columns
 
+    def data_version(self, target: TargetRef) -> str | None:
+        """The commit version and time (ADR-0058)."""
+        commit = self.table(target).current()
+        return None if commit is None else f"{commit.version}@{commit.committed_at}"
+
 
 def _build(opts: Any) -> Catalog:
     return FilesystemCatalog(Path(opts.root), format=opts.format)

@@ -118,7 +118,7 @@ def test_plu001_api_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:
     report = Report()
     assert PluginRegistry.discover(env={}).load("engines", "future", report) is None
     (d,) = report.sorted()
-    assert d.code == "PLU001" and "1.3" in d.message and "1.2" in d.message
+    assert d.code == "PLU001" and "1.4" in d.message and "1.3" in d.message
 
 
 def test_a_plugin_for_the_current_api_loads(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -168,7 +168,7 @@ def test_check_api_rules() -> None:
     def spec(v: tuple[int, int]) -> PluginSpec[object]:
         return PluginSpec("x", "x", "engines", v, lambda o: o, FakeOptions)
 
-    assert API_VERSION == (1, 2)
+    assert API_VERSION == (1, 3)
     assert check_api(spec(API_VERSION)) is None
     assert check_api(API10) is None
     assert check_api(API05) is not None  # built for 0.x: another major

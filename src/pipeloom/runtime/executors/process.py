@@ -66,6 +66,8 @@ class ChildCommand:
     orchestrator_ids: Mapping[str, str] = field(default_factory=dict)
     data_tests: bool = False
     """Passed as the hidden `--data-tests true`, so each child tests what it wrote."""
+    skip_unchanged: bool = False
+    """Passed as `--skip-unchanged`, so each child decides for its own unit."""
     schema_contract: str | None = None
     """Passed as `--schema-contract`, so each child applies the same freeze."""
     backfill: Backfill | None = None
@@ -96,6 +98,8 @@ class ChildCommand:
         ]
         if self.data_tests:
             out += ["--data-tests", "true"]
+        if self.skip_unchanged:
+            out += ["--skip-unchanged"]
         if self.schema_contract is not None:
             out += ["--schema-contract", self.schema_contract]
         if self.backfill is not None:

@@ -103,6 +103,9 @@ class RunOptions:
     """`--schema-contract freeze` (ADR-0059)."""
     backfill: Backfill | None = None
     """`pipeloom backfill`: run the selected interval models over this range (ADR-0054)."""
+    skip_unchanged: bool = False
+    """Skip a unit whose fingerprint and target are as its last successful run left them
+    (`--skip-unchanged`, ADR-0058)."""
 
     def __post_init__(self) -> None:
         if self.defer and self.state is None:
@@ -590,6 +593,7 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
                         data_tests=opts.data_tests,
                         schema_contract=opts.schema_contract,
                         backfill=opts.backfill,
+                        skip_unchanged=opts.skip_unchanged,
                     ),
                     paths=paths,
                     bus=bus,
@@ -620,6 +624,7 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
                         redactor=project.redactor,
                         deferred=deferred,
                         data_tests=opts.data_tests,
+                        skip_unchanged=opts.skip_unchanged,
                     )
                     executor = ThreadExecutor(
                         runner.run_unit,
@@ -745,6 +750,8 @@ def _finish(
         args["schema_contract"] = opts.schema_contract
     if opts.backfill is not None:
         args["backfill"] = opts.backfill.to_json()
+    if opts.skip_unchanged:
+        args["skip_unchanged"] = True
     header = RunHeader(
         run_id=rt.run_id,
         parent_run_id=opts.parent_run_id,

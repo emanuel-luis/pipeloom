@@ -60,6 +60,7 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0054 | [Interval incrementals and the interval ledger](0054-interval-incrementals.md) | Accepted | 2026-11-21 |
 | 0055 | [Canonical dataset identity](0055-canonical-dataset-identity.md) | Accepted | 2026-11-20 |
 | 0056 | [Run outcome fields](0056-run-outcome-fields.md) | Accepted | 2026-11-21 |
+| 0058 | [build --skip-unchanged and the data version protocol](0058-skip-unchanged.md) | Accepted | 2026-12-06 |
 | 0060 | [Column lineage from the manifest](0060-column-lineage.md) | Accepted | 2026-12-06 |
 | 0062 | [The MCP server and the UI surface](0062-mcp-and-ui-surface.md) | Accepted | 2026-12-06 |
 | 0076 | [pipeloom-ui, a read-only local viewer](0076-pipeloom-ui.md) | Accepted | 2026-12-06 |
