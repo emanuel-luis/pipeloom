@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipeloom-dagster"
-version = "1.5.0"
+version = "1.6.0"
 description = "Dagster integration for pipeloom: a compiled plan as one multi_asset per unit."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,7 +22,7 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Typing :: Typed",
 ]
-dependencies = ["pipeloom~=1.5.0", "dagster>=1.10,<2"]
+dependencies = ["pipeloom~=1.6.0", "dagster>=1.10,<2"]
 
 [project.urls]
 Repository = "https://github.com/emanuel-luis/pipeloom"
