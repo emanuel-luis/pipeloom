@@ -1,0 +1,20 @@
+cli: [sources, freshness]
+files:
+  pipeloom.yml: |
+    config_version: 1
+    name: shop
+    sources:
+      - name: raw
+        tables:
+          - name: t
+            format: memory
+            table: raw_t
+            freshness:
+              column: ts
+              max_age: 3600
+    targets:
+      dev:
+        engine:
+          kind: memory
+        catalog:
+          kind: memory

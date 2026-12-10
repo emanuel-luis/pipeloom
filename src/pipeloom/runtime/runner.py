@@ -6,15 +6,16 @@ import asyncio
 import inspect
 import json
 import threading
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from pathlib import PurePath
+from pathlib import Path, PurePath
 from typing import Any, Literal, NoReturn
 
 from pipeloom.artifacts.io import write_json_once
 from pipeloom.artifacts.layout import RunPaths
 from pipeloom.artifacts.results import listed, result_row, schema_hash
+from pipeloom.config.models import DataTestConfig
 from pipeloom.config.partitions import PartitionSpec
 from pipeloom.config.resolve import model_id, source_id
 from pipeloom.diagnostics import JsonValue, Location
@@ -73,6 +74,8 @@ from pipeloom.quality import (
     quarantine_target,
     quarantine_token,
 )
+from pipeloom.quality.history import comparable_values
+from pipeloom.quality.reconcile import compare, groups_from_rows
 from pipeloom.runtime import incremental, intervals, partitions
 from pipeloom.runtime.context import ModelContext, RuntimeContext
 from pipeloom.runtime.control import CancelToken, Reason, UnitInterrupted, interrupt_error
@@ -152,6 +155,17 @@ def _target_ref(dotted: str) -> TargetRef:
     if len(parts) == 2:
         return TargetRef(None, parts[0], parts[1])
     return TargetRef(parts[0], parts[1], ".".join(parts[2:]))
+
+
+def source_read_spec(source: PlanSource, project_dir: Path) -> ReadSpec:
+    """How the engine reads a source: its table, or its location joined to the project dir."""
+    options: dict[str, JsonValue] = dict(source.options)
+    if source.table is not None:
+        return ReadSpec("table", table=_target_ref(source.table), options=options)
+    location = source.location or ""
+    if not is_absolute_location(location):
+        location = (project_dir / location).as_posix()
+    return ReadSpec(source.format or "", location=location, options=options)
 
 
 @dataclass
@@ -1637,13 +1651,7 @@ class ModelRunner:
         return rel
 
     def _source_spec(self, source: PlanSource) -> ReadSpec:
-        options: dict[str, JsonValue] = dict(source.options)
-        if source.table is not None:
-            return ReadSpec("table", table=_target_ref(source.table), options=options)
-        location = source.location or ""
-        if not is_absolute_location(location):
-            location = (self._rt.project_dir / location).as_posix()
-        return ReadSpec(source.format or "", location=location, options=options)
+        return source_read_spec(source, self._rt.project_dir)
 
     # -- quality ------------------------------------------------------------------------------
 
@@ -1695,6 +1703,7 @@ class ModelRunner:
                 agg_counts = row_counts
         except Exception as exc:  # noqa: BLE001 - engines raise their own errors
             self._quality_error(node, exc, rel, specs)
+        history = self._history(node, unit_id, specs)
         report = judge(
             specs,
             row_counts,
@@ -1702,9 +1711,10 @@ class ModelRunner:
             now=self._rt.clock.now(),
             max_drop_ratio=cfg.max_drop_ratio,
             cached=cached,
+            history=history,
         )
         row.update(
-            expectations=[r.to_json() for r in report.results],
+            expectations=[self._mark_history(node, r.to_json(), history) for r in report.results],
             rows_dropped=report.rows_dropped,
             rows_quarantined=0,  # set once the quarantine write has committed
             warnings=[
@@ -1740,6 +1750,42 @@ class ModelRunner:
 
         return kept, write_quarantine, finish
 
+    def _config_hash(self, node: PlanNode) -> str:
+        return (node.checksums or {}).get("config", node.checksum)
+
+    def _history(
+        self, node: PlanNode, unit_id: str, specs: Sequence[ExpectationSpec]
+    ) -> dict[str, list[float]]:
+        """Earlier values of the row_count checks that compare with history (ADR-0057)."""
+        out: dict[str, list[float]] = {}
+        for spec in specs:
+            anomaly, change = spec.params.get("anomaly"), spec.params.get("change_vs_last")
+            if spec.kind != "row_count" or (anomaly is None and change is None):
+                continue
+            limit = int(str(anomaly["window"])) if isinstance(anomaly, dict) else 1
+            out[spec.name] = comparable_values(
+                self._state,
+                self._plan.metadata.project,
+                self._plan.metadata.target,
+                unit_id,
+                spec.name,
+                self._config_hash(node),
+                current_run=self._rt.run_id,
+                limit=max(limit, 1),
+            )
+        return out
+
+    def _mark_history(
+        self, node: PlanNode, entry: dict[str, JsonValue], history: Mapping[str, list[float]]
+    ) -> dict[str, JsonValue]:
+        """Tag a history-checked entry with the config hash it was measured under, and keep a
+        backfill or full refresh out of later baselines."""
+        if entry["name"] in history:
+            entry["config_hash"] = self._config_hash(node)
+            if self._rt.full_refresh or self._rt.backfill is not None:
+                entry["baseline"] = False
+        return entry
+
     def _data_tests(self, unit_id: str, node: PlanNode, attempt: int, row: dict[str, Any]) -> None:
         """After the write and the watermark commit: judge the data tests on the whole written
         table (ADR-0045). A `fail` is PLQ303; the data stays written."""
@@ -1770,6 +1816,10 @@ class ModelRunner:
                 "check the column names in data_tests against the model output",
             )
         orphans: dict[str, int] = {}
+        notes: list[str] = []
+        for test in node.data_tests:
+            if test.check.reconcile is not None:
+                orphans[test.name] = self._reconcile(test, node, rel, unit_id, attempt, notes)
         for test in node.data_tests:
             check = test.check.relationships
             if check is None:
@@ -1790,7 +1840,7 @@ class ModelRunner:
                 orphans[test.name] = session.orphans(rel, check.column, parent_rel, check.field)
             except Exception as exc:  # noqa: BLE001 - engines raise their own errors
                 self._quality_error(node, exc, rel, specs)
-        others = [s for s in specs if s.kind != "relationships"]
+        others = [s for s in specs if s.kind not in ("relationships", "reconcile")]
         try:
             counts = (
                 session.evaluate(rel, others)
@@ -1822,6 +1872,7 @@ class ModelRunner:
         row["warnings"] = [
             *row["warnings"],
             *(f"data test '{r.name}' ({r.kind}) failed" for r in report.warnings),
+            *notes,
         ]
         if report.failures:
             names = listed(report.failures)
@@ -1832,6 +1883,69 @@ class ModelRunner:
                 f"model '{node.name}' failed data test(s): {names}",
                 "the data stays written; fix the data or its parent, or set on_violation: warn",
             )
+
+    def _reconcile(
+        self,
+        test: DataTestConfig,
+        node: PlanNode,
+        rel: Relation,
+        unit_id: str,
+        attempt: int,
+        notes: list[str],
+    ) -> int:
+        """Differences between the model and its reconcile parent, as a count (ADR-0057). The
+        note names counts only, never group values."""
+        check = test.check.reconcile
+        assert check is not None
+        project = self._plan.metadata.project
+        kind: Literal["source", "model"]
+        if check.to.ref is not None:
+            parent = self._plan.nodes[model_id(project, check.to.ref)]
+            spec, kind, name = self._read_spec(parent), "model", parent.name
+            deferred = parent.unique_id in self._deferred
+        else:
+            source = self._plan.sources[source_id(project, check.to.source or "")]
+            spec, kind, name, deferred = self._source_spec(source), "source", source.name, False
+        parent_rel = self._read(
+            spec, test.name, kind, name, node, unit_id, attempt, deferred=deferred
+        )
+        theirs_by = check.parent_group_by or check.group_by
+        theirs_measure = check.parent_measure or check.measure
+        try:
+            have = {c.name for c in self._session.schema(parent_rel)}
+            absent = [c for c in (*theirs_by, theirs_measure) if c and c not in have]
+            if absent and not (check.agg == "count" and absent == [theirs_measure]):
+                raise ValueError(f"the parent lacks column(s): {', '.join(absent)}")
+            mine = groups_from_rows(
+                portable.group_aggregate(
+                    rel.native,
+                    check.group_by,
+                    check.agg,
+                    check.measure,
+                    [(f.column, f.op, f.value) for f in check.where],
+                )
+            )
+            theirs = groups_from_rows(
+                portable.group_aggregate(
+                    parent_rel.native,
+                    theirs_by,
+                    check.agg,
+                    theirs_measure,
+                    [(f.column, f.op, f.value) for f in check.parent_where],
+                )
+            )
+        except Exception as exc:  # noqa: BLE001 - engines raise their own errors
+            self._fail(
+                "PLQ302",
+                "write",
+                exc,
+                f"model '{node.name}': data test '{test.name}' cannot reconcile with '{name}'",
+                "check the group_by, measure and filter columns on both sides",
+            )
+        result = compare(mine, theirs, abs_tol=check.abs_tolerance, rel_tol=check.rel_tolerance)
+        if result.failed:
+            notes.append(f"data test '{test.name}' (reconcile) found {result.message()}")
+        return result.failed
 
     def _quality_error(
         self, node: PlanNode, exc: Exception, rel: Relation, specs: tuple[ExpectationSpec, ...]

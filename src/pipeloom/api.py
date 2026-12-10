@@ -27,7 +27,7 @@ from pipeloom.discovery import Discovery
 from pipeloom.discovery.loader import ModuleLoader
 from pipeloom.discovery.project import python_models
 from pipeloom.engine.protocols import Catalog, Engine
-from pipeloom.engine.types import ReadSpec
+from pipeloom.engine.types import ExpectationSpec, ReadSpec
 from pipeloom.events.bus import EventBus
 from pipeloom.events.model import (
     EventPayload,
@@ -41,6 +41,7 @@ from pipeloom.plan.compile import compile_plan
 from pipeloom.plan.model import Plan
 from pipeloom.platform import Clock, Identity, IdentityProvider, LocalIdentity, SystemClock
 from pipeloom.plugins import PluginRegistry
+from pipeloom.quality.judge import judge
 from pipeloom.runtime.context import RuntimeContext
 from pipeloom.runtime.control import RunControl
 from pipeloom.runtime.finalize_run import FinalizeOptions, finalize_run
@@ -53,6 +54,7 @@ from pipeloom.runtime.run import (
     _missing,
     execute_run,
 )
+from pipeloom.runtime.runner import source_read_spec
 from pipeloom.runtime.unit_tests import run_unit_test
 from pipeloom.secrets.redaction import Redactor
 from pipeloom.secrets.resolve import SecretError, SecretResolver, secret_diagnostic
@@ -64,6 +66,8 @@ __all__ = [
     "CatalogEntry",
     "DiffOutcome",
     "EventPage",
+    "FreshnessOutcome",
+    "FreshnessRow",
     "Project",
     "ProjectOptions",
     "ReadError",
@@ -94,6 +98,23 @@ class DiffOutcome:
 
     exit_code: int
     diff: TableDiff | None
+    diagnostics: tuple[Diagnostic, ...]
+
+
+@dataclass(frozen=True)
+class FreshnessRow:
+    source: str
+    status: Literal["fresh", "stale", "error"]
+    age_seconds: float | None
+    max_age: int
+
+
+@dataclass(frozen=True)
+class FreshnessOutcome:
+    """What `Project.source_freshness` found: one row per source that declares `freshness`."""
+
+    exit_code: int
+    rows: tuple[FreshnessRow, ...]
     diagnostics: tuple[Diagnostic, ...]
 
 
@@ -513,6 +534,85 @@ class Project:
             )
             return DiffOutcome(1, None, (*diags, found))
         return DiffOutcome(1 if doc.differences else 0, doc, tuple(diags))
+
+    def source_freshness(self) -> FreshnessOutcome:
+        """Read the newest value of each source's `freshness.column` and compare its age with
+        `max_age` (ADR-0057). Writes nothing. Exit code 0 when all are fresh, 1 when one is stale
+        or unreadable or the project does not compile."""
+        compiled = self.compile()
+        diags = list(compiled.diagnostics)
+        plan, bound, resolved = compiled.value, self.bind().value, self.resolve().value
+        if plan is None or bound is None or resolved is None:
+            return FreshnessOutcome(1, (), tuple(diags))
+        engine_plugin, catalog_plugin = bound.plugins.get("engines"), bound.plugins.get("catalogs")
+        if engine_plugin is None or catalog_plugin is None:
+            missing = _missing(bound, "engine" if engine_plugin is None else "catalog")
+            return FreshnessOutcome(1, (), (*diags, missing))
+        try:
+            engine: Engine = engine_plugin.create(self.secrets)
+            catalog: Catalog = catalog_plugin.create(self.secrets)
+        except SecretError as err:
+            return FreshnessOutcome(1, (), (*diags, secret_diagnostic(err)))
+        project_dir = bound.loaded.project_dir.resolve()
+        rt = RuntimeContext(
+            run_id=self.invocation_id,
+            invocation_id=self.invocation_id,
+            project=plan.metadata.project,
+            target=plan.metadata.target,
+            project_dir=project_dir,
+            clock=self.clock,
+            identity=self.identity,
+            vars=plan.metadata.vars,
+        )
+        rows: list[FreshnessRow] = []
+        found = Report()
+        with engine.session(rt, catalog=catalog) as session:
+            for uid, source in resolved.project.sources.items():
+                fresh = source.config.freshness
+                if fresh is None or uid not in plan.sources:
+                    continue
+                name = source.name
+                limit = int(fresh.max_age)
+                spec = ExpectationSpec(
+                    name, "freshness", "fail", (fresh.column,), {"max_age": limit}
+                )
+                try:
+                    read = source_read_spec(plan.sources[uid], project_dir)
+                    rel = session.reader(read.format).read(read)
+                    counts = session.evaluate(rel, [spec])
+                    result = judge(
+                        [spec],
+                        counts,
+                        counts,
+                        now=self.clock.now(),
+                        max_drop_ratio=None,
+                        cached=False,
+                    ).results[0]
+                except Exception as exc:  # noqa: BLE001 - engines raise their own errors
+                    found.add(
+                        "PLX140",
+                        f"cannot read the freshness of source '{name}': {type(exc).__name__}",
+                        hint="check that the source exists and has the freshness column",
+                        context={"source": name},
+                    )
+                    rows.append(FreshnessRow(name, "error", None, limit))
+                    continue
+                age = result.value if isinstance(result.value, int | float) else None
+                if result.failed:
+                    found.add(
+                        "PLQ340",
+                        f"source '{name}' is stale: "
+                        + (
+                            "no value in the column"
+                            if age is None
+                            else f"older than max_age ({limit}s)"
+                        ),
+                        hint="load the source again, or raise freshness.max_age",
+                        context={"source": name},
+                    )
+                rows.append(FreshnessRow(name, "stale" if result.failed else "fresh", age, limit))
+        bad = any(r.status != "fresh" for r in rows)
+        return FreshnessOutcome(1 if bad else 0, tuple(rows), (*diags, *found.sorted()))
 
     def finalize(self, opts: FinalizeOptions, bus: EventBus | None = None) -> RunOutcome:
         """Close a run an orchestrator drove unit by unit: merge the unit results, record the run

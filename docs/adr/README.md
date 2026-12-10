@@ -74,3 +74,4 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0068 | [pandas runs ctx.sql through DuckDB](0068-pandas-sql-through-duckdb.md) | Accepted | 2026-11-21 |
 | 0069 | [ctx.read and ctx.spark: inputs named inside the model body](0069-ctx-read.md) | Accepted | 2026-11-29 |
 | 0070 | [Sources as a list of named groups](0070-sources-as-a-list.md) | Accepted | 2026-11-29 |
+| 0057 | [History checks, reconcile and source freshness](0057-history-checks-and-reconcile.md) | Accepted | 2026-12-06 |

@@ -68,6 +68,11 @@ def _q(con: Any, sql: str, params: Sequence[Any] | None = None) -> list[tuple[An
     return out
 
 
+def _count_if(cond: str) -> str:
+    """Rows where `cond` holds. DuckDB's `count_if` is NULL over zero rows, this is 0."""
+    return f"count(*) FILTER (WHERE {cond})"
+
+
 def _rel(native: Any) -> Relation:
     return Relation(native, NAME, lazy=True)
 
@@ -419,9 +424,9 @@ class DuckDBSession:
         rows = [c for c in checks if c.kind in ROW_CHECKS]
         marked, flags = self._marked(rel, rows)
         drops = [f for s, f in zip(rows, flags, strict=True) if s.action == "drop"]
-        sums = "".join(f", count_if({ident(f)})" for f in flags)
+        sums = "".join(f", {_count_if(ident(f))}" for f in flags)
         any_drop = " OR ".join(ident(f) for f in drops) or "false"
-        got = self.rows(f"SELECT count(*), count_if({any_drop}){sums} FROM {marked}")[0]
+        got = self.rows(f"SELECT count(*), {_count_if(any_drop)}{sums} FROM {marked}")[0]
         aggregates: dict[str, Any] = {}
         for spec in checks:
             if spec.kind == "row_count":
@@ -763,9 +768,9 @@ class _Write:
         matched = f"target.{ident(keys[0])} IS NOT NULL"
         inserted, updated, deleted = _q(
             self.con,
-            f"SELECT count_if(NOT ({matched}) AND NOT {is_del}), "
-            f"count_if({matched} AND {cond} AND NOT {is_del}), "
-            f"count_if({matched} AND {cond} AND {is_del}) "
+            f"SELECT {_count_if(f'NOT ({matched}) AND NOT {is_del}')}, "
+            f"{_count_if(f'{matched} AND {cond} AND NOT {is_del}')}, "
+            f"{_count_if(f'{matched} AND {cond} AND {is_del}')} "
             f"FROM {self.stage} AS source LEFT JOIN {self.target} AS target ON {on}",
         )[0]
         cols = list(self.types)
@@ -818,9 +823,9 @@ class _Write:
         matched = f"target.{ident(keys[0])} IS NOT NULL"
         deleted, changed, inserted = _q(
             self.con,
-            f"SELECT count_if({matched} AND {is_del}), "
-            f"count_if({matched} AND NOT {is_del} AND NOT ({same})), "
-            f"count_if(NOT {is_del} AND (NOT ({matched}) OR NOT ({same}))) "
+            f"SELECT {_count_if(f'{matched} AND {is_del}')}, "
+            f"{_count_if(f'{matched} AND NOT {is_del} AND NOT ({same})')}, "
+            f"{_count_if(f'NOT {is_del} AND (NOT ({matched}) OR NOT ({same}))')} "
             f"FROM {self.stage} AS source LEFT JOIN {self.target} AS target ON {on}",
         )[0]
         _q(

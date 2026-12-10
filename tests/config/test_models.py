@@ -120,6 +120,14 @@ def test_expectation_needs_check_or_expr() -> None:
             ModelConfig.model_validate({**base, "expectations": [bad]})
 
 
+def test_anomaly_warmup_cannot_exceed_window() -> None:
+    from pipeloom.config.models import AnomalyConfig
+
+    assert AnomalyConfig(window=7, warmup=7)
+    with pytest.raises(ValidationError, match="warmup"):
+        AnomalyConfig(window=5)  # the default warmup is 7
+
+
 def test_resolved_fields_match_settings() -> None:
     resolved_fields = list(ResolvedModelConfig.model_fields)
     assert resolved_fields == [*ModelSettings.model_fields, "description"]

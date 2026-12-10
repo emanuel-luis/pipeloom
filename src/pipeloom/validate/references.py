@@ -77,11 +77,12 @@ def check_references(
                 context={"model": m.name, "input": alias, key: binding.name},
             )
         for i, test in enumerate(m.entry.data_tests or ()):
-            rel = test.check.relationships
-            if rel is None:
+            to = test.check.parent()
+            if to is None:
                 continue
-            is_ref = rel.to.ref is not None
-            name = rel.to.ref if is_ref else rel.to.source
+            is_ref = to.ref is not None
+            name = to.ref if is_ref else to.source
+            kind_key = "relationships" if test.check.relationships is not None else "reconcile"
             if name in (model_names if is_ref else source_names):
                 continue
             if is_ref and name in project.broken_models:
@@ -90,7 +91,7 @@ def check_references(
             report.add(
                 "PLR201" if is_ref else "PLR203",
                 f"unknown {key} '{name}' in data test '{test.name}' of model '{m.name}'",
-                location=project.locate_data_test(m, i, f"/check/relationships/to/{key}"),
+                location=project.locate_data_test(m, i, f"/check/{kind_key}/to/{key}"),
                 hint=suggest(name or "", model_names if is_ref else source_names),
                 context={"model": m.name, "data_test": test.name, key: name},
             )
