@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Callable, Mapping, Sequence
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +13,7 @@ import pytest
 
 from pipeloom.builtins.filesystem import FilesystemCatalog
 from pipeloom.engine.protocols import EngineSession
-from pipeloom.engine.types import Relation, Schema
+from pipeloom.engine.types import Namespace, Relation, Schema, TargetRef, WriteConfig
 from pipeloom.testing import reference
 from pipeloom.testing.contract.engine import EngineContract, EngineHarness
 from pipeloom_polars import io
@@ -91,6 +92,19 @@ def _delta_harness(tmp_path: Path) -> EngineHarness:
     return dataclasses.replace(
         harness(tmp_path), catalog=FilesystemCatalog(tmp_path / "wh", format="delta")
     )
+
+
+def test_delta_parts_hold_microsecond_timestamps(tmp_path: Path) -> None:
+    pytest.importorskip("deltalake")
+    catalog = FilesystemCatalog(tmp_path / "wh", format="delta")
+    frame = pl.DataFrame({"ts": [datetime(2026, 1, 2, 3, 4, 5)]}, schema={"ts": pl.Datetime("ns")})
+    with PolarsEngine().session(None, catalog=catalog) as s:  # type: ignore[arg-type]
+        catalog.ensure_namespace(Namespace(None, "main"))
+        s.materializer("append").materialize(
+            s.relation(frame), TargetRef(None, "main", "t"), WriteConfig("append"), "r:1"
+        )
+    part = next((tmp_path / "wh" / "main" / "t").glob("*.parquet"))
+    assert pl.read_parquet_schema(part)["ts"] == pl.Datetime("us")
 
 
 class TestPolarsDelta(EngineContract):

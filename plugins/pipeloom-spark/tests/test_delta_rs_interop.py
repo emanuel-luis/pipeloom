@@ -59,3 +59,21 @@ def test_a_polars_table_reads_in_spark_with_the_same_schema(
         ("n", "decimal(18,2)"),
     ]
     assert df.count() == 4
+
+
+def test_a_pandas_nanosecond_timestamp_reads_in_spark(classic_spark: Any, tmp_path: Path) -> None:
+    pd = pytest.importorskip("pandas")
+    from pipeloom_pandas.engine import PandasEngine
+
+    catalog = FilesystemCatalog(tmp_path / "wh", format="delta")
+    frame = pd.DataFrame({"ts": pd.to_datetime(["2026-01-02 03:04:05"]).astype("datetime64[ns]")})
+    with PandasEngine().session(None, catalog=catalog) as s:  # type: ignore[arg-type]
+        catalog.ensure_namespace(Namespace(None, "main"))
+        s.materializer("append").materialize(
+            s.relation(frame), TargetRef(None, "main", "t"), WriteConfig("append"), "r:1"
+        )
+    df = classic_spark.read.format("delta").load((tmp_path / "wh" / "main" / "t").as_posix())
+    assert [(f.name, f.dataType.simpleString()) for f in df.schema.fields] == [
+        ("ts", "timestamp_ntz")
+    ]
+    assert df.count() == 1

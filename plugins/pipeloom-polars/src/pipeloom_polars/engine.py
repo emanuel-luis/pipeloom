@@ -89,6 +89,21 @@ class _Ops:
 _OPS = _Ops()
 
 
+class _DeltaOps(_Ops):
+    """Delta parts hold microsecond timestamps: Spark cannot read nanosecond Parquet (ADR-0063)."""
+
+    def write(self, native: pl.DataFrame, fmt: str, path: Path) -> None:
+        ns = [
+            c
+            for c, t in native.schema.items()
+            if isinstance(t, pl.Datetime) and t.time_unit == "ns"
+        ]
+        io.write(native.with_columns(pl.col(c).dt.cast_time_unit("us") for c in ns), fmt, path)
+
+
+_DELTA_OPS = _DeltaOps()
+
+
 def _sql_hook(frame: pl.DataFrame, expr: str) -> pl.Series:
     return frame.select(pl.sql_expr(expr).alias("c")).to_series()
 
@@ -104,7 +119,7 @@ class _Materializer:
         catalog = self._session.catalog
         return fs_write.materialize(
             catalog.table(target),
-            _OPS,
+            _DELTA_OPS if catalog.delta else _OPS,
             catalog.format,
             io.EXTENSIONS[catalog.format],
             rel.native,

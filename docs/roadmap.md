@@ -203,7 +203,8 @@ Stretch: `profile` and `test scaffold`.
 
 ### 1.9: Open table formats without a cluster
 
-- Delta targets and a Delta state store through delta-rs for polars, pandas and DuckDB. ADR: 0063. Done when: The Delta contract cells pass on polars and DuckDB. A table written by polars reads in Spark with the same schema.
+- Delta targets through delta-rs for polars, pandas and DuckDB. ADR: 0063. Done when: The Delta contract cells pass on polars and DuckDB. A table written by polars reads in Spark with the same schema.
+- Delta state store through delta-rs, so a run on polars, pandas or DuckDB can share state on object storage without Spark.
 - `iceberg` format in pipeloom-spark against UC or REST catalogs, all strategies. ADR: 0064. Done when: Engine contract cells pass on local Spark with a containerized REST catalog.
 
 Plugin API: unchanged.

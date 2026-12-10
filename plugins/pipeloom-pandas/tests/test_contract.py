@@ -9,11 +9,12 @@ from typing import Any
 
 import pandas as pd
 import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from pipeloom.builtins.filesystem import FilesystemCatalog
 from pipeloom.engine.protocols import EngineSession
-from pipeloom.engine.types import Relation, Schema
+from pipeloom.engine.types import Namespace, Relation, Schema, TargetRef, WriteConfig
 from pipeloom.testing import reference
 from pipeloom.testing.contract.engine import EngineContract, EngineHarness
 from pipeloom_pandas import io
@@ -67,6 +68,19 @@ class TestPandasEngine(EngineContract):
     @pytest.fixture
     def engine_factory(self) -> Callable[[Path], EngineHarness]:
         return harness
+
+
+def test_delta_parts_hold_microsecond_timestamps(tmp_path: Path) -> None:
+    pytest.importorskip("deltalake")
+    catalog = FilesystemCatalog(tmp_path / "wh", format="delta")
+    frame = pd.DataFrame({"ts": pd.to_datetime(["2026-01-02 03:04:05"]).astype("datetime64[ns]")})
+    with PandasEngine().session(None, catalog=catalog) as s:  # type: ignore[arg-type]
+        catalog.ensure_namespace(Namespace(None, "main"))
+        s.materializer("append").materialize(
+            s.relation(frame), TargetRef(None, "main", "t"), WriteConfig("append"), "r:1"
+        )
+    part = next((tmp_path / "wh" / "main" / "t").glob("*.parquet"))
+    assert str(pq.read_schema(part).field("ts").type) == "timestamp[us]"
 
 
 class TestPandasDelta(EngineContract):

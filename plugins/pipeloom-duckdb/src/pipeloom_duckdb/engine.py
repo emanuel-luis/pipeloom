@@ -522,6 +522,15 @@ class DuckDBSession:
         db = self.catalog.database(target.catalog, create=False)
         return None if db is None else self._applied(db, target, token)
 
+    @staticmethod
+    def _micros(con: Any, table: str) -> str:
+        """Column list of a table with nanosecond timestamps cast to microseconds: Spark cannot read
+        nanosecond Parquet timestamps (ADR-0063)."""
+        return ", ".join(
+            f"{ident(r[0])}::TIMESTAMP AS {ident(r[0])}" if r[1] == "TIMESTAMP_NS" else ident(r[0])
+            for r in _q(con, f"DESCRIBE {table}")
+        )
+
     def _write_delta(
         self, rel: Relation, target: TargetRef, cfg: WriteConfig, token: str
     ) -> WriteResult:
@@ -561,7 +570,8 @@ class DuckDBSession:
                 n = int(_q(con, f"SELECT count(*) FROM {scratch}")[0][0])
                 _q(
                     con,
-                    f"COPY (SELECT * FROM {scratch}) TO {string(part.as_posix())} (FORMAT parquet)",
+                    f"COPY (SELECT {self._micros(con, scratch)} FROM {scratch}) "
+                    f"TO {string(part.as_posix())} (FORMAT parquet)",
                 )
                 result = replace(result, commit_meta=dict(cfg.commit_meta))
                 commit = table.commit(
