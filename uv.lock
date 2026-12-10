@@ -15,10 +15,10 @@ resolution-markers = [
     "python_full_version == '3.12.*' and sys_platform == 'emscripten'",
     "python_full_version == '3.12.*' and sys_platform != 'emscripten' and sys_platform != 'win32'",
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'win32'",
-    "python_full_version < '3.11.5' and sys_platform == 'win32'",
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'emscripten'",
-    "python_full_version < '3.11.5' and sys_platform == 'emscripten'",
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.11.5' and sys_platform == 'win32'",
+    "python_full_version < '3.11.5' and sys_platform == 'emscripten'",
     "python_full_version < '3.11.5' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 
@@ -1424,10 +1424,10 @@ version = "1.3.1"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'win32'",
-    "python_full_version < '3.11.5' and sys_platform == 'win32'",
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'emscripten'",
-    "python_full_version < '3.11.5' and sys_platform == 'emscripten'",
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.11.5' and sys_platform == 'win32'",
+    "python_full_version < '3.11.5' and sys_platform == 'emscripten'",
     "python_full_version < '3.11.5' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
@@ -3539,10 +3539,10 @@ version = "2.4.6"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'win32'",
-    "python_full_version < '3.11.5' and sys_platform == 'win32'",
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform == 'emscripten'",
-    "python_full_version < '3.11.5' and sys_platform == 'emscripten'",
     "python_full_version >= '3.11.5' and python_full_version < '3.12' and sys_platform != 'emscripten' and sys_platform != 'win32'",
+    "python_full_version < '3.11.5' and sys_platform == 'win32'",
+    "python_full_version < '3.11.5' and sys_platform == 'emscripten'",
     "python_full_version < '3.11.5' and sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 sdist = { url = "https://files.pythonhosted.org/packages/d0/ad/fed0499ce6a338d2a03ebae59cd15093910c8875328855781952abf6c2fe/numpy-2.4.6.tar.gz", hash = "sha256:f3a3570c4a2a16746ac2c31a7c7c7b0c186b95ce902e33db6f28094ed7387dda", size = 20735807, upload-time = "2026-05-18T23:37:14.07Z" }
@@ -4109,7 +4109,7 @@ wheels = [
 
 [[package]]
 name = "pipeloom"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
@@ -4255,7 +4255,7 @@ spark = [{ name = "pipeloom-spark", extras = ["local"], editable = "plugins/pipe
 
 [[package]]
 name = "pipeloom-airflow"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-airflow" }
 dependencies = [
     { name = "pipeloom" },
@@ -4287,7 +4287,7 @@ provides-extras = ["airflow", "kubernetes", "databricks"]
 
 [[package]]
 name = "pipeloom-dagster"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-dagster" }
 dependencies = [
     { name = "dagster" },
@@ -4302,7 +4302,7 @@ requires-dist = [
 
 [[package]]
 name = "pipeloom-databricks"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-databricks" }
 dependencies = [
     { name = "databricks-sdk" },
@@ -4319,7 +4319,7 @@ requires-dist = [
 
 [[package]]
 name = "pipeloom-duckdb"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-duckdb" }
 dependencies = [
     { name = "duckdb" },
@@ -4341,7 +4341,7 @@ provides-extras = ["delta"]
 
 [[package]]
 name = "pipeloom-mcp"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-mcp" }
 dependencies = [
     { name = "mcp" },
@@ -4356,7 +4356,7 @@ requires-dist = [
 
 [[package]]
 name = "pipeloom-openlineage"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-openlineage" }
 dependencies = [
     { name = "openlineage-python" },
@@ -4371,7 +4371,7 @@ requires-dist = [
 
 [[package]]
 name = "pipeloom-otel"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-otel" }
 dependencies = [
     { name = "opentelemetry-exporter-otlp-proto-http" },
@@ -4388,7 +4388,7 @@ requires-dist = [
 
 [[package]]
 name = "pipeloom-pandas"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-pandas" }
 dependencies = [
     { name = "pandas" },
@@ -4416,7 +4416,7 @@ provides-extras = ["delta", "sql"]
 
 [[package]]
 name = "pipeloom-polars"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-polars" }
 dependencies = [
     { name = "pipeloom" },
@@ -4440,7 +4440,7 @@ provides-extras = ["delta"]
 
 [[package]]
 name = "pipeloom-spark"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-spark" }
 dependencies = [
     { name = "pipeloom", extra = ["sqlglot"] },
@@ -4464,7 +4464,7 @@ provides-extras = ["local"]
 
 [[package]]
 name = "pipeloom-ui"
-version = "1.5.0"
+version = "1.6.0"
 source = { editable = "plugins/pipeloom-ui" }
 dependencies = [
     { name = "click" },

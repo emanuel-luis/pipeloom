@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipeloom-spark"
-version = "1.5.0"
+version = "1.6.0"
 description = "Spark engine for pipeloom: DataFrames, Spark SQL and Delta tables, local or through Spark Connect."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -26,7 +26,7 @@ classifiers = [
 # No hard pyspark dependency: Databricks runtimes and Databricks Connect ship their own.
 # sqlglot finds the table names of ctx.spark.sql (ADR-0069); pinned below its next major, since a
 # new parser can reject or read a query differently.
-dependencies = ["pipeloom[sqlglot]~=1.5.0", "sqlglot>=26,<31"]
+dependencies = ["pipeloom[sqlglot]~=1.6.0", "sqlglot>=26,<31"]
 
 [project.optional-dependencies]
 local = ["pyspark[connect]>=4.0.1,<4.3", "delta-spark>=4.4,<4.5"]
