@@ -1124,6 +1124,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#column-lineage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Column lineage
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2834,6 +2845,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#column-lineage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Column lineage
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3127,6 +3149,15 @@ prints the manifest path, its hash and the plan counts as one JSON object on std
 <li><code>pipeloom schema export --out DIR</code> writes the JSON Schemas of <code>pipeloom.yml</code> and the
   properties files; see <a href="../../reference/schema/">JSON Schema</a>.</li>
 </ul>
+<h2 id="column-lineage">Column lineage<a class="headerlink" href="#column-lineage" title="Permanent link">¶</a></h2>
+<p><code>pipeloom compile</code> adds <code>nodes[].column_lineage</code> to the manifest for every model whose function returns one literal <code>ctx.sql</code> query (needs the sqlglot extra; <code>--no-lineage</code> leaves it out). Each output column lists the input columns that feed it (kind DIRECT, subtype IDENTITY, TRANSFORMATION or AGGREGATION) and the ones that filter, join, group or window the rows (kind INDIRECT, subtype FILTER, JOIN, GROUP_BY or WINDOW), with <code>complete: false</code> when something could not be resolved, for example a star over an input with no declared columns. The field is not part of the plan hash. <a href="../../adr/0060-column-lineage/">ADR-0060</a> has the rules.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="gp">$ </span>pipeloom<span class="w"> </span>lineage<span class="w"> </span>--column<span class="w"> </span>fct_orders.total<span class="w"> </span>--indirect
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="go">fct_orders.total</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="go">  stg_orders.amount</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="go">    orders.amount</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="go">  [FILTER] stg_orders.status</span>
+</code></pre></div>
+<p>Declare <code>columns</code> on a model to give its consumers the column names that make <code>select *</code> and joins resolvable.</p>
 
 
 
