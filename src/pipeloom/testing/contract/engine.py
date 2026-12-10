@@ -759,6 +759,13 @@ class EngineContract:
         assert len(got) == 5  # nothing matched: both batch rows were inserted
         assert result.rows_inserted == 2 and not result.rows_updated
 
+    def test_merge_empty_batch_changes_nothing(self, h: EngineHarness, tmp_path: Path) -> None:
+        """An incremental rerun with no new rows: zero counts, not NULL aggregates."""
+        cfg = WriteConfig("merge", unique_key=("id",))
+        result, got, want = self.merge_case(h, tmp_path, "t_mempty", (), cfg)
+        assert got == _key(_norm(want.rows)) == _key(_norm(KV_ROWS))
+        assert (result.rows_written, result.rows_inserted, result.rows_updated) == (0, 0, 0)
+
     def test_merge_rejects_a_duplicate_key(self, h: EngineHarness, tmp_path: Path) -> None:
         batch = ({"id": 3, "label": "x", "v": 1}, {"id": 3, "label": "y", "v": 2})
         with pytest.raises(WriteKeyError):
@@ -951,6 +958,12 @@ class EngineContract:
         assert [(r["id"], r["label"], r["valid_to"]) for r in closed] == [(2, "b", _TS2[1])]
         assert (result.rows_inserted, result.rows_updated, result.rows_deleted) == (1, 1, 0)
         assert result.rows_written == 2
+
+    def test_scd2_empty_batch_changes_nothing(self, h: EngineHarness, tmp_path: Path) -> None:
+        steps = [(KV_ROWS, _scd2(0)), ((), _scd2(1))]
+        (_, result), got, want = self.scd2_steps(h, tmp_path, "t_s2_empty", steps)
+        assert got == want and len(got) == 2
+        assert (result.rows_inserted, result.rows_updated, result.rows_deleted) == (0, 0, 0)
 
     def test_scd2_new_key(self, h: EngineHarness, tmp_path: Path) -> None:
         steps = [(KV_ROWS, _scd2(0)), (({"id": 3, "label": "c", "v": 30},), _scd2(1))]
