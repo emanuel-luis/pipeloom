@@ -17,6 +17,24 @@ DELTA_CONF = {
 }
 
 
+ICEBERG_EXTENSIONS = "org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions"
+ICEBERG_CATALOG = "org.apache.iceberg.spark.SparkCatalog"
+ICEBERG_RUNTIMES = ("4.0", "4.1")
+"""Spark lines with an `iceberg-spark-runtime` jar (Iceberg 1.12)."""
+
+
+def iceberg_package(version: str) -> str:
+    """Maven coordinates of the Iceberg runtime for the installed pyspark."""
+    import pyspark
+
+    line = ".".join(str(pyspark.__version__).split(".")[:2])
+    if line not in ICEBERG_RUNTIMES:
+        raise ValueError(
+            f"Iceberg has no runtime jar for Spark {line}; use Spark {' or '.join(ICEBERG_RUNTIMES)}"
+        )
+    return f"org.apache.iceberg:iceberg-spark-runtime-{line}_2.13:{version}"
+
+
 @dataclass
 class SessionHandle:
     spark: Any
@@ -71,14 +89,27 @@ def _build(opts: SparkEngineOptions, mode: Mode, env: Mapping[str, str]) -> Any:
         if not url:
             raise ValueError("mode connect needs `remote` or the SPARK_REMOTE variable")
     local = mode == "local" or url.startswith("local")
+    packages: list[str] = []
+    base: dict[str, str] = {}
     if local and opts.delta:
-        conf = {**DELTA_CONF, **conf}
+        base.update(DELTA_CONF)
+    if local and opts.iceberg is not None:
+        base["spark.sql.extensions"] = ",".join(
+            filter(None, [base.get("spark.sql.extensions"), ICEBERG_EXTENSIONS])
+        )
+        for name, props in opts.iceberg.catalogs.items():
+            base[f"spark.sql.catalog.{name}"] = ICEBERG_CATALOG
+            base.update({f"spark.sql.catalog.{name}.{k}": v for k, v in props.items()})
+        packages.append(iceberg_package(opts.iceberg.version))
+    conf = {**base, **conf}
     for key, value in conf.items():
         builder = builder.config(key, value)
     if local and opts.delta:
         from delta import configure_spark_with_delta_pip
 
-        builder = configure_spark_with_delta_pip(builder)
+        builder = configure_spark_with_delta_pip(builder, extra_packages=packages)
+    elif packages:
+        builder = builder.config("spark.jars.packages", ",".join(packages))
     builder = builder.remote(url) if mode == "connect" else builder.master(opts.master)
     return builder.getOrCreate()
 

@@ -143,3 +143,16 @@ class SparkSessionCatalog(_SparkCatalog):
 
     def exists(self, target: TargetRef) -> bool:
         return bool(self.spark.catalog.tableExists(self.ident(target)))
+
+
+class IcebergCatalog(SparkSessionCatalog):
+    """Iceberg tables by name in a Spark catalog configured for Iceberg (ADR-0064). The writes go
+    through the Iceberg writer, so the catalog needs no Delta table."""
+
+    capabilities = CatalogCapabilities(views=False)
+
+    def __init__(self, catalog: str) -> None:
+        super().__init__(catalog)
+
+    def save(self, writer: Any, target: TargetRef) -> None:
+        raise NotImplementedError("Iceberg tables are written through DataFrameWriterV2")

@@ -26,8 +26,8 @@ from pipeloom.engine.protocols import Catalog, EngineSession
 from pipeloom.engine.types import Relation, Schema
 from pipeloom.testing.contract.engine import EngineHarness
 from pipeloom_spark.engine import SparkEngine
-from pipeloom_spark.session import open_session
-from pipeloom_spark.spec import SparkEngineOptions
+from pipeloom_spark.session import ICEBERG_RUNTIMES, open_session
+from pipeloom_spark.spec import IcebergOptions, SparkEngineOptions
 from pipeloom_spark.types import to_spark
 
 CONF = {
@@ -50,12 +50,22 @@ def _skip_reason(kind: str) -> str | None:
         return "pyspark is not installed (extra pipeloom-spark[local])"
     if shutil.which("java") is None:
         return "java is not on PATH"
+    if kind == "iceberg":
+        import pyspark
+
+        line = ".".join(pyspark.__version__.split(".")[:2])
+        if line not in ICEBERG_RUNTIMES:
+            return f"Iceberg has no runtime jar for Spark {line}"
     return None
 
 
 def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
     for item in items:
-        for marker, kind in (("spark", "classic"), ("spark_connect", "connect")):
+        for marker, kind in (
+            ("spark", "classic"),
+            ("spark_connect", "connect"),
+            ("iceberg", "iceberg"),
+        ):
             if item.get_closest_marker(marker) is not None:
                 reason = _skip_reason(kind)
                 if reason is not None:
@@ -79,6 +89,31 @@ def _session(
 @pytest.fixture(scope="module")
 def classic_spark(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Any]:
     yield from _session("local", None, tmp_path_factory)
+
+
+ICEBERG_REST_URI = os.environ.get("PIPELOOM_TEST_ICEBERG_REST")
+"""URL of a REST catalog (CI starts one in a container); the REST cells need it."""
+
+
+@pytest.fixture(scope="module")
+def iceberg_spark(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Any]:
+    """A local session with a Hadoop Iceberg catalog `hadoop` and, when a REST catalog is
+    running, `rest`."""
+    warehouse = tmp_path_factory.mktemp("iceberg").as_posix()
+    catalogs = {"hadoop": {"type": "hadoop", "warehouse": warehouse}}
+    if ICEBERG_REST_URI:
+        catalogs["rest"] = {"type": "rest", "uri": ICEBERG_REST_URI}
+    opts = SparkEngineOptions(
+        mode="local",
+        master="local[2]",
+        conf={
+            **CONF,
+            "spark.sql.warehouse.dir": tmp_path_factory.mktemp("warehouse").as_posix(),
+        },
+        iceberg=IcebergOptions(catalogs=catalogs),
+    )
+    with open_session(opts, {}) as handle:
+        yield handle.spark
 
 
 @pytest.fixture(scope="module")
