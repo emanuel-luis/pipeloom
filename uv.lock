@@ -4045,7 +4045,7 @@ requires-dist = [
     { name = "pydantic", specifier = ">=2.12" },
     { name = "pyyaml", specifier = ">=6.0.2" },
     { name = "rich", specifier = ">=13.7" },
-    { name = "sqlglot", marker = "extra == 'sqlglot'", specifier = ">=26" },
+    { name = "sqlglot", marker = "extra == 'sqlglot'", specifier = ">=26,<31" },
 ]
 provides-extras = ["polars", "pandas", "spark", "databricks", "airflow", "openlineage", "duckdb", "dagster", "otel", "mcp", "ui", "sqlglot"]
 
@@ -4068,7 +4068,7 @@ dev = [
     { name = "pytest-cov" },
     { name = "pytest-timeout", specifier = ">=2.4.0" },
     { name = "ruff" },
-    { name = "sqlglot", specifier = ">=26" },
+    { name = "sqlglot", specifier = ">=26,<31" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261103" },
 ]
 docs = [

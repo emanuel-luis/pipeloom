@@ -277,3 +277,17 @@ These commands write no data. The flags of each are in the
   distributions provide is PLU002 and exit 1.
 - `pipeloom schema export --out DIR` writes the JSON Schemas of `pipeloom.yml` and the
   properties files; see [JSON Schema](../reference/schema.md).
+
+## Column lineage
+
+`pipeloom compile` adds `nodes[].column_lineage` to the manifest for every model whose function returns one literal `ctx.sql` query (needs the sqlglot extra; `--no-lineage` leaves it out). Each output column lists the input columns that feed it (kind DIRECT, subtype IDENTITY, TRANSFORMATION or AGGREGATION) and the ones that filter, join, group or window the rows (kind INDIRECT, subtype FILTER, JOIN, GROUP_BY or WINDOW), with `complete: false` when something could not be resolved, for example a star over an input with no declared columns. The field is not part of the plan hash. [ADR-0060](../adr/0060-column-lineage.md) has the rules.
+
+```console
+$ pipeloom lineage --column fct_orders.total --indirect
+fct_orders.total
+  stg_orders.amount
+    orders.amount
+  [FILTER] stg_orders.status
+```
+
+Declare `columns` on a model to give its consumers the column names that make `select *` and joins resolvable.

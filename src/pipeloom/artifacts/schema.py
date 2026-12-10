@@ -522,6 +522,20 @@ def manifest_schema() -> dict[str, Any]:
         "description": "The literal ctx.sql queries of the model's function, for plan --diff "
         "(since 1.2). Absent when it has none; not part of plan_hash.",
     }
+    node["column_lineage"] = {
+        "type": "object",
+        "additionalProperties": {
+            "type": "object",
+            "properties": {
+                "complete": {"type": "boolean"},
+                "inputs": {"type": "array", "items": _OBJECT},
+                "reason": _STRING,
+            },
+            "required": ["complete", "inputs"],
+        },
+        "description": "Since 1.7 (ADR-0060). Absent unless compiled with lineage; not part "
+        "of plan_hash.",
+    }
     meta = defs["PlanMetadata"]["properties"]
     meta["deploy"] = {**_OBJECT, "description": "Absent when the target has no deploy block."}
     for key in ("generated_at", "invocation_id"):

@@ -43,7 +43,7 @@ dagster = ["pipeloom-dagster==1.5.0"]
 otel = ["pipeloom-otel==1.5.0"]
 mcp = ["pipeloom-mcp==1.5.0"]
 ui = ["pipeloom-ui==1.5.0"]
-sqlglot = ["sqlglot>=26"]
+sqlglot = ["sqlglot>=26,<31"]
 
 [project.urls]
 Repository = "https://github.com/emanuel-luis/pipeloom"
@@ -68,7 +68,7 @@ dev = [
     "polars>=2.1.0",
     "pandas>=3.1.0",
     "pyarrow>=26.0.1",
-    "sqlglot>=26",
+    "sqlglot>=26,<31",
 ]
 spark = ["pipeloom-spark[local]"]
 # Airflow does not support Windows: install this group on Linux, macOS or WSL only.
@@ -284,6 +284,7 @@ ignore_imports = [
     "pipeloom.validate.static -> sqlglot",
     "pipeloom.runtime.sql -> sqlglot",
     "pipeloom.engine.sqlnames -> sqlglot",
+    "pipeloom.plan.lineage -> sqlglot",
     "pipeloom.config.models -> sqlglot",
 ]
 
