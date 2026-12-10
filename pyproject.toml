@@ -40,6 +40,7 @@ airflow = ["pipeloom-airflow==1.4.1"]
 openlineage = ["pipeloom-openlineage==1.4.1"]
 duckdb = ["pipeloom-duckdb==1.4.1"]
 sqlglot = ["sqlglot>=26"]
+delta = ["deltalake>=1.0,<2"]
 
 [project.urls]
 Repository = "https://github.com/emanuel-luis/pipeloom"
@@ -65,6 +66,7 @@ dev = [
     "pandas>=3.1.0",
     "pyarrow>=26.0.1",
     "sqlglot>=26",
+    "deltalake>=1.0,<2",
 ]
 spark = ["pipeloom-spark[local]"]
 # Airflow does not support Windows: install this group on Linux, macOS or WSL only.
