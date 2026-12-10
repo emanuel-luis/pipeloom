@@ -1378,6 +1378,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#skipping-unchanged-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skipping unchanged models
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reviewing-a-change-plan-diff" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3297,6 +3308,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#skipping-unchanged-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Skipping unchanged models
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reviewing-a-change-plan-diff" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3545,6 +3567,18 @@ another catalog kind. With a filesystem catalog the reference's <code>root</code
 <p>The dev loop:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pipeloom<span class="w"> </span>run<span class="w"> </span>--target<span class="w"> </span>dev<span class="w"> </span>--state<span class="w"> </span>state<span class="w"> </span>-s<span class="w"> </span><span class="s2">"state:modified+"</span><span class="w"> </span>--defer
 </code></pre></div>
+<h2 id="skipping-unchanged-models">Skipping unchanged models<a class="headerlink" href="#skipping-unchanged-models" title="Permanent link">¶</a></h2>
+<p><code>pipeloom build --skip-unchanged</code> (also on <code>run</code>) skips a model whose code (its file and every Python file under <code>python_paths</code>), config, upstream
+fingerprints and input data versions are those of its last successful run and whose table is still
+there. The row in <code>run_results.json</code> has status <code>skipped</code> and reason <code>up_to_date</code>, with no warning;
+children run as after a success. A second identical build runs nothing.</p>
+<p>When a model runs anyway, an info log line <code>skip-unchanged: runs because ...</code> says why. That
+happens on a full refresh, a backfill, an interval model, a first run, a changed input, a missing
+or rewritten table, and any input whose catalog reports no data version (DuckDB reports none yet).
+External writes are detected only when the catalog reports a version, and code that reads the
+clock, random numbers or remote services is not detected, so leave the flag off for such models.
+A plain run without the flag invalidates the stamps of the models it runs. A run with data tests on does not skip a model whose last stamp was written without them. <code>pipeloom retry</code> does not inherit the flag. The design is in
+<a href="../../adr/0058-skip-unchanged/">ADR-0058</a>.</p>
 <h2 id="reviewing-a-change-plan-diff">Reviewing a change: plan --diff<a class="headerlink" href="#reviewing-a-change-plan-diff" title="Permanent link">¶</a></h2>
 <p><code>pipeloom plan --diff --state state</code> compiles the project and sorts each model that differs from
 the reference into one category

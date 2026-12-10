@@ -247,6 +247,13 @@ pipeloom build [OPTIONS]
                                timeout, how long running units may finish
                                before they are killed, as 30s, 2m or 30.
                                Default: the setting, else 30s.
+  --skip-unchanged             Skip a model whose code, config, upstream
+                               fingerprints and input data versions are those
+                               of its last successful run and whose table is
+                               still there (skip reason up_to_date). A model
+                               whose inputs report no data version, an
+                               interval model, a backfill and a full refresh
+                               always run (ADR-0058).
   --help                       Show this message and exit.
 ```
 
@@ -1000,6 +1007,13 @@ pipeloom run [OPTIONS]
                                incremental.interval run as in a normal run.
                                Not with --full-refresh. A key that names no
                                window of a selected model is PLX133.
+  --skip-unchanged             Skip a model whose code, config, upstream
+                               fingerprints and input data versions are those
+                               of its last successful run and whose table is
+                               still there (skip reason up_to_date). A model
+                               whose inputs report no data version, an
+                               interval model, a backfill and a full refresh
+                               always run (ADR-0058).
   --help                       Show this message and exit.
 ```
 

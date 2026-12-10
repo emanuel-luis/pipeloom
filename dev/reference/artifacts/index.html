@@ -3479,7 +3479,7 @@ makes the run fail; a non-failing one counts for nothing.</p>
 <tr>
 <td><code>up_to_date</code></td>
 <td>non-failing</td>
-<td>Reserved for <code>--skip-unchanged</code>; nothing emits it yet. An interval unit with nothing to run stays <code>succeeded</code> and sets <code>outcome</code> instead.</td>
+<td>Emitted by <code>--skip-unchanged</code> (ADR-0058) with no warning. An interval unit with nothing to run stays <code>succeeded</code> and sets <code>outcome</code> instead.</td>
 </tr>
 <tr>
 <td><code>not_due</code></td>

@@ -76,6 +76,12 @@ The dev loop:
 pipeloom run --target dev --state state -s "state:modified+" --defer
 ```
 
+## Skipping unchanged models
+
+`pipeloom build --skip-unchanged` (also on `run`) skips a model whose code (its file and every Python file under `python_paths`), config, upstream fingerprints and input data versions are those of its last successful run and whose table is still there. The row in `run_results.json` has status `skipped` and reason `up_to_date`, with no warning; children run as after a success. A second identical build runs nothing.
+
+When a model runs anyway, an info log line `skip-unchanged: runs because ...` says why. That happens on a full refresh, a backfill, an interval model, a first run, a changed input, a missing or rewritten table, and any input whose catalog reports no data version (DuckDB reports none yet). External writes are detected only when the catalog reports a version, and code that reads the clock, random numbers or remote services is not detected, so leave the flag off for such models. A plain run without the flag invalidates the stamps of the models it runs. A run with data tests on does not skip a model whose last stamp was written without them. `pipeloom retry` does not inherit the flag. The design is in [ADR-0058](https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0058-skip-unchanged/index.md).
+
 ## Reviewing a change: plan --diff
 
 `pipeloom plan --diff --state state` compiles the project and sorts each model that differs from the reference into one category ([ADR-0052](https://emanuel-luis.github.io/pipeloom/latest/dev/adr/0052-split-checksums-and-change-categories/index.md)):

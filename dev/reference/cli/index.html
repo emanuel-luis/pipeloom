@@ -4458,7 +4458,14 @@ of each changed model).
 <a id="__codelineno-5-60" name="__codelineno-5-60" href="#__codelineno-5-60"></a>                               timeout, how long running units may finish
 <a id="__codelineno-5-61" name="__codelineno-5-61" href="#__codelineno-5-61"></a>                               before they are killed, as 30s, 2m or 30.
 <a id="__codelineno-5-62" name="__codelineno-5-62" href="#__codelineno-5-62"></a>                               Default: the setting, else 30s.
-<a id="__codelineno-5-63" name="__codelineno-5-63" href="#__codelineno-5-63"></a>  --help                       Show this message and exit.
+<a id="__codelineno-5-63" name="__codelineno-5-63" href="#__codelineno-5-63"></a>  --skip-unchanged             Skip a model whose code, config, upstream
+<a id="__codelineno-5-64" name="__codelineno-5-64" href="#__codelineno-5-64"></a>                               fingerprints and input data versions are those
+<a id="__codelineno-5-65" name="__codelineno-5-65" href="#__codelineno-5-65"></a>                               of its last successful run and whose table is
+<a id="__codelineno-5-66" name="__codelineno-5-66" href="#__codelineno-5-66"></a>                               still there (skip reason up_to_date). A model
+<a id="__codelineno-5-67" name="__codelineno-5-67" href="#__codelineno-5-67"></a>                               whose inputs report no data version, an
+<a id="__codelineno-5-68" name="__codelineno-5-68" href="#__codelineno-5-68"></a>                               interval model, a backfill and a full refresh
+<a id="__codelineno-5-69" name="__codelineno-5-69" href="#__codelineno-5-69"></a>                               always run (ADR-0058).
+<a id="__codelineno-5-70" name="__codelineno-5-70" href="#__codelineno-5-70"></a>  --help                       Show this message and exit.
 </code></pre></div>
 <h4 id="pipeloom-compile-">pipeloom compile-<a class="headerlink" href="#pipeloom-compile-" title="Permanent link">¶</a></h4>
 <p>Validate the project and write the plan to a manifest file.</p>
@@ -5052,7 +5059,14 @@ process executor uses it.</p>
 <a id="__codelineno-47-68" name="__codelineno-47-68" href="#__codelineno-47-68"></a>                               incremental.interval run as in a normal run.
 <a id="__codelineno-47-69" name="__codelineno-47-69" href="#__codelineno-47-69"></a>                               Not with --full-refresh. A key that names no
 <a id="__codelineno-47-70" name="__codelineno-47-70" href="#__codelineno-47-70"></a>                               window of a selected model is PLX133.
-<a id="__codelineno-47-71" name="__codelineno-47-71" href="#__codelineno-47-71"></a>  --help                       Show this message and exit.
+<a id="__codelineno-47-71" name="__codelineno-47-71" href="#__codelineno-47-71"></a>  --skip-unchanged             Skip a model whose code, config, upstream
+<a id="__codelineno-47-72" name="__codelineno-47-72" href="#__codelineno-47-72"></a>                               fingerprints and input data versions are those
+<a id="__codelineno-47-73" name="__codelineno-47-73" href="#__codelineno-47-73"></a>                               of its last successful run and whose table is
+<a id="__codelineno-47-74" name="__codelineno-47-74" href="#__codelineno-47-74"></a>                               still there (skip reason up_to_date). A model
+<a id="__codelineno-47-75" name="__codelineno-47-75" href="#__codelineno-47-75"></a>                               whose inputs report no data version, an
+<a id="__codelineno-47-76" name="__codelineno-47-76" href="#__codelineno-47-76"></a>                               interval model, a backfill and a full refresh
+<a id="__codelineno-47-77" name="__codelineno-47-77" href="#__codelineno-47-77"></a>                               always run (ADR-0058).
+<a id="__codelineno-47-78" name="__codelineno-47-78" href="#__codelineno-47-78"></a>  --help                       Show this message and exit.
 </code></pre></div>
 <h4 id="pipeloom-runs">pipeloom runs<a class="headerlink" href="#pipeloom-runs" title="Permanent link">¶</a></h4>
 <p>List past runs and show one run (read only).</p>

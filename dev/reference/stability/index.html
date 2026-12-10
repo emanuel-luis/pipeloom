@@ -3267,7 +3267,9 @@ defined in <a href="../../adr/0049-artifact-schemas-and-orchestrator-protocol/">
   plugin built for 1.0 keeps loading and simply does not declare <code>interval_writes</code>. Plugin API
   1.2 (pipeloom 1.4) adds the capability <code>spark_session</code> and the optional <code>SupportsSparkHandle</code>
   protocol behind <code>ctx.spark</code> (<a href="../../adr/0069-ctx-read/">ADR-0069</a>); plugins built for 1.0 or
-  1.1 keep loading and have no <code>ctx.spark</code>.</li>
+  1.1 keep loading and have no <code>ctx.spark</code>. Plugin API 1.3 adds the optional <code>VersionedCatalog</code>
+  protocol (<code>data_version</code>) behind <code>build --skip-unchanged</code>
+  (<a href="../../adr/0058-skip-unchanged/">ADR-0058</a>); a catalog without it stays valid.</li>
 <li>The engine conformance kit: the <code>-p pipeloom.testing.pytest_plugin</code> plugin, its
   <code>--pipeloom-harness</code> option, <code>EngineContract</code> and <code>EngineHarness</code>, and the kit version in the
   report header. Within 1.x the kit changes only additively: a minor kit version adds cells and
