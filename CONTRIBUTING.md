@@ -77,7 +77,7 @@ A pull request runs only the jobs its diff can reach. `tools/ci_changes.py` (std
 | `docs/**`, `*.md`, `changelog.d/**`, `mkdocs.yml`, other files under `.github/` | the tests that read those files (`tests/docs`, docs hooks, YAML style, agent files) |
 | `examples/**` | the same plus `tests/examples` and every test file that mentions `examples/` |
 
-Dedicated jobs follow the plugin: spark, duckdb-extensions and demo, airflow, dagster, databricks-bundle, polars-floor. Perf runs only when everything does. A new Spark job such as spark-iceberg gates on the same `spark` output.
+Dedicated jobs follow the plugin: spark and spark-iceberg, duckdb-extensions and demo, airflow, dagster, databricks-bundle, polars-floor. Perf runs only when everything does. The spark-iceberg job gates on the same `spark` output.
 
 Lint, typecheck, build, docs, diagrams and the test matrix are required checks, so they always run and report; the test matrix only narrows its pytest paths (a narrowed run skips the coverage report). Gate a new job with `if: needs.changes.outputs.<flag> == 'true'` only when it is not a required check: a skipped matrix job reports one check with the unexpanded name, and the required names would stay pending. A new plugin or rule goes in `tools/ci_changes.py` with a case in its test.
 
