@@ -43,6 +43,8 @@ DOC_TESTS = (
 # The example projects: the tests that open them, found by scanning the test files.
 EXAMPLES_TESTS = ("tests/examples",)
 EXAMPLES_REF = re.compile(r"""examples[/"']""")
+# Tests that open the docs tree (test_gallery reads docs/examples/index.md).
+DOCS_REF = re.compile(r"""docs/|/ ["']docs["']""")
 # The reference engine: most core tests and every engine suite run on it.
 EVERYTHING_PLUGINS = {"polars"}
 JOB_PLUGINS = {
@@ -88,7 +90,7 @@ def classify(paths: Iterable[str], root: Path = ROOT) -> dict[str, str]:
     plugins = _plugins(root)
     changed: set[str] = set()
     tests: set[str] = set()
-    examples = False
+    examples = docs = False
     for p in paths:
         m = re.match(r"plugins/pipeloom-([^/]+)/", p)
         if p in EVERYTHING_FILES or p.startswith(EVERYTHING_PREFIXES):
@@ -99,6 +101,7 @@ def classify(paths: Iterable[str], root: Path = ROOT) -> dict[str, str]:
             examples = True
         elif p.startswith(DOC_PREFIXES) or p in DOC_FILES or ("/" not in p and p.endswith(".md")):
             tests.update(DOC_TESTS)
+            docs = True
         else:  # polars, a plugin the tree does not list, or a path no rule knows
             return _all_on(JOB_PLUGINS)
     # A plugin that imports a changed one is affected too (spark -> databricks -> airflow).
@@ -107,6 +110,10 @@ def classify(paths: Iterable[str], root: Path = ROOT) -> dict[str, str]:
     while grown := {q for q in plugins if deps[q] & affected} - affected:
         affected |= grown
     test_files = sorted([*(root / "tests").rglob("*.py"), *root.glob("plugins/*/tests/**/*.py")])
+    if docs:
+        tests.update(
+            f.relative_to(root).as_posix() for f in test_files if DOCS_REF.search(_read([f]))
+        )
     if examples:
         tests.update(DOC_TESTS)
         tests.update(EXAMPLES_TESTS)
@@ -116,7 +123,8 @@ def classify(paths: Iterable[str], root: Path = ROOT) -> dict[str, str]:
     for q in affected:
         tests.add(f"plugins/pipeloom-{q}/tests")
     if affected:
-        pattern = re.compile(r"\bpipeloom_(" + "|".join(sorted(affected)) + r")\b")
+        # Module, distribution or engine kind ("duckdb"): extra matches only cost a test run.
+        pattern = re.compile(r"\b(?:pipeloom[_-])?(" + "|".join(sorted(affected)) + r")\b")
         tests.update(
             f.relative_to(root).as_posix()
             for f in (root / "tests").rglob("*.py")

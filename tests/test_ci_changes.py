@@ -73,7 +73,20 @@ def test_docs_only_runs_the_doc_readers() -> None:
         ["docs/guide/x.md", "README.md", "changelog.d/feat-x.md", "mkdocs.yml"]
     )
     assert out["all"] == "false" and on(out) == set()
-    assert set(out["tests"].split()) == set(ci_changes.DOC_TESTS)
+    assert set(ci_changes.DOC_TESTS) <= set(out["tests"].split())
+    assert not any(t.startswith("plugins/") for t in out["tests"].split())
+
+
+def test_tests_that_reach_a_plugin_by_engine_kind_are_included() -> None:
+    duck = ci_changes.classify(["plugins/pipeloom-duckdb/src/pipeloom_duckdb/spec.py"])
+    assert "tests/test_cli_demo.py" in duck["tests"].split()
+    pandas = ci_changes.classify(["plugins/pipeloom-pandas/src/pipeloom_pandas/spec.py"])
+    assert "tests/test_portable.py" in pandas["tests"].split()
+
+
+def test_docs_changes_run_the_tests_that_open_docs() -> None:
+    out = ci_changes.classify(["docs/examples/index.md"])
+    assert "tests/examples/test_gallery.py" in out["tests"].split()
 
 
 def test_examples_run_their_readers() -> None:
