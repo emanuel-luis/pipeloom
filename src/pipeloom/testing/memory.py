@@ -22,7 +22,7 @@ from dataclasses import replace
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar
 from urllib.parse import quote, unquote
 
 from pydantic import Field
@@ -165,18 +165,26 @@ REPLACE_RETRIES = 10
 REPLACE_BACKOFF = 0.05
 
 
-def _replace(tmp: Path, path: Path) -> None:
-    """`os.replace`, retried: Windows refuses with PermissionError while another process, such as
-    a sibling child seeding the same table, has the target open or is replacing it."""
-    for attempt in range(REPLACE_RETRIES):
+_T = TypeVar("_T")
+
+
+def _retried(op: Callable[[], _T]) -> _T:
+    """Run `op`, retrying a PermissionError: Windows refuses to open or replace a file while
+    another process has it open or is replacing it, which sibling children of one run do."""
+    for _ in range(REPLACE_RETRIES - 1):
         try:
-            os.replace(tmp, path)
-            return
+            return op()
         except PermissionError:
-            if attempt == REPLACE_RETRIES - 1:
-                tmp.unlink(missing_ok=True)
-                raise
             time.sleep(REPLACE_BACKOFF)
+    return op()
+
+
+def _replace(tmp: Path, path: Path) -> None:
+    try:
+        _retried(lambda: os.replace(tmp, path))
+    except PermissionError:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 class JsonTableStore(MutableMapping[str, Rows]):
@@ -191,7 +199,7 @@ class JsonTableStore(MutableMapping[str, Rows]):
 
     def __getitem__(self, key: str) -> Rows:
         try:
-            text = self._path(key).read_text(encoding="utf-8")
+            text = _retried(lambda: self._path(key).read_text(encoding="utf-8"))
         except FileNotFoundError:
             raise KeyError(key) from None
         return tuple(json.loads(text))
@@ -587,7 +595,11 @@ class MemoryCatalogOptions(OptionsModel):
 
 def _engine(opts: MemoryEngineOptions) -> Engine:
     store: Store = {} if opts.root is None else JsonTableStore(opts.root)
-    store.update({k: tuple(v) for k, v in opts.tables.items()})
+    for name, rows in opts.tables.items():
+        # every child of a process run builds this engine: rewriting an unchanged table would
+        # make a sibling's read of it fail on Windows while the file is replaced
+        if store.get(name) != tuple(rows):
+            store[name] = tuple(rows)
     return MemoryEngine(store)
 
 
