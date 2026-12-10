@@ -60,6 +60,7 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0054 | [Interval incrementals and the interval ledger](0054-interval-incrementals.md) | Accepted | 2026-11-21 |
 | 0055 | [Canonical dataset identity](0055-canonical-dataset-identity.md) | Accepted | 2026-11-20 |
 | 0056 | [Run outcome fields](0056-run-outcome-fields.md) | Accepted | 2026-11-21 |
+| 0058 | [build --skip-unchanged and the data version protocol](0058-skip-unchanged.md) | Accepted | 2026-12-06 |
 | 0073 | [Databricks window parameters and the CLI range](0073-databricks-windows-and-cli-range.md) | Accepted | 2026-12-05 |
 | 0071 | [Partition spec and the completeness gate](0071-partition-spec-and-completeness-gate.md) | Accepted | 2026-12-05 |
 | 0072 | [Airflow partitions and watcher settling](0072-airflow-partitions-and-watcher-settling.md) | Accepted | 2026-12-05 |

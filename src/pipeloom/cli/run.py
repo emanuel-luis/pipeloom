@@ -190,6 +190,14 @@ _NO_RANGE: Final = datetime(1970, 1, 1, tzinfo=UTC)
     "PLX133.",
 )
 @click.option(
+    "--skip-unchanged",
+    is_flag=True,
+    help="Skip a model whose code, config, upstream fingerprints and input data versions are "
+    "those of its last successful run and whose table is still there (skip reason up_to_date). "
+    "A model whose inputs report no data version, an interval model, a backfill and a full "
+    "refresh always run (ADR-0058).",
+)
+@click.option(
     "--backfill",
     callback=_backfill_spec,
     default=None,
@@ -221,6 +229,7 @@ def run(
     data_tests: bool = False,
     backfill: Backfill | None = None,
     partition_key: str | None = None,
+    skip_unchanged: bool = False,
 ) -> None:
     """Run the selected models. Exit codes: 0 ok, 1 a unit or a check failed, 2 bad usage, 130 stopped.
 
@@ -283,6 +292,7 @@ def run(
         defer=defer,
         data_tests=data_tests,
         backfill=backfill,
+        skip_unchanged=skip_unchanged,
     )
     call = project.build if building else project.run
     drive(inv, project, bound, orchestrator_ids, lambda bus, ctl: call(run_opts, bus, ctl))

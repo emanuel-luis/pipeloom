@@ -77,6 +77,14 @@ class _SparkCatalog:
     def table_schema(self, target: TargetRef) -> Schema | None:
         return schema_of(self.read(target)) if self.exists(target) else None
 
+    def data_version(self, target: TargetRef) -> str | None:
+        """The latest Delta table version (ADR-0058); None for a table without history."""
+        try:
+            rows = self.spark.sql(f"DESCRIBE HISTORY {self.ident(target)} LIMIT 1").collect()
+        except Exception:  # noqa: BLE001 - a missing or non-Delta table has no version
+            return None
+        return str(rows[0]["version"]) if rows else None
+
 
 class DeltaPathCatalog(_SparkCatalog):
     """`<root>/[<catalog>/]<schema>/<name>`; a target's catalog is a leading directory. Needs no

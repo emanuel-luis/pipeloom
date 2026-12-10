@@ -26,7 +26,7 @@ The 1.3 roadmap asks for outcome fields in `run_results` without a new run or un
 | `fail_fast` | failing | the scheduler under `--fail-fast` |
 | `not_run` | non-failing | `pipeloom finalize`: no result and no orchestrator state |
 | `not_selected` | non-failing | reserved: nothing records unselected units today |
-| `up_to_date` | non-failing | reserved for a later `--skip-unchanged` |
+| `up_to_date` | non-failing | `--skip-unchanged` (ADR-0058) |
 | `not_due` | non-failing | reserved for schedules that leave a unit out of a run |
 | `upstream_incomplete` | non-failing | reserved for 1.4 partitions whose upstream is not complete |
 

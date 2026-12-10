@@ -9,6 +9,7 @@ align come from `pipeloom.testing.reference`.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sqlite3
@@ -545,6 +546,13 @@ class MemoryCatalog:
     def table_schema(self, target: TargetRef) -> Schema | None:
         rows = self.store.get(target.relation_name)
         return None if rows is None else infer_schema(rows)
+
+    def data_version(self, target: TargetRef) -> str | None:
+        """A hash of the rows (ADR-0058): a rewrite of the same rows is no change."""
+        rows = self.store.get(target.relation_name)
+        if rows is None:
+            return None
+        return hashlib.sha256(json.dumps(rows, default=str, sort_keys=True).encode()).hexdigest()
 
 
 class MemoryEngineOptions(OptionsModel):
