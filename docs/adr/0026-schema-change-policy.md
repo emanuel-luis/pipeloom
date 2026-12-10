@@ -1,6 +1,6 @@
 # ADR-0026: Schema-change policy
 
-Architecture: [Section 9, Incremental processing, write strategies, schema change](../architecture.md#9-incremental-processing-write-strategies-schema-change)
+Architecture: [Section 9, Incremental processing, write strategies, schema change](../internals.md#9-incremental-processing-write-strategies-schema-change)
 
 Amends [ADR-0008](0008-incremental-and-state.md).
 

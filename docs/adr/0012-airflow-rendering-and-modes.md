@@ -1,6 +1,6 @@
 # ADR-0012: Airflow rendering and modes
 
-Architecture: [Section 13, The Airflow plugin](../architecture.md#13-the-airflow-plugin)
+Architecture: [Section 13, The Airflow plugin](../internals.md#13-the-airflow-plugin)
 
 ## Context
 

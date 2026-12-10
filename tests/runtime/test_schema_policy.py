@@ -170,7 +170,15 @@ def test_append_new_columns_run(tmp_path: Path, golden: Callable[[str, str], Non
     line = "schema changed on main.a (policy append_new_columns, applied): +extra string"
     assert line in out.getvalue()
     assert _row(root)["schema_changes"] == [
-        {"kind": "added", "column": "extra", "old": None, "new": "string", "action": "applied"}
+        {
+            "kind": "added",
+            "column": "extra",
+            "old": None,
+            "new": "string",
+            "entity": "new_column",
+            "mode": "evolve",
+            "action": "applied",
+        }
     ]
 
 

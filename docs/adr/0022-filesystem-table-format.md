@@ -1,6 +1,6 @@
 # ADR-0022: Filesystem table format
 
-Architecture: [Section 5, Engine abstraction](../architecture.md)
+Architecture: [Section 5, Engine abstraction](../internals.md#5-core-protocols)
 
 Amends [ADR-0008](0008-incremental-and-state.md) and [ADR-0013](0013-run-identity-and-reruns.md).
 

@@ -1,6 +1,6 @@
 # ADR-0070: Sources as a list of named groups
 
-Architecture: [Section 4, Configuration](../architecture.md#4-configuration). Amends [ADR-0050](0050-python-first-authoring.md) point 4.
+Architecture: [Section 4, Configuration](../internals.md#4-configuration). Amends [ADR-0050](0050-python-first-authoring.md) point 4.
 
 ## Context
 

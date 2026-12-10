@@ -1,6 +1,6 @@
 # ADR-0074: ODCS v3 contract export
 
-Architecture: [Section 10, Data quality](../architecture.md)
+Architecture: [Section 10, Data quality](../internals.md#10-data-quality)
 
 ## Context
 

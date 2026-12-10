@@ -14,6 +14,7 @@ from pipeloom.cli.explain import explain
 from pipeloom.cli.finalize import finalize
 from pipeloom.cli.graph import graph
 from pipeloom.cli.init import init
+from pipeloom.cli.lineage import lineage
 from pipeloom.cli.ls import ls
 from pipeloom.cli.new import new
 from pipeloom.cli.plan import plan
@@ -48,6 +49,7 @@ main.add_command(backfill)
 main.add_command(runs)
 main.add_command(finalize)
 main.add_command(graph)
+main.add_command(lineage)
 main.add_command(docs)
 main.add_command(schema)
 main.add_command(explain)

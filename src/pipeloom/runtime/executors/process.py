@@ -68,6 +68,8 @@ class ChildCommand:
     """Passed as the hidden `--data-tests true`, so each child tests what it wrote."""
     skip_unchanged: bool = False
     """Passed as `--skip-unchanged`, so each child decides for its own unit."""
+    schema_contract: str | None = None
+    """Passed as `--schema-contract`, so each child applies the same freeze."""
     backfill: Backfill | None = None
     """Passed as the hidden `--backfill JSON`, so each child runs the same range."""
 
@@ -98,6 +100,8 @@ class ChildCommand:
             out += ["--data-tests", "true"]
         if self.skip_unchanged:
             out += ["--skip-unchanged"]
+        if self.schema_contract is not None:
+            out += ["--schema-contract", self.schema_contract]
         if self.backfill is not None:
             out += ["--backfill", json.dumps(self.backfill.to_json())]
         if self.cancel_grace is not None:

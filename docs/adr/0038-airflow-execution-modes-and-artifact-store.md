@@ -1,6 +1,6 @@
 # ADR-0038: Airflow execution modes and artifact store
 
-Architecture: [Section 13, The Airflow plugin](../architecture.md#13-the-airflow-plugin)
+Architecture: [Section 13, The Airflow plugin](../internals.md#13-the-airflow-plugin)
 
 Amends [ADR-0012](0012-airflow-rendering-and-modes.md), [ADR-0020](0020-execution-model-0-2.md) and [ADR-0037](0037-airflow-packaging-and-rendering.md).
 

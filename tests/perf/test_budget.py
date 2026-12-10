@@ -49,6 +49,8 @@ BUDGETS = {
     "compile": 3.0,
     "compile_stable": 2.0,
     "compile_warm": 6.0,
+    "lineage_cold": 10.0,  # compile with column lineage, empty cache (ADR-0060)
+    "lineage_warm": 6.0,  # the same with the cache the cold run wrote
     "plan": 6.0,  # plan --diff after a 1-model change: reference load, compile and diff
 }
 
@@ -144,6 +146,8 @@ def test_thousand_model_project_stays_inside_the_budget(tmp_path: Path) -> None:
     timed("compile_stable", t, lambda: manifest_bytes(plan, stable=True))
     # a second process finds the discovery cache the first one wrote
     timed("compile_warm", t, lambda: Project(opts).compile())
+    timed("lineage_cold", t, lambda: Project(opts).compile(lineage=True))
+    timed("lineage_warm", t, lambda: Project(opts).compile(lineage=True))
     write_manifest(plan, root / "state/manifest.json", stable=True)
     m = root / "models/f10/m0500.py"
     m.write_text(m.read_text().replace("select id from", "select id, 1 as k from"))

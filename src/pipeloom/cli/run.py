@@ -137,6 +137,13 @@ _NO_RANGE: Final = datetime(1970, 1, 1, tzinfo=UTC)
     help="Rebuild append tables from scratch. Takes an optional true or false.",
 )
 @click.option(
+    "--schema-contract",
+    type=click.Choice(["freeze"]),
+    default=None,
+    help="freeze: fail on a new column, a removed column or a type change, whatever the models "
+    "set (ADR-0059). A first build of a table is still allowed. For CI.",
+)
+@click.option(
     "--run-started-at",
     envvar="PIPELOOM_RUN_STARTED_AT",
     callback=_started_at,
@@ -226,6 +233,7 @@ def run(
     boundary: str | None,
     warn_error: bool,
     cancel_grace: int | None,
+    schema_contract: str | None = None,
     data_tests: bool = False,
     backfill: Backfill | None = None,
     partition_key: str | None = None,
@@ -291,6 +299,7 @@ def run(
         state=state,
         defer=defer,
         data_tests=data_tests,
+        schema_contract=cast("Literal['freeze'] | None", schema_contract),
         backfill=backfill,
         skip_unchanged=skip_unchanged,
     )

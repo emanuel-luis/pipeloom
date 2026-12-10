@@ -1,12 +1,12 @@
 # Roadmap
 
 Status: plan as of 2026-12-06, written against 1.5.0. Versions 0.8 to 1.5 are delivered; this page now plans 1.6 to
-1.10 and lists the breaking changes the stability policy holds back. Section 16 of [architecture.md](architecture.md#16-roadmap) keeps the record of what each
+1.10 and lists the breaking changes the stability policy holds back. The [changelog](https://github.com/emanuel-luis/pipeloom/blob/main/CHANGELOG.md) keeps the record of what each
 delivered version contains. The market research behind the plan is in [Market landscape](landscape.md). Items that
 change a decision name the ADR they need: ADRs up to 0050 exist and are accepted, and new ones continue from 0051.
 
 Terms such as unit, run, boundary and artifacts root are defined in the
-[glossary](architecture.md#2-glossary). In short, a unit is one schedulable node of the plan (a persisted model
+[glossary](concepts.md#glossary). In short, a unit is one schedulable node of the plan (a persisted model
 plus the ephemeral models inlined into it), and the artifacts root is the folder where each run writes its
 manifest, results, events and logs.
 
@@ -70,7 +70,7 @@ Evidence for each row is in [Market landscape](landscape.md). The pipeloom 1.0 c
 | Backfills | watermark plus lookback | no interval windows, no interval ledger, no backfill command | 1.3 |
 | Partitions in orchestrators | assets per unit | no partition keys in artifacts, no partitioned Airflow assets | 1.5 |
 | History-based checks | `list_runs`, expectations with warn, drop or fail | no freshness, no volume change, no anomaly score, no reconciliation | 1.6 |
-| Column lineage | none | `nodes[].column_lineage` not computed | 1.7 |
+| Column lineage | `nodes[].column_lineage` and `lineage --column`, outside the plan hash | none | 1.7 |
 | Agent and UI surface | docs site | no generated agent skills, no read layer, no MCP server, no `pipeloom ui` | 1.2, 1.8 |
 | Open table formats | Delta through Spark | no Delta without a cluster, no Iceberg | 1.9 |
 | Editor support | JSON Schema and modeline | no language server | 1.10 |

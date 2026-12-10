@@ -1,6 +1,6 @@
 # ADR-0069: ctx.read and ctx.spark: inputs named inside the model body
 
-Architecture: [Section 4, Configuration](../architecture.md#4-configuration) and [section 5, Core protocols](../architecture.md#5-core-protocols). Amends [ADR-0050](0050-python-first-authoring.md) points 2, 3, 8, 11 and 13.
+Architecture: [Section 4, Configuration](../internals.md#4-configuration) and [section 5, Core protocols](../internals.md#5-core-protocols). Amends [ADR-0050](0050-python-first-authoring.md) points 2, 3, 8, 11 and 13.
 
 ## Context
 

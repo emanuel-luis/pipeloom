@@ -1,6 +1,6 @@
 # ADR-0017: Plugin spec, built-in plugins and the exact plugin API gate
 
-Architecture: [Section 6, Plugin system and plugin API version](../architecture.md#6-plugin-system-and-plugin-api-version)
+Architecture: [Section 6, Plugin system and plugin API version](../internals.md#6-plugin-system-and-plugin-api-version)
 
 Amends [ADR-0004](0004-plugin-discovery.md) and [ADR-0016](0016-versioning-and-plugin-api.md).
 

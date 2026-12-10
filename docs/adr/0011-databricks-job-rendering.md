@@ -1,6 +1,6 @@
 # ADR-0011: Databricks job rendering
 
-Architecture: [Section 12, The Databricks plugin](../architecture.md#12-the-databricks-plugin)
+Architecture: [Section 12, The Databricks plugin](../internals.md#12-the-databricks-plugin)
 
 ## Context
 

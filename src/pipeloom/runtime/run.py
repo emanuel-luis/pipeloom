@@ -99,6 +99,8 @@ class RunOptions:
     data_tests: bool = False
     """Run each model's data tests after its write (`pipeloom build`, ADR-0045). Relationship
     parents then also order the units."""
+    schema_contract: Literal["freeze"] | None = None
+    """`--schema-contract freeze` (ADR-0059)."""
     backfill: Backfill | None = None
     """`pipeloom backfill`: run the selected interval models over this range (ADR-0054)."""
     skip_unchanged: bool = False
@@ -491,6 +493,7 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
                 identity=identity,
                 vars=plan.metadata.vars,
                 full_refresh=opts.full_refresh,
+                schema_contract=opts.schema_contract,
                 orchestrator=dict(identity.orchestrator_ids),
                 artifacts_root=paths.root.as_posix(),
                 backfill=opts.backfill,
@@ -588,6 +591,7 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
                         cancel_grace=grace,
                         orchestrator_ids=opts.orchestrator_ids,
                         data_tests=opts.data_tests,
+                        schema_contract=opts.schema_contract,
                         backfill=opts.backfill,
                         skip_unchanged=opts.skip_unchanged,
                     ),
@@ -742,6 +746,8 @@ def _finish(
         "defer": opts.defer,
         "data_tests": opts.data_tests,
     }
+    if opts.schema_contract is not None:
+        args["schema_contract"] = opts.schema_contract
     if opts.backfill is not None:
         args["backfill"] = opts.backfill.to_json()
     if opts.skip_unchanged:

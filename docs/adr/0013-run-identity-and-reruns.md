@@ -1,6 +1,6 @@
 # ADR-0013: Run identity, idempotency, reruns
 
-Architecture: [Section 17, ADR-0013 text](../architecture.md#17-adr-list-and-diagrams)
+Architecture: [Internals](../internals.md)
 
 ## Context
 

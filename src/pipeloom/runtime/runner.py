@@ -92,6 +92,7 @@ from pipeloom.runtime.schema_policy import (
     SchemaRejected,
     changes_json,
     check_contract,
+    contract_for,
     resolve_columns,
     strip_scd2,
 )
@@ -2081,22 +2082,26 @@ class ModelRunner:
         try:
             batch = self._session.schema(rel)
             self._catalog.ensure_namespace(target.namespace)
-            policy = write.on_schema_change
+            contract = contract_for(
+                write.on_schema_change, write.schema_contract, self._rt.schema_contract == "freeze"
+            )
+            policy = "schema_contract" if write.schema_contract else write.on_schema_change
             existing = self._catalog.table_schema(target)
             scd2 = strategy == "scd2"
             if scd2:
                 existing = _scd2_target(existing, batch, self._rt.full_refresh)
             keys = (*(write.unique_key or ()), *node.config.partition_by)
             columns, diff, action = resolve_columns(
-                policy,
+                write.on_schema_change,
                 existing,
                 batch,
                 strategy=strategy,
                 full_refresh=self._rt.full_refresh,
                 keys=(*keys, *(write.tracked_columns or ())) if scd2 else keys,
+                contract=contract,
             )
             if not diff.empty and action != "none":
-                row["schema_changes"] = changes_json(policy, diff, action)
+                row["schema_changes"] = changes_json(contract, diff, action)
                 self._schema_changed(node, target, policy, action, diff.to_json())
             stored = (*columns, *SCD2_COLUMNS) if scd2 else columns
             row["schema_hash"] = schema_hash((c.name, c.dtype, c.nullable) for c in stored)
@@ -2143,15 +2148,25 @@ class ModelRunner:
         except _Fail:
             raise
         except SchemaRejected as exc:
-            row["schema_changes"] = changes_json(exc.policy, exc.diff, "rejected")
-            self._schema_changed(node, target, exc.policy, "rejected", exc.diff.to_json())
+            row["schema_changes"] = changes_json(exc.contract, exc.diff, "rejected", exc.entity)
+            self._schema_changed(node, target, policy, "rejected", exc.diff.to_json())
+            # A missing target rejected by new_table: fail is the model's own contract, not the flag.
+            frozen = self._rt.schema_contract == "freeze" and exc.entity != "new_table"
             self._fail(
                 "PLM202",
                 "write",
                 exc,
-                f"schema change rejected for model '{node.name}' (on_schema_change: {exc.policy})",
-                "change the model, or set write.on_schema_change to ignore, append_new_columns "
-                "or sync_all_columns",
+                f"schema change rejected for model '{node.name}' (--schema-contract freeze)"
+                if frozen
+                else f"schema change rejected for model '{node.name}' (schema_contract)"
+                if policy == "schema_contract"
+                else f"schema change rejected for model '{node.name}' (on_schema_change: {exc.policy})",
+                "change the model, or run without --schema-contract freeze"
+                if frozen
+                else "change the model, or relax write.schema_contract"
+                if policy == "schema_contract"
+                else "change the model, or set write.on_schema_change to ignore, "
+                "append_new_columns or sync_all_columns",
             )
         except WriteRefusedError as exc:
             self._fail(

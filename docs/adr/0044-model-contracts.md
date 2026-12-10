@@ -1,6 +1,6 @@
 # ADR-0044: Model contracts
 
-Architecture: [Section 4, Configuration, section 9, Schema change, and section 10, Data quality](../architecture.md)
+Architecture: [Section 4, Configuration, section 9, Schema change, and section 10, Data quality](../internals.md#4-configuration)
 
 ## Context
 

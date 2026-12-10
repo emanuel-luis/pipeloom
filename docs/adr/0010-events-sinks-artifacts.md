@@ -1,6 +1,6 @@
 # ADR-0010: Events, sinks, artifacts; rich for the console
 
-Architecture: [Section 11, Events, logs and run metadata](../architecture.md#11-events-logs-and-run-metadata)
+Architecture: [Section 11, Events, logs and run metadata](../internals.md#11-events-logs-and-run-metadata)
 
 ## Context
 
