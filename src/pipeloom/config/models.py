@@ -31,6 +31,7 @@ from pipeloom.engine.types import LOGICAL_TYPE_PATTERN
 Materialized = Literal["table", "incremental", "view", "ephemeral", "intermediate"]
 Strategy = Literal["append", "overwrite", "replace_partitions", "merge", "scd2"]
 OnSchemaChange = Literal["fail", "ignore", "append_new_columns", "sync_all_columns"]
+ContractMode = Literal["evolve", "fail", "drop_value"]
 OnViolation = Literal["warn", "drop", "fail"]
 SOURCE_REF_PATTERN = r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$"
 
@@ -115,6 +116,21 @@ class TargetConfig(RuntimeSettings):
     key. A list of groups with `name`, or (deprecated) a mapping of group name to group."""
 
 
+class SchemaContractConfig(_Model):
+    """What a schema change does, per kind of change (ADR-0059). An entity left unset is `evolve`.
+
+    `drop_value` discards the change and keeps the target's shape: the new column is dropped,
+    or the batch column is cast to the target's type. Not for `new_table`, which has nothing to
+    keep."""
+
+    new_table: Literal["evolve", "fail"] | None = None
+    """The target does not exist yet. `fail` rejects the first build."""
+    new_column: ContractMode | None = None
+    """The batch has a column the target lacks. `fail` also rejects a removed column."""
+    type_change: Literal["evolve", "fail", "drop_value"] | None = None
+    """A column has another type. `evolve` accepts only a lossless widening."""
+
+
 class WriteConfig(_Model):
     strategy: Strategy | None = None
     """How rows reach the target."""
@@ -125,7 +141,10 @@ class WriteConfig(_Model):
     deletes: DeletesConfig | None = None
     """How deleted rows are recognised and applied."""
     on_schema_change: OnSchemaChange = "fail"
-    """Policy when the output schema differs from the target."""
+    """Policy when the output schema differs from the target. Deprecated since 1.6 (PLV050):
+    use `schema_contract`, which wins when both are set."""
+    schema_contract: SchemaContractConfig | None = None
+    """Since 1.6 (ADR-0059): the mode per kind of schema change."""
     options: dict[str, Any] = Field(default_factory=dict)
     """Engine-specific write options."""
     table_properties: dict[str, str] = Field(default_factory=dict)

@@ -1116,6 +1116,67 @@
       "title": "RowCountCheck",
       "type": "object"
     },
+    "SchemaContractConfig": {
+      "additionalProperties": false,
+      "description": "What a schema change does, per kind of change (ADR-0059). An entity left unset is `evolve`.\n\n`drop_value` discards the change and keeps the target's shape: the new column is dropped,\nor the batch column is cast to the target's type. Not for `new_table`, which has nothing to\nkeep.",
+      "properties": {
+        "new_column": {
+          "anyOf": [
+            {
+              "enum": [
+                "evolve",
+                "fail",
+                "drop_value"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The batch has a column the target lacks. `fail` also rejects a removed column.",
+          "title": "New Column"
+        },
+        "new_table": {
+          "anyOf": [
+            {
+              "enum": [
+                "evolve",
+                "fail"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The target does not exist yet. `fail` rejects the first build.",
+          "title": "New Table"
+        },
+        "type_change": {
+          "anyOf": [
+            {
+              "enum": [
+                "evolve",
+                "fail",
+                "drop_value"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A column has another type. `evolve` accepts only a lossless widening.",
+          "title": "Type Change"
+        }
+      },
+      "title": "SchemaContractConfig",
+      "type": "object"
+    },
     "SinkBlock": {
       "additionalProperties": true,
       "description": "An event sink.",
@@ -2116,7 +2177,7 @@
         },
         "on_schema_change": {
           "default": "fail",
-          "description": "Policy when the output schema differs from the target.",
+          "description": "Policy when the output schema differs from the target. Deprecated since 1.6 (PLV050):\nuse `schema_contract`, which wins when both are set.",
           "enum": [
             "fail",
             "ignore",
@@ -2131,6 +2192,18 @@
           "description": "Engine-specific write options.",
           "title": "Options",
           "type": "object"
+        },
+        "schema_contract": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SchemaContractConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6 (ADR-0059): the mode per kind of schema change."
         },
         "strategy": {
           "anyOf": [

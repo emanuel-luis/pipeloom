@@ -54,6 +54,9 @@ def drop_unset(dumped: dict[str, Any]) -> dict[str, Any]:
     their hash."""
     if dumped.get("sql_dialect") is None:
         dumped.pop("sql_dialect", None)
+    write = dumped.get("write")
+    if isinstance(write, dict) and write.get("schema_contract") is None:
+        write.pop("schema_contract", None)  # since 1.6 (ADR-0059)
     inc = dumped.get("incremental")
     if isinstance(inc, dict):
         for key in ("interval", "on_cursor_value_missing"):

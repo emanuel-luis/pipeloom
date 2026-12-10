@@ -106,6 +106,14 @@ def _check_model(project: ResolvedProject, m: ResolvedModel, report: Report) -> 
     w = c.write
     strategy = effective_strategy(c)
     ctx: dict[str, JsonValue] = {"model": m.name}
+    if "on_schema_change" in w.model_fields_set:
+        report.add(
+            "PLV050",
+            f"write.on_schema_change is deprecated (model '{m.name}'); it keeps working through 1.x",
+            location=where(project, m, "write", "/on_schema_change"),
+            hint="use write.schema_contract: see docs/guide/write-strategies.md",
+            context=ctx,
+        )
 
     def err(code: str, message: str, field: str, hint: str, sub: str = "") -> None:
         report.add(code, message, location=where(project, m, field, sub), hint=hint, context=ctx)

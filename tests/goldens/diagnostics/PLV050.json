@@ -1,0 +1,17 @@
+[
+  {
+    "code": "PLV050",
+    "severity": "warning",
+    "message": "write.on_schema_change is deprecated (model 'a'); it keeps working through 1.x",
+    "hint": "use write.schema_contract: see docs/guide/write-strategies.md",
+    "location": {
+      "file": "models/m.py",
+      "line": 5,
+      "col": 5,
+      "json_pointer": "/@model/write/on_schema_change"
+    },
+    "context": {
+      "model": "a"
+    }
+  }
+]

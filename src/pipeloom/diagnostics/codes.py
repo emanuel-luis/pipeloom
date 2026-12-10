@@ -434,7 +434,7 @@ _ACTIVE_03: Final = (
         "PLM202",
         E,
         "Schema change rejected",
-        "The batch schema differs from the existing target and the model's on_schema_change policy does not allow it.",
+        "The batch schema differs from the existing target and the model's schema_contract (or the deprecated on_schema_change policy) does not allow it, or the target does not exist and new_table is fail, or the run used --schema-contract freeze.",
     ),
     (
         "PLM206",
@@ -975,6 +975,17 @@ _ACTIVE_14: Final = (
 )
 
 
+# Active since 1.6.
+_ACTIVE_16: Final = (
+    (
+        "PLV050",
+        W,
+        "on_schema_change is deprecated",
+        "A model sets write.on_schema_change. Since 1.6 (ADR-0059) the schema change rules are write.schema_contract, with a mode (evolve, fail or drop_value) per kind of change: new_table, new_column and type_change. on_schema_change keeps working through 1.x and maps onto the contract; when both are set, schema_contract wins. A new major may remove it. Reported once per model, at its on_schema_change key. A warning never fails a command.",
+    ),
+)
+
+
 # Reserved: in the catalog, not emitted yet. (code, severity, title, since)
 _RESERVED: Final = (
     ("PLF701", E, "Engine unreachable", "0.2"),
@@ -1010,6 +1021,7 @@ def _build() -> Mapping[str, CodeInfo]:
         ("1.3", _ACTIVE_13),
         ("1.4", _ACTIVE_14),
         ("1.5", _ACTIVE_15),
+        ("1.6", _ACTIVE_16),
     ):
         for code, sev, title, expl in table:
             retired = _RETIRED.get(code)
