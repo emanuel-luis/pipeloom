@@ -63,6 +63,7 @@ Each significant decision is one file here, written as Context, Options, Decisio
 | 0058 | [build --skip-unchanged and the data version protocol](0058-skip-unchanged.md) | Accepted | 2026-12-06 |
 | 0060 | [Column lineage from the manifest](0060-column-lineage.md) | Accepted | 2026-12-06 |
 | 0063 | [Delta targets through delta-rs](0063-delta-targets-delta-rs.md) | Accepted | 2026-12-10 |
+| 0064 | [Iceberg tables on Spark](0064-iceberg-on-spark.md) | Accepted | 2026-12-10 |
 | 0062 | [The MCP server and the UI surface](0062-mcp-and-ui-surface.md) | Accepted | 2026-12-06 |
 | 0076 | [pipeloom-ui, a read-only local viewer](0076-pipeloom-ui.md) | Accepted | 2026-12-06 |
 | 0074 | [ODCS v3 contract export](0074-odcs-export.md) | Accepted | 2026-12-06 |

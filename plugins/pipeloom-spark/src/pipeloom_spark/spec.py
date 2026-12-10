@@ -31,6 +31,18 @@ CAPABILITIES = EngineCapabilities(
 )
 
 
+class IcebergOptions(OptionsModel):
+    """Iceberg for a session this engine builds (local and local Connect): the Iceberg runtime
+    jar, its SQL extensions and the catalogs below. Ignored by a session the engine did not build."""
+
+    version: str = "1.12.0"
+    """Iceberg release of the `iceberg-spark-runtime` jar, fetched when the session starts."""
+    catalogs: Mapping[str, Mapping[str, str]] = Field(default_factory=dict)
+    """Spark catalog name to its Iceberg properties, for example
+    `{rest: {type: rest, uri: "http://localhost:8181"}}`. Each becomes
+    `spark.sql.catalog.<name>` with an Iceberg `SparkCatalog`."""
+
+
 class SparkEngineOptions(OptionsModel):
     mode: Literal["auto", "local", "connect", "active"] = "auto"
     """auto: an existing session or a Databricks runtime means active; a remote URL means connect;
@@ -48,6 +60,9 @@ class SparkEngineOptions(OptionsModel):
     """Local and local Connect sessions: add the Delta jars, SQL extension and catalog."""
     txn_guard: bool = True
     """Set txnAppId and txnVersion on Delta writes."""
+    iceberg: IcebergOptions | None = None
+    """Set up Iceberg in sessions the engine builds. Needed only for the `iceberg` catalog on a
+    local session; a cluster brings its own Iceberg."""
 
 
 def _root(value: str, info: ValidationInfo) -> str:
@@ -83,6 +98,12 @@ class SparkCatalogOptions(OptionsModel):
     """Spark catalog name; the session's current catalog when unset."""
 
 
+class IcebergCatalogOptions(OptionsModel):
+    catalog: str
+    """Name of a Spark catalog that holds Iceberg tables (a REST, Unity Catalog or Hadoop
+    Iceberg catalog)."""
+
+
 def _engine(opts: Any) -> Engine:
     from pipeloom_spark.engine import SparkEngine
 
@@ -99,6 +120,12 @@ def _spark_catalog(opts: Any) -> Catalog:
     from pipeloom_spark.catalog import SparkSessionCatalog
 
     return SparkSessionCatalog(opts.catalog)
+
+
+def _iceberg(opts: Any) -> Catalog:
+    from pipeloom_spark.catalog import IcebergCatalog
+
+    return IcebergCatalog(opts.catalog)
 
 
 def _table_state(opts: Any) -> StateStore:
@@ -140,6 +167,18 @@ SPARK_CATALOG_SPEC: PluginSpec[Catalog] = PluginSpec(
     compatible_engines=frozenset({"spark"}),
     capabilities=CatalogCapabilities(views=True),
     description="Tables and views by name through the Spark session catalog.",
+)
+
+ICEBERG_SPEC: PluginSpec[Catalog] = PluginSpec(
+    "iceberg",
+    "iceberg",
+    "catalogs",
+    API_VERSION,
+    _iceberg,
+    IcebergCatalogOptions,
+    compatible_engines=frozenset({"spark"}),
+    capabilities=CatalogCapabilities(views=False),
+    description="Iceberg tables by name in a Spark catalog (REST, Unity Catalog, Hadoop).",
 )
 
 TABLE_STATE_SPEC: PluginSpec[StateStore] = PluginSpec(

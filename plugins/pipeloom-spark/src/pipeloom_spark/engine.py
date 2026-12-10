@@ -30,8 +30,14 @@ from pipeloom.engine.types import (
     WriteResult,
 )
 from pipeloom_spark import errors, io, quality, sqltext
-from pipeloom_spark.catalog import DeltaPathCatalog, SparkSessionCatalog, schema_of
+from pipeloom_spark.catalog import (
+    DeltaPathCatalog,
+    IcebergCatalog,
+    SparkSessionCatalog,
+    schema_of,
+)
 from pipeloom_spark.handle import SparkHandle, sql_name
+from pipeloom_spark.iceberg import IcebergWriter
 from pipeloom_spark.session import SessionHandle, open_session
 from pipeloom_spark.spec import CAPABILITIES, SparkEngineOptions
 from pipeloom_spark.types import spark_ddl, to_spark
@@ -79,7 +85,7 @@ class _Reader:
 
 
 class _Materializer:
-    def __init__(self, writer: DeltaWriter, strategy: str) -> None:
+    def __init__(self, writer: DeltaWriter | IcebergWriter, strategy: str) -> None:
         self._writer = writer
         self.strategy = strategy
 
@@ -105,7 +111,11 @@ class SparkEngineSession:
         self.spark = handle.spark
         self.native: Any = handle.spark
         self.catalog = catalog
-        self._writer = DeltaWriter(self, project, txn_guard=txn_guard)
+        self._writer: DeltaWriter | IcebergWriter = (
+            IcebergWriter(self, project, txn_guard=txn_guard)
+            if isinstance(catalog, IcebergCatalog)
+            else DeltaWriter(self, project, txn_guard=txn_guard)
+        )
         self._run_id = run_id
         # Classic Spark keeps session tags for Connect operations only: its jobs are tagged and
         # cancelled through the SparkContext, which a Connect session does not have.
