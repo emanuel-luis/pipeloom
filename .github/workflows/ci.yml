@@ -178,6 +178,8 @@ jobs:
         # The server writes table metadata and Spark writes data files: both see one directory.
         volumes:
           - /tmp/iceberg-wh:/tmp/iceberg-wh
+        # Same uid as the runner user, so files either side creates stay writable for the other.
+        options: --user 1001:1001
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
