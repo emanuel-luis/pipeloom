@@ -20,6 +20,59 @@
       "title": "AcceptedValuesCheck",
       "type": "object"
     },
+    "AnomalyConfig": {
+      "additionalProperties": false,
+      "description": "A z-score over the same check's values in comparable earlier runs (ADR-0057).",
+      "properties": {
+        "sigma": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 3.0,
+          "description": "The check fails when the score is above this in absolute value.",
+          "title": "Sigma"
+        },
+        "warmup": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 7,
+          "description": "Fewer baseline points than this give no verdict.",
+          "title": "Warmup"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 14,
+          "description": "Comparable runs the baseline holds at most.",
+          "title": "Window"
+        }
+      },
+      "title": "AnomalyConfig",
+      "type": "object"
+    },
     "ArtifactsConfig": {
       "additionalProperties": false,
       "properties": {
@@ -53,6 +106,42 @@
         }
       },
       "title": "ArtifactsConfig",
+      "type": "object"
+    },
+    "ChangeThreshold": {
+      "additionalProperties": false,
+      "description": "A comparison of a number against `value` (the shared Threshold of ADR-0057).",
+      "properties": {
+        "op": {
+          "enum": [
+            "<",
+            "<=",
+            ">",
+            ">=",
+            "==",
+            "!="
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "op",
+        "value"
+      ],
+      "title": "ChangeThreshold",
       "type": "object"
     },
     "CheckConfig": {
@@ -894,6 +983,30 @@
     "RowCountCheck": {
       "additionalProperties": false,
       "properties": {
+        "anomaly": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnomalyConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6: the count must not be a z-score outlier of the comparable runs."
+        },
+        "change_vs_last": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChangeThreshold"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6: the absolute relative change from the last comparable run must pass this."
+        },
         "max": {
           "anyOf": [
             {
@@ -1340,6 +1453,18 @@
           "description": "File or table format; replaces the group format.",
           "title": "Format"
         },
+        "freshness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FreshnessCheck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6: the newest value of `column` must be younger than `max_age` (ADR-0057)."
+        },
         "location": {
           "anyOf": [
             {
@@ -1479,6 +1604,18 @@
           "default": null,
           "description": "File or table format; replaces the group format.",
           "title": "Format"
+        },
+        "freshness": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FreshnessCheck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6: the newest value of `column` must be younger than `max_age` (ADR-0057)."
         },
         "location": {
           "anyOf": [

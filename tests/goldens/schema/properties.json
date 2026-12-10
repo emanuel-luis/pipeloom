@@ -20,6 +20,95 @@
       "title": "AcceptedValuesCheck",
       "type": "object"
     },
+    "AnomalyConfig": {
+      "additionalProperties": false,
+      "description": "A z-score over the same check's values in comparable earlier runs (ADR-0057).",
+      "properties": {
+        "sigma": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 3.0,
+          "description": "The check fails when the score is above this in absolute value.",
+          "title": "Sigma"
+        },
+        "warmup": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 7,
+          "description": "Fewer baseline points than this give no verdict.",
+          "title": "Warmup"
+        },
+        "window": {
+          "anyOf": [
+            {
+              "minimum": 2,
+              "type": "integer"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 14,
+          "description": "Comparable runs the baseline holds at most.",
+          "title": "Window"
+        }
+      },
+      "title": "AnomalyConfig",
+      "type": "object"
+    },
+    "ChangeThreshold": {
+      "additionalProperties": false,
+      "description": "A comparison of a number against `value` (the shared Threshold of ADR-0057).",
+      "properties": {
+        "op": {
+          "enum": [
+            "<",
+            "<=",
+            ">",
+            ">=",
+            "==",
+            "!="
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "title": "Value"
+        }
+      },
+      "required": [
+        "op",
+        "value"
+      ],
+      "title": "ChangeThreshold",
+      "type": "object"
+    },
     "CheckConfig": {
       "additionalProperties": false,
       "properties": {
@@ -194,6 +283,18 @@
           ],
           "default": null,
           "title": "Not Null"
+        },
+        "reconcile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReconcileCheck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6; absent from dumps while unset, so earlier checksums and plan hashes hold."
         },
         "relationships": {
           "anyOf": [
@@ -1069,6 +1170,162 @@
       "title": "RangeCheck",
       "type": "object"
     },
+    "ReconcileCheck": {
+      "additionalProperties": false,
+      "description": "Since 1.6 (ADR-0057): the model's `agg` of `measure` per `group_by` group must equal the\nparent's, within a tolerance. A group on only one side is a difference.",
+      "properties": {
+        "abs_tolerance": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "A group matches when the difference is at most this.",
+          "title": "Abs Tolerance"
+        },
+        "agg": {
+          "default": "sum",
+          "enum": [
+            "sum",
+            "count",
+            "min",
+            "max",
+            "mean"
+          ],
+          "title": "Agg",
+          "type": "string"
+        },
+        "group_by": {
+          "description": "Group columns of the model.",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Group By",
+          "type": "array"
+        },
+        "measure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Column of the model that agg reads; not used by count, which counts rows.",
+          "title": "Measure"
+        },
+        "parent_group_by": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Group columns of the parent, parallel to group_by; unset means the same names.",
+          "title": "Parent Group By"
+        },
+        "parent_measure": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Column of the parent that agg reads; unset means measure.",
+          "title": "Parent Measure"
+        },
+        "parent_where": {
+          "description": "Filters on the parent side.",
+          "items": {
+            "$ref": "#/$defs/ReconcileFilter"
+          },
+          "title": "Parent Where",
+          "type": "array"
+        },
+        "rel_tolerance": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "pattern": "^\\$\\{.+\\}$",
+              "type": "string"
+            }
+          ],
+          "default": 0.0,
+          "description": "Or when the difference is at most this share of the parent's absolute value.",
+          "title": "Rel Tolerance"
+        },
+        "to": {
+          "$ref": "#/$defs/InputConfig",
+          "description": "The other side: another model (ref) or a source."
+        },
+        "where": {
+          "description": "Filters on the model side (all must hold).",
+          "items": {
+            "$ref": "#/$defs/ReconcileFilter"
+          },
+          "title": "Where",
+          "type": "array"
+        }
+      },
+      "required": [
+        "to",
+        "group_by"
+      ],
+      "title": "ReconcileCheck",
+      "type": "object"
+    },
+    "ReconcileFilter": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "title": "Column",
+          "type": "string"
+        },
+        "op": {
+          "default": "==",
+          "enum": [
+            "<",
+            "<=",
+            ">",
+            ">=",
+            "==",
+            "!="
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value"
+        }
+      },
+      "required": [
+        "column",
+        "value"
+      ],
+      "title": "ReconcileFilter",
+      "type": "object"
+    },
     "RegexCheck": {
       "additionalProperties": false,
       "properties": {
@@ -1118,6 +1375,30 @@
     "RowCountCheck": {
       "additionalProperties": false,
       "properties": {
+        "anomaly": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnomalyConfig"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6: the count must not be a z-score outlier of the comparable runs."
+        },
+        "change_vs_last": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChangeThreshold"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Since 1.6: the absolute relative change from the last comparable run must pass this."
+        },
         "max": {
           "anyOf": [
             {
