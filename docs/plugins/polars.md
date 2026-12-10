@@ -71,6 +71,12 @@ A table is collected and written as one part file in the catalog format (`parque
 failure leaves the previous commit untouched and removes the unfinished part file. A whole table
 must fit in memory in 0.2.
 
+## Delta tables
+
+`format: delta` on the filesystem catalog writes a Delta table through delta-rs instead of a plain
+commit file. Install `pipeloom-polars[delta]`. Spark, DuckDB and polars read the directory as Delta. See
+[ADR-0063](../adr/0063-delta-targets-delta-rs.md).
+
 ## Reading CSV and NDJSON tables
 
 Part files in `csv` and `ndjson` lose some type information, so a table is read back with the

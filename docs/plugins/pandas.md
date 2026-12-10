@@ -79,3 +79,9 @@ Repeating a run id with the same token returns the stored result and writes noth
 leaves the previous commit untouched and removes the unfinished part file. Reading a table
 concatenates its committed part files; `csv` and `ndjson` parts are cast back to the logical types
 stored in the commit file.
+
+## Delta tables
+
+`format: delta` on the filesystem catalog writes a Delta table through delta-rs instead of a plain
+commit file. Install `pipeloom-pandas[delta]`. Spark, DuckDB and polars read the directory as Delta. See
+[ADR-0063](../adr/0063-delta-targets-delta-rs.md).

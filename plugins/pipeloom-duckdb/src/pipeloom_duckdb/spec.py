@@ -81,6 +81,10 @@ class DuckDBCatalogOptions(OptionsModel):
     )
     """The database file that holds tables without a catalog, or `:memory:`. A model catalog
     `<name>` is the file `<name>.duckdb` next to it (in memory too, for `:memory:`)."""
+    delta_root: ProjectPath | None = None
+    """When set, tables are Delta tables under `<delta_root>/[<catalog>/]<schema>/<name>` (written
+    through delta-rs, ADR-0063) and the database file holds views over their files. Unset: tables
+    live in the database file."""
 
 
 def _engine(opts: Any) -> Engine:
@@ -92,7 +96,7 @@ def _engine(opts: Any) -> Engine:
 def _catalog(opts: Any) -> Catalog:
     from pipeloom_duckdb.catalog import DuckDBCatalog
 
-    return DuckDBCatalog(opts.path)
+    return DuckDBCatalog(opts.path, opts.delta_root)
 
 
 ENGINE_SPEC: PluginSpec[Engine] = PluginSpec(

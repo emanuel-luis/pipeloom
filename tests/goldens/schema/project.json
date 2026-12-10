@@ -1966,11 +1966,12 @@
               "properties": {
                 "format": {
                   "default": "parquet",
-                  "description": "File format of the part files engines write.",
+                  "description": "File format of the part files engines write. `delta` writes Parquet parts and a Delta log\n(needs the `deltalake` package, ADR-0063).",
                   "enum": [
                     "parquet",
                     "csv",
-                    "ndjson"
+                    "ndjson",
+                    "delta"
                   ],
                   "title": "Format",
                   "type": "string"
@@ -2480,11 +2481,12 @@
           "properties": {
             "format": {
               "default": "parquet",
-              "description": "File format of the part files engines write.",
+              "description": "File format of the part files engines write. `delta` writes Parquet parts and a Delta log\n(needs the `deltalake` package, ADR-0063).",
               "enum": [
                 "parquet",
                 "csv",
-                "ndjson"
+                "ndjson",
+                "delta"
               ],
               "title": "Format",
               "type": "string"
