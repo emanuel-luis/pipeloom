@@ -84,6 +84,7 @@ def test_active_codes_and_others_reserved() -> None:
         | {"PLP417", "PLC514", "PLM209", "PLX132", "PLM210"}
         | {"PLQ340", "PLX140", "PLQ355", "PLQ356"}
         | {"PLS109", "PLV001", "PLR211", "PLK607", "PLC515", "PLC516", "PLX123"}
+        | {"PLV050"}
     )
     assert info("PLD002").status == "reserved"
     assert info("PLF701").status == "reserved"

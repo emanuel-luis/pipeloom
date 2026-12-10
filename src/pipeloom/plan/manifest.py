@@ -54,6 +54,9 @@ def drop_unset(dumped: dict[str, Any]) -> dict[str, Any]:
     their hash."""
     if dumped.get("sql_dialect") is None:
         dumped.pop("sql_dialect", None)
+    write = dumped.get("write")
+    if isinstance(write, dict) and write.get("schema_contract") is None:
+        write.pop("schema_contract", None)  # since 1.6 (ADR-0059)
     for exp in dumped.get("expectations") or ():  # since 1.6: row_count history checks
         count = (exp.get("check") or {}).get("row_count")
         if isinstance(count, dict):

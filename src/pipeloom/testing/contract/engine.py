@@ -82,6 +82,7 @@ from pipeloom.runtime.control import CancelToken
 from pipeloom.runtime.executors import UnitHandle
 from pipeloom.runtime.runner import ModelResult, ModelRunner
 from pipeloom.runtime.schema_policy import (
+    Contract,
     SchemaRejected,
     check_contract,
     resolve_columns,
@@ -221,6 +222,17 @@ MATRIX_COLUMNS: dict[str, dict[str, list[tuple[str, str]] | None]] = {
         "incompatible": None,
     },
 }
+
+
+# entity, mode, scenario, final columns (None = rejected), action (ADR-0059)
+CONTRACT_CELLS: list[tuple[str, str, str, list[tuple[str, str]] | None, str]] = [
+    ("new_column", "evolve", "added", _PLUS, "applied"),
+    ("new_column", "fail", "added", None, "rejected"),
+    ("new_column", "drop_value", "added", _BASE, "ignored"),
+    ("type_change", "evolve", "widened", MATRIX_COLUMNS["sync_all_columns"]["widened"], "applied"),
+    ("type_change", "fail", "widened", None, "rejected"),
+    ("type_change", "drop_value", "widened", _BASE, "ignored"),
+]
 
 
 def _norm(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -1399,6 +1411,73 @@ class EngineContract:
             want = reference.replace_partitions_rows(old, new, ("part",))[0]
         assert got == _key(_norm(want))
         self.assert_schema(h, got_schema, columns, want)
+
+    @pytest.mark.parametrize(("entity", "mode", "scenario", "want_names", "action"), CONTRACT_CELLS)
+    def test_schema_contract_matrix(
+        self,
+        h: EngineHarness,
+        tmp_path: Path,
+        entity: str,
+        mode: str,
+        scenario: str,
+        want_names: list[tuple[str, str]] | None,
+        action: str,
+    ) -> None:
+        """One cell per entity and mode (ADR-0059): the core decides the final schema, the engine
+        writes it, and the rows match the reference."""
+        requires(h, "strategies", "append")
+        batch_schema, batch_rows = MATRIX_BATCHES[scenario]
+        name = f"t_sc_{entity}_{mode}"
+        contract = Contract(**{entity: mode})  # type: ignore[arg-type]
+        with self.session(h, tmp_path) as s:
+            self.put(s, h, name, MATRIX_SEED, MATRIX_SCHEMA, WriteConfig("overwrite"), "seed")
+            target_schema = h.catalog.table_schema(_target(name))
+            batch = s.relation(h.make_native(batch_rows, batch_schema))
+            args = ("fail", target_schema, s.schema(batch))
+            if want_names is None:
+                with pytest.raises(SchemaRejected) as rejected:
+                    resolve_columns(*args, strategy="append", full_refresh=False, contract=contract)
+                assert rejected.value.contract == contract
+                return
+            columns, _, got_action = resolve_columns(
+                *args, strategy="append", full_refresh=False, contract=contract
+            )
+            assert [(c.name, c.dtype) for c in columns] == want_names and got_action == action
+            if not h.schema_on_read:
+                pytest.skip("engine does not read old files through the commit schema yet")
+            h.catalog.ensure_namespace(_target(name).namespace)
+            s.materializer("append").materialize(
+                s.align(batch, columns),
+                _target(name),
+                WriteConfig("append", columns=columns),
+                "r:contract",
+            )
+            got = self.table_rows(s, h, name)
+            got_schema = s.schema(s.reader("table").read(ReadSpec("table", table=_target(name))))
+        want = [
+            *reference.align_rows(MATRIX_SEED, columns),
+            *reference.align_rows(batch_rows, columns),
+        ]
+        assert got == _key(_norm(want))
+        self.assert_schema(h, got_schema, columns, want)
+
+    @pytest.mark.parametrize("mode", ["evolve", "fail"])
+    def test_schema_contract_new_table(self, h: EngineHarness, tmp_path: Path, mode: str) -> None:
+        """A missing target: `evolve` takes the batch schema, `fail` rejects the first build."""
+        with self.session(h, tmp_path) as s:
+            rows, schema = MATRIX_BATCHES["added"][1], MATRIX_BATCHES["added"][0]
+            batch = s.schema(s.relation(h.make_native(rows, schema)))
+            args = ("fail", None, batch)
+            contract = Contract(new_table=mode)
+            if mode == "fail":
+                with pytest.raises(SchemaRejected) as rejected:
+                    resolve_columns(*args, strategy="append", full_refresh=False, contract=contract)
+                assert rejected.value.entity == "new_table"
+                return
+            columns, diff, action = resolve_columns(
+                *args, strategy="append", full_refresh=False, contract=contract
+            )
+            assert columns == batch and diff.empty and action == "none"
 
     @pytest.mark.parametrize("strategy", ["append", "merge", "replace_partitions"])
     @pytest.mark.parametrize("policy", POLICY_NAMES)

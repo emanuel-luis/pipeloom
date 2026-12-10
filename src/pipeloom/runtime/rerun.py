@@ -144,6 +144,7 @@ def retry_options(
             state=state,
             defer=defer,
             data_tests=base.data_tests or bool(args.get("data_tests", False)),
+            schema_contract=base.schema_contract or args.get("schema_contract"),
             # A retried restate already removed its range from the ledger: run what is missing.
             backfill=replace(Backfill.from_json(args["backfill"]), rerun="missing")
             if args.get("backfill") and not fresh
