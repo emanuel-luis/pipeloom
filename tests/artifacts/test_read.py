@@ -9,6 +9,7 @@ import pytest
 
 from pipeloom.api import ArtifactReader, ReadError, catalog
 from pipeloom.artifacts.layout import RunPaths
+from pipeloom.artifacts.results import RESULTS_SCHEMA
 from pipeloom.diagnostics import Report
 from pipeloom.plan.manifest import read_manifest
 from tests.conftest import FIXTURES
@@ -47,6 +48,41 @@ def test_run_ids_the_cli_accepts_are_valid_segments(tmp_path: Path, good: str) -
     with pytest.raises(ReadError) as info:
         ArtifactReader(tmp_path).events(good, "i1")
     assert "is not a" not in str(info.value)
+
+
+def _results_file(root: Path, run_id: str, started: str, rows: int) -> None:
+    run = {
+        "run_id": run_id,
+        "project": "p",
+        "target": "t",
+        "plan_hash": "h",
+        "status": "succeeded",
+        "started_at": started,
+        "ended_at": None,
+        "counts": {},
+    }
+    results = [{"unit_id": str(i)} for i in range(rows)]
+    doc = {"schema": RESULTS_SCHEMA, "args": {}, "run": run, "results": results}
+    path = RunPaths(root, run_id).run_results
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+
+
+def test_summaries_and_document_match_runs_without_parsing_the_rows(tmp_path: Path) -> None:
+    _results_file(tmp_path, "a", "2026-01-01T00:00:00+00:00", 3)
+    _results_file(tmp_path, "b", "2026-01-02T00:00:00+00:00", 20000)  # rows past the head read
+    reader = ArtifactReader(tmp_path)
+    full = reader.runs("p", "t")
+    assert reader.summaries("p", "t") == {k: v.summary for k, v in full.items()}
+    assert reader.document("b") == full["b"] and len(full["b"].rows) == 20000
+    assert reader.document("missing") is None and reader.document("..") is None
+    assert reader.summaries("p", "other") == {}
+
+
+def test_events_with_a_limit_stop_reading(tmp_path: Path) -> None:
+    _events(tmp_path, "r1", "i1", "".join(f'{{"a":{i}}}\n' for i in range(1000)))
+    page = ArtifactReader(tmp_path).events("r1", "i1", limit=2)
+    assert [e["a"] for e in page.events] == [0, 1] and page.next_offset == 16
 
 
 def test_missing_and_foreign_files_raise(tmp_path: Path) -> None:

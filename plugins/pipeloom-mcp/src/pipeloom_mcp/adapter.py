@@ -15,6 +15,7 @@ from typing import Any
 
 from pipeloom.artifacts.layout import RunPaths
 from pipeloom.artifacts.plan_diff import diff_plans, document
+from pipeloom.artifacts.read import read_run_header
 from pipeloom.diagnostics import Report, suggest
 from pipeloom.diagnostics.codes import CATALOG, docs_url
 from pipeloom.plan.manifest import read_manifest
@@ -57,8 +58,10 @@ class Artifacts:
         out: list[dict[str, Any]] = []
         for run_id in self.run_ids():
             try:
-                run = self._results(run_id)["run"]
+                run = read_run_header(self._paths(run_id).run_results)
             except ReadError:
+                continue
+            if run is None:
                 continue  # still running or crashed: no results yet
             keys = ("run_id", "project", "target", "status", "started_at", "ended_at", "counts")
             out.append({key: run.get(key) for key in keys})

@@ -105,7 +105,14 @@ OPERATOR_ARGS_RESERVED: Final = (
     "outlets",
     "execution_timeout",
     "deferrable",
+    "task_group",
+    "unit_id",
+    "command",
+    "group_id",
 )
+RUN_ARGS_RESERVED: Final = ("venv_dir", "env", "retry_on", "cancel_grace_s", "partitioned")
+"""Constructor arguments of the LOCAL, VIRTUALENV and WATCHER operators that pipeloom sets itself."""
+WATCHER_ARGS_RESERVED: Final = ("producer_task_id", "run_root", "poll_interval", "watch_timeout_s")
 DATABRICKS_ARGS_RESERVED: Final = (
     "timeout",  # databricks_timeout
     "poll",
@@ -130,7 +137,6 @@ POD_KWARGS_RESERVED: Final = (
     "image",
     "name",
     "do_xcom_push",
-    "task_group",
     *OPERATOR_ARGS_RESERVED,
 )
 
@@ -218,6 +224,12 @@ def validate_configs(
     reserved = set(OPERATOR_ARGS_RESERVED)
     if execution.mode is ExecutionMode.DATABRICKS:
         reserved |= set(DATABRICKS_ARGS_RESERVED)
+    elif execution.mode is ExecutionMode.KUBERNETES:
+        reserved.add("python")
+    else:
+        reserved |= set(RUN_ARGS_RESERVED)
+        if execution.mode is ExecutionMode.WATCHER:
+            reserved |= set(WATCHER_ARGS_RESERVED)
     for key in sorted(set(operator_args) & reserved):
         bad(f"operator_args.{key} is set by pipeloom", "remove it from operator_args")
     try:

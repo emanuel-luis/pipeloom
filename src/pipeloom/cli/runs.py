@@ -11,7 +11,7 @@ from typing import Any, TypeVar
 import click
 
 from pipeloom.api import Project, ProjectOptions
-from pipeloom.artifacts.read import ArtifactReader
+from pipeloom.artifacts.read import ArtifactReader, RunSummary
 from pipeloom.cli._events import Invocation
 from pipeloom.cli._options import (
     log_format_option,
@@ -67,32 +67,19 @@ def _not_found(run_id: str) -> Diagnostic:
     )
 
 
-def _artifact_runs(
-    bound: BoundProject, project_dir: Path
-) -> dict[str, tuple[RunRecord, list[dict[str, Any]]]]:
-    """The finished runs of the bound project and target under the artifacts root, with their
-    result rows. Folders without a readable run_results.json (running, crashed) are skipped."""
-    found = ArtifactReader(artifacts_root(bound, project_dir)).runs(
-        bound.loaded.config.name, bound.target
+def _record(s: RunSummary) -> RunRecord:
+    return RunRecord(
+        run_id=s.run_id,
+        project=s.project,
+        target=s.target,
+        plan_hash=s.plan_hash,
+        status=s.status,  # type: ignore[arg-type]
+        started_at=s.started_at,
+        ended_at=s.ended_at,
+        parent_run_id=s.parent_run_id,
+        invocation_ids=s.invocation_ids,
+        counts=s.counts,
     )
-    return {
-        run_id: (
-            RunRecord(
-                run_id=r.summary.run_id,
-                project=r.summary.project,
-                target=r.summary.target,
-                plan_hash=r.summary.plan_hash,
-                status=r.summary.status,  # type: ignore[arg-type]
-                started_at=r.summary.started_at,
-                ended_at=r.summary.ended_at,
-                parent_run_id=r.summary.parent_run_id,
-                invocation_ids=r.summary.invocation_ids,
-                counts=r.summary.counts,
-            ),
-            list(r.rows),
-        )
-        for run_id, r in found.items()
-    }
 
 
 def _unit(run_id: str, row: Mapping[str, Any]) -> UnitRecord:
@@ -197,7 +184,8 @@ def ls_runs(
     project, target_name = ctx.names
     try:
         if artifacts:
-            found = [r for r, _ in _artifact_runs(ctx.bound, project_dir).values()]
+            reader = ArtifactReader(artifacts_root(ctx.bound, project_dir))
+            found = [_record(s) for s in reader.summaries(project, target_name).values()]
             records = page_runs(found, project, target_name, limit, before)
         else:
             store = ctx.store()
@@ -238,10 +226,10 @@ def show(
     record: RunRecord | None
     units: tuple[UnitRecord, ...] = ()
     if artifacts:
-        hit = _artifact_runs(ctx.bound, project_dir).get(run_id)
-        record = None if hit is None else hit[0]
+        hit = ArtifactReader(artifacts_root(ctx.bound, project_dir)).document(run_id)
+        record = None if hit is None else _record(hit.summary)
         if hit is not None:
-            units = tuple(_unit(run_id, row) for row in hit[1])
+            units = tuple(_unit(run_id, row) for row in hit.rows)
     else:
         store = ctx.store()
         try:

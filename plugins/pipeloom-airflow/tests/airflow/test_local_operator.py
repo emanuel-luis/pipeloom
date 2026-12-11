@@ -72,6 +72,13 @@ def test_a_unit_runs_and_a_rerun_with_the_same_run_id_is_attempt_2(af_project: P
     assert attempts(af_project, op.unit_id) == [1, 2]
 
 
+def test_non_utf8_child_output_does_not_fail_the_task(af_project: Project) -> None:
+    op = operator(af_project, "base")
+    code = "import sys; sys.stdout.buffer.write(b'caf\\xe9 \\xff\\n')"
+    rc, _ = op._run([sys.executable, "-c", code])
+    assert rc == 0
+
+
 def test_a_permanent_failure_does_not_retry(af_project: Project) -> None:
     op = operator(af_project, "other", env={"AFPROJ_MODE": "permanent"})
     with pytest.raises(AirflowFailException, match="bad data"):

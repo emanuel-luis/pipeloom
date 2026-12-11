@@ -93,6 +93,40 @@ def read_results(path: Path, project: str | None = None) -> dict[str, Any]:
     return doc
 
 
+_HEAD_BYTES: Final = 64 * 1024
+_RUN_KEY: Final = '\n  "run": '
+
+
+def read_run_header(path: Path) -> dict[str, Any] | None:
+    """The `run` object of a run_results.json, or None when the file is missing or foreign.
+
+    The writer puts `run` before the result rows, so the first 64 KiB hold it and a run of many
+    units is not parsed to read its status. Any other layout is parsed whole.
+    """
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(_HEAD_BYTES).decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    if head.startswith(f'{{\n  "schema": "{RESULTS_SCHEMA}"'):
+        start = head.find(_RUN_KEY)
+        if start >= 0:
+            try:
+                run, _ = json.JSONDecoder().raw_decode(head, start + len(_RUN_KEY))
+            except ValueError:
+                run = None
+            if isinstance(run, dict):
+                return run
+    try:
+        doc = json.loads(path.read_bytes().decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(doc, dict) or doc.get("schema") != RESULTS_SCHEMA:
+        return None
+    run = doc.get("run")
+    return run if isinstance(run, dict) else None
+
+
 def _summary(run: Mapping[str, Any]) -> RunSummary:
     ended = run["ended_at"]
     return RunSummary(
@@ -168,6 +202,32 @@ class ArtifactReader:
                 out[summary.run_id] = RunDocument(summary, rows)
         return out
 
+    def summaries(self, project: str, target: str) -> dict[str, RunSummary]:
+        """Like `runs`, without the result rows: only the head of each file is read."""
+        out: dict[str, RunSummary] = {}
+        for path in sorted((self.root / "runs").glob("*/run_results.json")):
+            run = read_run_header(path)
+            if run is None:
+                continue
+            try:
+                summary = _summary(run)
+            except (KeyError, TypeError, ValueError):
+                continue
+            if summary.project == project and summary.target == target:
+                out[summary.run_id] = summary
+        return out
+
+    def document(self, run_id: str) -> RunDocument | None:
+        """One finished run with its rows; None when it is missing, unreadable or foreign."""
+        try:
+            path = self._paths(run_id).run_results
+            doc = read_results(path)
+            summary = _summary(doc["run"])
+            rows = tuple(doc["results"])
+        except (ReadError, KeyError, TypeError, ValueError):
+            return None
+        return RunDocument(summary, rows) if summary.run_id == run_id else None
+
     def invocations(self, run_id: str) -> tuple[str, ...]:
         """The invocation ids that have an event file in the run folder, sorted."""
         folder = self._paths(run_id).run_dir / "events"
@@ -188,19 +248,18 @@ class ArtifactReader:
         try:
             with path.open("rb") as fh:
                 fh.seek(offset)
-                data = fh.read()
+                events: list[dict[str, Any]] = []
+                consumed = 0
+                for line in fh:  # stops at the limit: the rest of a long file is never read
+                    if not line.endswith(b"\n") or (limit is not None and len(events) >= limit):
+                        break
+                    consumed += len(line)
+                    try:
+                        event = json.loads(line.decode("utf-8"))
+                    except ValueError as exc:
+                        raise ReadError(f"{path.as_posix()} has a line that is not JSON") from exc
+                    if isinstance(event, dict):
+                        events.append(event)
         except OSError as exc:
             raise ReadError(f"{path.as_posix()} cannot be read: {exc}") from exc
-        events: list[dict[str, Any]] = []
-        consumed = 0
-        for line in data.splitlines(keepends=True):
-            if not line.endswith(b"\n") or (limit is not None and len(events) >= limit):
-                break
-            consumed += len(line)
-            try:
-                event = json.loads(line.decode("utf-8"))
-            except ValueError as exc:
-                raise ReadError(f"{path.as_posix()} has a line that is not JSON") from exc
-            if isinstance(event, dict):
-                events.append(event)
         return EventPage(tuple(events), offset + consumed)

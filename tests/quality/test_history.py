@@ -12,6 +12,7 @@ import pytest
 
 from pipeloom.engine import portable
 from pipeloom.quality.history import (
+    comparable_many,
     comparable_values,
     history_failure,
     relative_change,
@@ -101,6 +102,18 @@ def test_comparable_values_skip_retries_backfills_and_stop_at_a_config_change() 
         6.0,
         2.0,
     ]
+
+
+def test_comparable_many_reads_the_units_of_each_run_once() -> None:
+    s = Store()
+    for i in range(1, 6):
+        s.add(i, i)
+    calls: list[str] = []
+    original = s.list_units
+    s.list_units = lambda run_id: (calls.append(run_id), original(run_id))[1]  # type: ignore[method-assign]
+    got = comparable_many(s, "p", "t", "u", "h", {"rows": 3, "other": 2}, current_run="r05")
+    assert got == {"rows": [4.0, 3.0, 2.0], "other": []}
+    assert sorted(calls) == ["r01", "r02", "r03", "r04"]
 
 
 def test_compare_groups() -> None:

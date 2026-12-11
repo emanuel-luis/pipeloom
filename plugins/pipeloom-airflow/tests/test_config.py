@@ -140,6 +140,15 @@ def test_operator_args_own_keys() -> None:
     assert check(args={"pool": "p", "queue": "q"}) == []
 
 
+def test_operator_args_own_the_constructor_kwargs_of_each_mode() -> None:
+    run_keys = ["unit_id", "command", "task_group", "venv_dir", "env", "retry_on", "partitioned"]
+    assert len(check(args=dict.fromkeys(run_keys, 1))) == len(run_keys)
+    watcher = ExecutionConfig(mode=ExecutionMode.WATCHER)
+    found = check(execution=watcher, args={"poll_interval": 1, "run_root": "x"})
+    assert [c for c, _ in found] == ["PLA002"] * 2
+    assert check(args={"poll_interval": 1}) == []  # only WATCHER mode sets it
+
+
 def test_databricks_operator_args_own_more_keys() -> None:
     owned = ["timeout", "poll", "conn_id", "poll_interval", "client_factory", "task_key"]
     databricks = ExecutionConfig(mode=ExecutionMode.DATABRICKS)

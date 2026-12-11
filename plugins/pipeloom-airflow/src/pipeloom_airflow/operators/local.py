@@ -121,6 +121,7 @@ class _ChildOperator(BaseOperator):
             stderr=subprocess.STDOUT,
             text=True,
             encoding="utf-8",
+            errors="replace",
             start_new_session=True,
         )
         assert self._proc.stdout is not None
