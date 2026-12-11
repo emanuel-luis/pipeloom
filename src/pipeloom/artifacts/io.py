@@ -6,13 +6,12 @@ import errno
 import json
 import os
 import sys
-import time
 import uuid
 from pathlib import Path
 from typing import Any
 
-REPLACE_RETRIES = 10
-REPLACE_BACKOFF = 0.05
+from pipeloom.platform import write_atomic
+
 NO_LINK_ERRNOS = frozenset(
     {errno.EPERM, errno.ENOTSUP, errno.EOPNOTSUPP, errno.EXDEV, errno.ENOSYS}
 )
@@ -27,21 +26,7 @@ def json_bytes(data: Any) -> bytes:
 def write_json_atomic(path: Path, data: Any) -> int:
     """Write `data` next to `path`, then replace it. Returns the bytes written."""
     content = json_bytes(data)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
-    tmp.write_bytes(content)
-    try:
-        for attempt in range(REPLACE_RETRIES):
-            try:
-                os.replace(tmp, path)
-                break
-            except PermissionError:  # Windows: a reader holds the file
-                if sys.platform != "win32" or attempt == REPLACE_RETRIES - 1:
-                    raise
-                time.sleep(REPLACE_BACKOFF)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
+    write_atomic(path, content)
     return len(content)
 
 

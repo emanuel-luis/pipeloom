@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from pipeloom.plan.manifest import canonical_json
+from pipeloom.platform import write_atomic
 
 CACHE_FILE = Path(".pipeloom", "cache", "lineage.json")
 """Per project, next to the discovery cache. Keyed by SQL, dialect and schema hash."""
@@ -250,6 +251,7 @@ class LineageCache:
         self.path = path
         self._version = _sqlglot_version()
         self._entries: dict[str, Any] = {}
+        self._used: set[str] = set()
         self._dirty = False
         if path is None:
             return
@@ -262,6 +264,7 @@ class LineageCache:
 
     def get(self, sql: str, dialect: str | None, schema: Schema) -> dict[str, Any]:
         key = hashlib.sha256(canonical_json([sql, dialect, schema_hash(schema)])).hexdigest()
+        self._used.add(key)
         if key not in self._entries:
             self._entries[key] = analyse(sql, dialect, schema)
             self._dirty = True
@@ -269,14 +272,13 @@ class LineageCache:
         return value
 
     def save(self) -> None:
-        if self.path is None or not self._dirty:
+        """Keeps only the entries this compile used, so the file does not grow with every edit."""
+        if self.path is None or not (self._dirty or len(self._entries) > len(self._used)):
             return
+        self._entries = {k: v for k, v in self._entries.items() if k in self._used}
         doc = {"version": _CACHE_VERSION, "sqlglot": self._version, "entries": self._entries}
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.path.with_suffix(".tmp")
-            tmp.write_text(json.dumps(doc, sort_keys=True), encoding="utf-8")
-            tmp.replace(self.path)
+            write_atomic(self.path, json.dumps(doc, sort_keys=True).encode("utf-8"))
         except OSError:
             pass
 

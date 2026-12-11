@@ -474,8 +474,6 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
     except SecretError as err:
         return _early(bus, [*diags, secret_diagnostic(err)])
     scope = f"{plan.metadata.project}/{plan.metadata.target}"
-    if not unit_mode:
-        write_manifest(plan, paths.manifest)
     floor = {u: paths.next_attempt(u) for u in units}
     """The attempt number each unit gets first in this invocation."""
     schedule: ScheduleResult | None = None
@@ -516,6 +514,10 @@ def execute_run(project: Project, opts: RunOptions, bus: EventBus) -> RunOutcome
                     stack.enter_context(state.lock(scope, run_id))
                 except LockHeld as held:
                     return _early(bus, [*diags, _lock_held(held)])
+            if not unit_mode:
+                write_manifest(
+                    plan, paths.manifest
+                )  # after the lock: a duplicate run-id must not truncate it
             prior = None if unit_mode else prior
             opts = replace(
                 opts, parent_run_id=opts.parent_run_id or (prior.parent_run_id if prior else None)
@@ -836,7 +838,10 @@ def _finish(
     )
     written: list[str] = []
     for path in (paths.manifest, *done.written):
-        content = path.read_bytes()
+        # A root copy may already be another run's: the bytes are this run's own files.
+        content = (
+            paths.run_results if path.name == "run_results.json" else paths.manifest
+        ).read_bytes()
         rel = _rel(path, rt.project_dir)
         written.append(rel)
         bus.emit(

@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from pipeloom.config.models import ColumnConfig, DataTestConfig, ResolvedModelConfig
 from pipeloom.diagnostics import Location, Report
 from pipeloom.plan.model import Plan, PlanNode
+from pipeloom.platform import write_atomic
 
 MANIFEST_SCHEMA: Final = "pipeloom.manifest/1"
 _HASHED_METADATA = ("project", "target", "boundary", "config_version")
@@ -136,8 +137,7 @@ def manifest_bytes(plan: Plan, *, stable: bool = False) -> bytes:
 def write_manifest(plan: Plan, path: Path, *, stable: bool = False) -> bytes:
     """Write the manifest, creating parent folders. Returns the bytes written."""
     content = manifest_bytes(plan, stable=stable)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(content)
+    write_atomic(path, content)
     return content
 
 

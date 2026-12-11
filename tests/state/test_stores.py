@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from pipeloom import platform
 from pipeloom.platform import Clock
 from pipeloom.state import jsondir
 from pipeloom.state.jsondir import JsonDirStore, _seg
@@ -160,6 +161,6 @@ def test_a_delete_pending_lease_file_is_retried_on_windows(
         return real_open(path, flags, *args)
 
     monkeypatch.setattr(jsondir.os, "open", flaky)
-    monkeypatch.setattr(jsondir, "sys", SimpleNamespace(platform="win32"))
+    monkeypatch.setattr(platform, "sys", SimpleNamespace(platform="win32"))
     assert store.cas_watermark(KEY, None, wm(1))
     assert denied

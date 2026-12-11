@@ -11,6 +11,7 @@ import pytest
 from pipeloom.diagnostics import Location
 from pipeloom.discovery.loader import ModuleLoader
 from pipeloom.engine.types import Relation
+from pipeloom.runtime.control import UnitInterrupted
 from pipeloom.runtime.errors import build_error, classify, to_diagnostic
 from pipeloom.runtime.memo import EphemeralMemo
 
@@ -73,6 +74,24 @@ def test_memo_persists_shared_results_and_caches_failures() -> None:
     for unit in ("a", "b"):
         with pytest.raises(ValueError, match="once"):
             memo.get("bad", boom, unit_id=unit)
+
+
+def test_memo_does_not_cache_an_interruption() -> None:
+    memo = EphemeralMemo({"e": 3, "f": 3})
+
+    def stopped() -> Relation:
+        raise UnitInterrupted("timeout")
+
+    with pytest.raises(UnitInterrupted):
+        memo.get("e", stopped, unit_id="b")
+    assert memo.get("e", lambda: REL, unit_id="c") is REL
+
+    def wrapped() -> Relation:
+        raise OSError("connection closed by the cancel")
+
+    with pytest.raises(OSError):
+        memo.get("f", wrapped, unit_id="d", interrupted=lambda: True)
+    assert memo.get("f", lambda: REL, unit_id="c") is REL
 
 
 def test_classification() -> None:
