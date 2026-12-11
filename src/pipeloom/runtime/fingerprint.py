@@ -47,7 +47,7 @@ def _python_files(base: Path) -> list[Path]:
     found: list[Path] = []
     for here, dirs, files in os.walk(base):
         dirs[:] = [d for d in dirs if d not in _SKIP_DIRS and not d.startswith(".")]
-        found.extend(Path(here, f) for f in files if f.endswith(".py"))
+        found.extend(Path(here, f) for f in files if os.path.normcase(f).endswith(".py"))
     return found
 
 

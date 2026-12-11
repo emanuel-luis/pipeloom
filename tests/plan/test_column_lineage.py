@@ -151,3 +151,16 @@ def test_lineage_cache_drops_entries_a_compile_no_longer_uses(tmp_path: Path) ->
     second.get("select 1 as a", None, {})
     second.save()  # nothing new was computed, but one entry went unused
     assert len(json.loads(path.read_text(encoding="utf-8"))["entries"]) == 1
+
+
+def test_invalid_selector_leaves_the_lineage_cache_alone(tmp_path: Path) -> None:
+    root = project(tmp_path)
+    opts = ProjectOptions(project_dir=root, env={})
+    assert Project(opts).compile(lineage=True).value is not None
+    cache = root / CACHE_FILE
+    before = cache.read_bytes()
+    from pipeloom.graph.selectors import Selection
+
+    bad = Project(opts).compile(selection=Selection(select=("unit:nope",)), lineage=True)
+    assert bad.value is None
+    assert cache.read_bytes() == before
