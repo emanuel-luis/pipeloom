@@ -188,3 +188,27 @@ def test_finalize_writes_failed_upstream_on_skipped_rows_only(tmp_path: Path) ->
     )
     rows = {r["unit_id"]: r for r in done.run_results["results"]}
     assert rows["b"]["failed_upstream"] == "a.t1" and "failed_upstream" not in rows["c"]
+
+
+def test_concurrent_finalize_of_two_runs_in_one_root_does_not_collide(tmp_path: Path) -> None:
+    import threading
+
+    errors: list[BaseException] = []
+
+    def one(run_id: str) -> None:
+        paths = RunPaths(tmp_path / "target", run_id)
+        write_json_atomic(paths.manifest, {"m": run_id})
+        write_json_atomic(paths.attempt("a", 1), result_row(unit_id="a", status="succeeded"))
+        try:
+            for _ in range(25):
+                finalize(paths, header(), unit_nodes={"a": "model.p.a"}, skipped={}, cancelled=[])
+        except BaseException as exc:  # noqa: BLE001
+            errors.append(exc)
+
+    threads = [threading.Thread(target=one, args=(r,)) for r in ("r1", "r2")]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    assert not list((tmp_path / "target").glob("*.tmp"))

@@ -7,6 +7,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 from pipeloom.engine.types import Relation
+from pipeloom.runtime.control import UnitInterrupted
 
 
 @dataclass
@@ -21,7 +22,9 @@ class EphemeralMemo:
     """`consumers` maps an ephemeral's unique id to the selected units that inline it.
 
     The first unit to ask computes it, the others wait for that result. A failure is cached too,
-    so every consumer fails the same way. With more than one consumer the result goes through
+    so every consumer fails the same way, except an interruption (timeout or cancel of the computing
+    unit): that is not the ephemeral's own failure, so the entry stays open and the next consumer
+    computes it again. With more than one consumer the result goes through
     `persist`, so a lazy relation is not recomputed by each. An entry is dropped when the last
     consuming unit calls `release`.
     """
@@ -37,7 +40,14 @@ class EphemeralMemo:
         self._used: dict[str, set[str]] = {}
         self._lock = threading.Lock()
 
-    def get(self, uid: str, compute: Callable[[], Relation], *, unit_id: str) -> Relation:
+    def get(
+        self,
+        uid: str,
+        compute: Callable[[], Relation],
+        *,
+        unit_id: str,
+        interrupted: Callable[[], bool] = lambda: False,
+    ) -> Relation:
         with self._lock:
             entry = self._entries.setdefault(uid, _Entry())
             self._used.setdefault(unit_id, set()).add(uid)
@@ -48,7 +58,9 @@ class EphemeralMemo:
                     if self._persist is not None and self._left.get(uid, 1) > 1:
                         rel = self._persist(rel)
                     entry.value = rel
-                except BaseException as exc:  # noqa: BLE001 - cached and re-raised to every consumer
+                except BaseException as exc:
+                    if isinstance(exc, UnitInterrupted) or interrupted():
+                        raise  # this unit's stop, not the ephemeral's failure: do not cache it
                     entry.error = exc
                 entry.done = True
         if entry.error is not None:

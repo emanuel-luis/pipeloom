@@ -299,11 +299,10 @@ def _eval_atom(
             context={"selector": atom.text},
         )
     out = set(base)
-    for uid in base:
-        if atom.up:
-            out |= graph.ancestors(uid, atom.up_depth)
-        if atom.down:
-            out |= graph.descendants(uid, atom.down_depth)
+    if atom.up:
+        out |= graph.ancestors_of(base, atom.up_depth)
+    if atom.down:
+        out |= graph.descendants_of(base, atom.down_depth)
     return frozenset(out & nodes.keys())
 
 

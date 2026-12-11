@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
@@ -39,6 +40,15 @@ class Stamp:
     """The data version of the unit's own target right after its write."""
     tested: bool = True
     """False when the unit had data tests that this run did not run."""
+
+
+def _python_files(base: Path) -> list[Path]:
+    """The `*.py` files under `base`, without entering skipped or dot directories."""
+    found: list[Path] = []
+    for here, dirs, files in os.walk(base):
+        dirs[:] = [d for d in dirs if d not in _SKIP_DIRS and not d.startswith(".")]
+        found.extend(Path(here, f) for f in files if f.endswith(".py"))
+    return found
 
 
 def _local_digest(path: Path) -> str | None:
@@ -76,6 +86,7 @@ class Fingerprints:
         self._data_tests = data_tests
         self._python_paths = python_paths
         self._code: str | None = None
+        self._digests: dict[Path, str | None] = {}
         self._plan = plan
         self._catalog = catalog
         self._state = state
@@ -134,13 +145,8 @@ class Fingerprints:
             seen: set[Path] = set()
             for root in self._python_paths:
                 base = self._dir / root
-                for f in sorted(base.rglob("*.py")) if base.is_dir() else []:
-                    rel = f.relative_to(base).parts
-                    if (
-                        f in seen
-                        or f.relative_to(self._dir).as_posix() in models
-                        or any(p in _SKIP_DIRS or p.startswith(".") for p in rel[:-1])
-                    ):
+                for f in sorted(_python_files(base)):
+                    if f in seen or f.relative_to(self._dir).as_posix() in models:
                         continue
                     seen.add(f)
                     h.update(f.relative_to(self._dir).as_posix().encode() + b"|")
@@ -155,7 +161,10 @@ class Fingerprints:
         if "://" in location:
             return None
         path = Path(location)
-        return _local_digest(path if path.is_absolute() else self._dir / path)
+        path = path if path.is_absolute() else self._dir / path
+        if path not in self._digests:
+            self._digests[path] = _local_digest(path)
+        return self._digests[path]
 
     def compute(self, unit_id: str) -> tuple[str | None, str | None]:
         """(fingerprint, None), or (None, the reason the unit cannot be fingerprinted)."""
