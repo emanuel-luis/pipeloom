@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any, Final
-
-FORMATS: Final = frozenset({"delta", "parquet", "csv", "json", "ndjson"})
+from typing import Any
 
 
 def string_options(options: Mapping[str, Any]) -> dict[str, str]:

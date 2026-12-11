@@ -556,6 +556,8 @@ class DeltaWriter:
             raise WriteKeyError("merge needs a unique_key")
         batch = self._host.persist(rel).native
         self._check_keys(batch, keys, "unique_key")
+        if cfg.deletes is not None:
+            self._check_keys(batch, (cfg.deletes.column,), "deletes")
         self._reject_duplicates(batch, keys)
         dtypes = {c.name: c.dtype for c in schema_of(batch)}
         # Nothing data-changing runs before the claim: a MERGE carries no transaction.

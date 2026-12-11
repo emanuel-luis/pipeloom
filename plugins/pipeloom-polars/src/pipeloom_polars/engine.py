@@ -104,10 +104,6 @@ class _DeltaOps(_Ops):
 _DELTA_OPS = _DeltaOps()
 
 
-def _sql_hook(frame: pl.DataFrame, expr: str) -> pl.Series:
-    return frame.select(pl.sql_expr(expr).alias("c")).to_series()
-
-
 class _Materializer:
     def __init__(self, session: PolarsSession, strategy: str) -> None:
         self.strategy = strategy
@@ -243,12 +239,12 @@ class PolarsSession:
         return portable.max_value(rel.native, column)
 
     def evaluate(self, rel: Relation, checks: Sequence[ExpectationSpec]) -> QualityCounts:
-        return portable.evaluate(rel.native, checks, dialect_hook=_sql_hook)
+        return portable.evaluate(rel.native, checks, dialect_hook=_OPS.condition)
 
     def apply_drops(
         self, rel: Relation, checks: Sequence[ExpectationSpec], *, quarantine: QuarantineMeta | None
     ) -> DropResult:
-        split = portable.split_drops(rel.native, checks, dialect_hook=_sql_hook)
+        split = portable.split_drops(rel.native, checks, dialect_hook=_OPS.condition)
         kept = _rel(split.kept.lazy())
         if quarantine is None:
             return DropResult(kept, None)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, time, timedelta
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Final, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -185,9 +185,10 @@ def max_value(native: Any, column: str) -> Any:
 
 def filter_since(native: Any, column: str, lower: Any, *, inclusive: bool = True) -> Any:
     """Rows with `column >= lower` (`>` when not inclusive), as a native frame of the same kind."""
-    col = nw.col(column)
+    frame = nw.from_native(native)
+    lower, col = _in_zone(frame, column, lower), nw.col(column)
     keep = col >= lower if inclusive else col > lower
-    return nw.to_native(nw.from_native(native).filter(keep))
+    return nw.to_native(frame.filter(keep))
 
 
 def count_nulls(native: Any, column: str) -> int:
@@ -202,15 +203,17 @@ def filter_cursor(
     """`filter_since` with an explicit choice for null rows. `lower` None means no bound: the
     filter then only drops the nulls (and does nothing when it keeps them)."""
     col = nw.col(column)
+    frame = nw.from_native(native)
     if lower is None:
         if keep_nulls:
             return native
         keep = ~col.is_null()
     else:
+        lower = _in_zone(frame, column, lower)
         keep = col >= lower if inclusive else col > lower
         if keep_nulls:
             keep = keep | col.is_null()
-    return nw.to_native(nw.from_native(native).filter(keep))
+    return nw.to_native(frame.filter(keep))
 
 
 def _in_zone(frame: Any, column: str, value: Any) -> Any:
@@ -267,6 +270,8 @@ def rewrite_qualified(cond: str) -> str:
 # value keeps matching after a lossless widening (decimal scale, timestamp unit, int to float).
 # float32 to float64 is not lossless for most values and keys of those columns do not match.
 
+_PIX = "__pix"
+_PLEN = "__plen"
 _NS = {"ns": 1, "us": 1_000, "ms": 1_000_000, "s": 1_000_000_000}
 _EPOCH = datetime(1970, 1, 1)
 
@@ -315,22 +320,6 @@ def _format_key(col: _PartCol, raw: Any) -> JsonValue:
     if col.kind == "dec":
         return format(Decimal(str(value)).normalize(), "f")
     return value  # type: ignore[no-any-return]
-
-
-def decode_partition_value(dtype: str, raw: JsonValue) -> Any:
-    """Read back a stored partition value, given the column's logical type. A timestamp keeps
-    microseconds only (Python datetimes have no nanoseconds)."""
-    if raw is None:
-        return None
-    if dtype.startswith("timestamp"):
-        return datetime.fromisoformat(str(raw))
-    if dtype == "date":
-        return date.fromisoformat(str(raw))
-    if dtype == "time":
-        return time.fromisoformat(str(raw))
-    if dtype.startswith("decimal"):
-        return Decimal(str(raw))
-    return raw
 
 
 def _eager(native: Any) -> Any:
@@ -401,19 +390,44 @@ def partition_keys(native: Any, partition_by: Sequence[str]) -> list[tuple[JsonV
     return list(dict.fromkeys(_json_key(specs, r) for r in raws))
 
 
+def _runs(
+    native: Any, partition_by: Sequence[str]
+) -> tuple[Any, Any, list[_PartCol], list[tuple[tuple[Any, ...], int, int]]]:
+    """Sort the keyed frame once by partition key and row position, so each partition is one
+    contiguous run. Returns the frame with a `__pix` row index, the sorted frame, the column
+    specs and (raw key, offset, length) per partition in order of first appearance."""
+    keyed, specs, raws = _keyed(_eager(native), partition_by)
+    n = len(specs)
+    keys = [f"__pk{i}" for i in range(n)]
+    flags = [f"__pn{i}" for i in range(n)]
+    order = [*flags, *keys]
+    keyed = keyed.with_row_index(_PIX)
+    ordered = keyed.sort(by=[*order, _PIX], nulls_last=True)
+    sizes = ordered.group_by(*order).agg(nw.len().alias(_PLEN)).sort(by=order, nulls_last=True)
+
+    def ident(raw: tuple[Any, ...]) -> tuple[Any, ...]:
+        # the key of a null row is meaningless (a numpy NaN is never equal to itself)
+        return (*(None if raw[n + i] else raw[i] for i in range(n)), *raw[n:])
+
+    pos: dict[tuple[Any, ...], tuple[int, int]] = {}
+    offset = 0
+    for row in sizes.select(*keys, *flags, _PLEN).iter_rows():
+        pos[ident(tuple(row[: 2 * n]))] = (offset, int(row[2 * n]))
+        offset += int(row[2 * n])
+    return keyed, ordered, specs, [(r, *pos[ident(r)]) for r in raws]
+
+
 def partition_groups(
     native: Any, partition_by: Sequence[str]
 ) -> Iterator[tuple[tuple[JsonValue, ...], Any]]:
     """Yield (JSON key, native frame) for each distinct partition, one at a time so the caller
-    can write and release it. Raises when the parts do not add up to the frame.
-    ponytail: one equality filter per partition (O(partitions x rows)); Narwhals has no
-    single-pass split, so a group-by index split is the upgrade when that hurts."""
+    can write and release it. Raises when the parts do not add up to the frame."""
     frame = _eager(native)
     cols = list(frame.columns)
-    keyed, specs, raws = _keyed(frame, partition_by)
+    _, ordered, specs, runs = _runs(frame, partition_by)
     seen = 0
-    for raw in raws:
-        part = keyed.filter(_match(raw)).select(*cols)
+    for raw, offset, length in runs:
+        part = ordered[offset : offset + length].select(*cols)
         seen += part.shape[0]
         yield _json_key(specs, raw), nw.to_native(part)
     if seen != frame.shape[0]:
@@ -424,35 +438,15 @@ def drop_partitions(
     native: Any, wanted: Collection[tuple[JsonValue, ...]], partition_by: Sequence[str]
 ) -> tuple[Any, int]:
     """`native` without the rows whose partition key is in `wanted`, and how many rows that
-    removed."""
+    removed. Row order is kept."""
     frame = _eager(native)
-    keyed, specs, raws = _keyed(frame, partition_by)
-    hit: Any = nw.lit(False)
-    found = False
-    for raw in raws:
-        if _json_key(specs, raw) in wanted:
-            hit = hit | _match(raw)
-            found = True
-    if not found:
+    keyed, ordered, specs, runs = _runs(frame, partition_by)
+    hits = [(o, n) for r, o, n in runs if _json_key(specs, r) in wanted]
+    if not hits:
         return nw.to_native(frame), 0
-    cols = list(frame.columns)
-    kept = keyed.filter(~hit).select(*cols)
+    gone = nw.concat([ordered[o : o + n].select(_PIX) for o, n in hits], how="vertical")
+    kept = keyed.join(gone, on=_PIX, how="anti").sort(_PIX).select(*frame.columns)
     return nw.to_native(kept), int(frame.shape[0] - kept.shape[0])
-
-
-def replace_partition_frames(
-    current: Any, batch: Any, partition_by: Sequence[str]
-) -> tuple[Any, int]:
-    """Swap every partition present in `batch`; both frames share their columns. Returns the new
-    frame and the number of rows removed from `current`."""
-    if not partition_by:
-        raise WriteKeyError("replace_partitions needs partition_by")
-    check_columns(batch, partition_by, "partition_by")
-    check_columns(current, partition_by, "partition_by")
-    kept, deleted = drop_partitions(current, set(partition_keys(batch, partition_by)), partition_by)
-    cols = list(_eager(current).columns)
-    out = nw.concat([nw.from_native(kept), _eager(batch).select(*cols)], how="vertical")
-    return nw.to_native(out), deleted
 
 
 # -- merge --------------------------------------------------------------------------------------
@@ -593,6 +587,8 @@ def scd2_frames(current: Any | None, batch: Any, cfg: WriteConfig, ts: datetime)
     deletes = cfg.deletes
     if deletes is not None and deletes.mode != "hard":
         raise ValueError("scd2 supports hard deletes only")
+    if deletes is not None:
+        check_columns(bat, (deletes.column,), "deletes")
     is_del = (
         (nw.col(deletes.column) == deletes.value).fill_null(False)
         if deletes is not None

@@ -198,15 +198,6 @@ def test_merge_frames_rejects_bad_keys(kind: str) -> None:
         portable.merge_frames(cur, cur, WriteConfig("merge"), condition_hook=None)
 
 
-def test_replace_partition_frames_treats_null_as_a_value(kind: str) -> None:
-    cur = _kv(kind, [(1, "a", 1), (2, "a", 2), (3, "b", 3), (4, None, 4)])
-    bat = _kv(kind, [(9, "a", 9), (8, None, 8)])
-    out, deleted = portable.replace_partition_frames(cur, bat, ("label",))
-    assert deleted == 3 and sorted(r[0] for r in _out(out)) == [3, 8, 9]
-    with pytest.raises(WriteKeyError):
-        portable.replace_partition_frames(cur, bat, ())
-
-
 def _typed(kind: str, case: str) -> Any:
     """A frame of one partition column `p` (three rows) plus `v`, built natively."""
     ns = [1767225600000000001, 1767225600000000002, 1767225600000000001]
@@ -263,12 +254,23 @@ def test_partition_groups_are_exact_for_every_type(kind: str, case: str) -> None
     assert keys == [k for k, _ in groups]
     kept, removed = portable.drop_partitions(frame, {keys[0]}, ("p",))
     assert removed == counts_of(groups, keys[0]) and portable.count(kept) == 3 - removed
-    out, deleted = portable.replace_partition_frames(frame, frame, ("p",))
-    assert deleted == 3 and portable.count(out) == 3
 
 
 def counts_of(groups: list[Any], key: Any) -> int:
     return next(portable.count(f) for k, f in groups if k == key)
+
+
+@pytest.mark.parametrize("dtype", ["float64", "object"])
+def test_numpy_backed_pandas_nulls_form_one_partition(dtype: str) -> None:
+    """A numpy NaN is never equal to itself: the null rows must still land in one group."""
+    pd = pytest.importorskip("pandas")
+    p = [1.0, None, 2.0, None, 1.0]
+    frame = pd.DataFrame({"p": pd.Series(p, dtype=dtype), "v": [1, 2, 3, 4, 5]})
+    groups = [(k, list(f["v"])) for k, f in portable.partition_groups(frame, ("p",))]
+    one, two = (1.0, 2.0) if dtype == "float64" else ("1.0", "2.0")  # object columns key as text
+    assert groups == [((one,), [1, 5]), ((None,), [2, 4]), ((two,), [3])]
+    kept, removed = portable.drop_partitions(frame, {(None,)}, ("p",))
+    assert removed == 2 and list(kept["v"]) == [1, 3, 5]
 
 
 def test_ns_keys_keep_nanoseconds(kind: str) -> None:
@@ -283,16 +285,6 @@ def test_decimal_keys_ignore_scale(kind: str) -> None:
 def test_partition_groups_of_an_empty_frame(kind: str) -> None:
     frame = portable.empty_like(_kv(kind, [(1, "a", 1)]))
     assert list(portable.partition_groups(frame, ("label",))) == []
-
-
-def test_decode_partition_value() -> None:
-    assert portable.decode_partition_value("date", "2026-01-02") == date(2026, 1, 2)
-    assert portable.decode_partition_value("decimal(10,2)", "1.5") == Decimal("1.50")
-    stamp = portable.decode_partition_value(
-        "timestamp[us, UTC]", "2026-01-02T03:04:05.000000000+00:00"
-    )
-    assert stamp == datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)
-    assert portable.decode_partition_value("int64", None) is None
 
 
 def test_rewrite_qualified_skips_literals() -> None:
