@@ -74,7 +74,7 @@ from pipeloom.quality import (
     quarantine_target,
     quarantine_token,
 )
-from pipeloom.quality.history import comparable_values
+from pipeloom.quality.history import comparable_many
 from pipeloom.quality.reconcile import compare, groups_from_rows
 from pipeloom.runtime import incremental, intervals, partitions
 from pipeloom.runtime.context import ModelContext, RuntimeContext
@@ -1764,23 +1764,22 @@ class ModelRunner:
         self, node: PlanNode, unit_id: str, specs: Sequence[ExpectationSpec]
     ) -> dict[str, list[float]]:
         """Earlier values of the row_count checks that compare with history (ADR-0057)."""
-        out: dict[str, list[float]] = {}
+        limits: dict[str, int] = {}
         for spec in specs:
             anomaly, change = spec.params.get("anomaly"), spec.params.get("change_vs_last")
             if spec.kind != "row_count" or (anomaly is None and change is None):
                 continue
             limit = int(str(anomaly["window"])) if isinstance(anomaly, dict) else 1
-            out[spec.name] = comparable_values(
-                self._state,
-                self._plan.metadata.project,
-                self._plan.metadata.target,
-                unit_id,
-                spec.name,
-                self._config_hash(node),
-                current_run=self._rt.run_id,
-                limit=max(limit, 1),
-            )
-        return out
+            limits[spec.name] = max(limit, 1)
+        return comparable_many(
+            self._state,
+            self._plan.metadata.project,
+            self._plan.metadata.target,
+            unit_id,
+            self._config_hash(node),
+            limits,
+            current_run=self._rt.run_id,
+        )
 
     def _mark_history(
         self, node: PlanNode, entry: dict[str, JsonValue], history: Mapping[str, list[float]]

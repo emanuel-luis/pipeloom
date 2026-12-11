@@ -5,12 +5,14 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import duckdb
 import polars as pl
 import pytest
 
 from pipeloom.engine import portable
+from pipeloom.engine.types import ExpectationSpec
 from pipeloom.quality.history import (
     comparable_many,
     comparable_values,
@@ -20,6 +22,7 @@ from pipeloom.quality.history import (
 )
 from pipeloom.quality.reconcile import compare, groups_from_rows
 from pipeloom.quality.threshold import Threshold
+from pipeloom.runtime.runner import ModelRunner
 from pipeloom.state.types import RunRecord, UnitRecord, page_runs
 
 ANOMALY = {"anomaly": {"window": 14, "sigma": 3.0, "warmup": 7}}
@@ -113,6 +116,31 @@ def test_comparable_many_reads_the_units_of_each_run_once() -> None:
     s.list_units = lambda run_id: (calls.append(run_id), original(run_id))[1]  # type: ignore[method-assign]
     got = comparable_many(s, "p", "t", "u", "h", {"rows": 3, "other": 2}, current_run="r05")
     assert got == {"rows": [4.0, 3.0, 2.0], "other": []}
+    assert sorted(calls) == ["r01", "r02", "r03", "r04"]
+
+
+def test_the_runner_reads_each_run_once_for_two_history_specs() -> None:
+    s = Store()
+    for i in range(1, 5):
+        s.add(i, i)
+    calls: list[str] = []
+    original = s.list_units
+    s.list_units = lambda run_id: (calls.append(run_id), original(run_id))[1]  # type: ignore[method-assign]
+    me = SimpleNamespace(
+        _state=s,
+        _plan=SimpleNamespace(metadata=SimpleNamespace(project="p", target="t")),
+        _rt=SimpleNamespace(run_id="r99"),
+        _config_hash=lambda node: "h",
+    )
+    specs = [
+        ExpectationSpec(
+            "rows", "row_count", "warn", (), {"change_vs_last": {"op": "<=", "value": 1}}
+        ),
+        ExpectationSpec("other", "row_count", "warn", (), ANOMALY),
+        ExpectationSpec("plain", "row_count", "warn", (), {}),
+    ]
+    got = ModelRunner._history(me, None, "u", specs)  # type: ignore[arg-type]
+    assert got == {"rows": [4.0], "other": []}
     assert sorted(calls) == ["r01", "r02", "r03", "r04"]
 
 
