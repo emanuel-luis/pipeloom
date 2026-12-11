@@ -438,6 +438,8 @@ class IcebergWriter:
         d = self._delta
         batch = self._host.persist(rel).native
         d._check_keys(batch, keys, "unique_key")
+        if cfg.deletes is not None:
+            d._check_keys(batch, (cfg.deletes.column,), "deletes")
         d._reject_duplicates(batch, keys)
         dtypes = {c.name: c.dtype for c in schema_of(batch)}
         if self._host.catalog.table_schema(target) is None:

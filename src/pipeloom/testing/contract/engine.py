@@ -762,6 +762,27 @@ class EngineContract:
             want.deleted if mode == "soft" else 0
         )
 
+    @pytest.mark.parametrize("strategy", ["merge", "scd2"])
+    def test_deletes_column_missing_from_the_batch_is_rejected(
+        self, h: EngineHarness, tmp_path: Path, strategy: str
+    ) -> None:
+        requires(h, "strategies", strategy)
+        schema = (Column("id", "int64"), Column("v", "int64"))
+        deletes = DeleteSpec("label", "gone", "hard")
+        cfg = (
+            _scd2(1, tracked=("v",), deletes=deletes)
+            if strategy == "scd2"
+            else WriteConfig("merge", unique_key=("id",), deletes=deletes)
+        )
+        with self.session(h, tmp_path) as s:
+            self.put(s, h, f"t_dmiss_{strategy}", KV_ROWS, KV_SCHEMA, WriteConfig("overwrite"), "s")
+            with pytest.raises(WriteKeyError):
+                self.put(s, h, f"t_dmiss_{strategy}", ({"id": 1, "v": 5},), schema, cfg, "r:bad")
+            with pytest.raises(WriteKeyError):
+                self.put(
+                    s, h, f"t_dmiss_new_{strategy}", ({"id": 1, "v": 5},), schema, cfg, "n:bad"
+                )
+
     def test_merge_null_keys_never_match(self, h: EngineHarness, tmp_path: Path) -> None:
         batch = ({"id": None, "label": "n1", "v": 1}, {"id": None, "label": "n2", "v": 2})
         cfg = WriteConfig("merge", unique_key=("id",))
@@ -1525,6 +1546,20 @@ class EngineContract:
             exclusive = s.filter_since(rel, "x", values[1], inclusive=False)
             assert sorted(r["x"] for r in h.to_rows(inclusive.native)) == values[1:]
             assert [r["x"] for r in h.to_rows(exclusive.native)] == values[2:]
+
+    def test_filter_cursor_on_a_zoned_column(self, h: EngineHarness, tmp_path: Path) -> None:
+        """A stored watermark comes back as a UTC (or fixed offset) instant, whatever the zone
+        of the cursor column."""
+        zone = ZoneInfo("America/Sao_Paulo")
+        schema = (Column("ts", "timestamp[us, America/Sao_Paulo]"),)
+        values = [datetime(2026, 1, d, 12, tzinfo=UTC) for d in (1, 2, 3)]
+        rows = [{"ts": v.astimezone(zone)} for v in values]
+        with self.session(h, tmp_path) as s:
+            rel = s.relation(h.make_native(rows, schema))
+            since = s.filter_since(rel, "ts", values[1])
+            assert len(h.to_rows(since.native)) == 2
+            got = filter_cursor(s, rel, "ts", values[1], inclusive=False)
+            assert len(h.to_rows(got.native)) == 1
 
     # -- null cursor values (ADR-0027 amendment 1.3) ----------------------------------------
 

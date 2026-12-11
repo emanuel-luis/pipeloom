@@ -130,6 +130,8 @@ def _merge(
     if not cfg.unique_key:
         raise WriteKeyError("merge needs a unique_key")
     portable.check_columns(batch, cfg.unique_key, "unique_key")
+    if cfg.deletes is not None:
+        portable.check_columns(batch, (cfg.deletes.column,), "deletes")
     n = portable.count(batch)
     meta = dict(cfg.commit_meta)
     if previous is None:
@@ -332,6 +334,8 @@ def _scd2(
     """Read the whole table, close and open versions, and rewrite it (like merge)."""
     ts = portable.scd2_time(cfg)
     meta = dict(cfg.commit_meta)
+    if cfg.deletes is not None:
+        portable.check_columns(batch, (cfg.deletes.column,), "deletes")  # before align adds nulls
     if previous is None or cfg.full_refresh:
         outcome = portable.scd2_frames(None, batch, cfg, ts)
         business = cfg.columns or portable.schema(batch)
