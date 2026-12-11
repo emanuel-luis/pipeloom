@@ -210,3 +210,23 @@ def test_a_relationships_target_reruns_the_test(tmp_path: Path) -> None:
     _project(tmp_path, tag="v2", extra=extra)  # b changes; d does not read it
     assert _run(root, "--skip-unchanged", "--run-id", "r3").exit_code == 0
     assert _status(root, "r3")["d"] == RAN
+
+
+def test_python_files_prunes_skipped_and_dot_dirs(tmp_path: Path) -> None:
+    from pipeloom.runtime.fingerprint import _python_files
+
+    for rel in (
+        "a.py",
+        "pkg/b.py",
+        ".venv/lib/c.py",
+        "x/site-packages/d.py",
+        "x/.git/e.py",
+        "n.txt",
+    ):
+        f = tmp_path / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("", encoding="utf-8")
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in _python_files(tmp_path)) == [
+        "a.py",
+        "pkg/b.py",
+    ]

@@ -383,7 +383,9 @@ def finalize_run(project: Project, opts: FinalizeOptions, bus: EventBus) -> RunO
             )
             written: list[str] = []
             for path in (paths.manifest, *done.written):
-                content = path.read_bytes()
+                # A root copy may already be another run's: the bytes are this run's own files.
+                own = paths.run_results if path.name == "run_results.json" else paths.manifest
+                content = own.read_bytes()
                 rel = _rel(path, project_dir)
                 written.append(rel)
                 bus.emit(

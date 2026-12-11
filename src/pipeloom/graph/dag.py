@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import heapq
 from collections import deque
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
@@ -38,10 +38,17 @@ class Graph:
         return tuple(order)
 
     def ancestors(self, node: str, depth: int | None = None) -> frozenset[str]:
-        return _walk(self.parents, node, depth)
+        return _walk(self.parents, (node,), depth)
 
     def descendants(self, node: str, depth: int | None = None) -> frozenset[str]:
-        return _walk(self.children, node, depth)
+        return _walk(self.children, (node,), depth)
+
+    def ancestors_of(self, nodes: Iterable[str], depth: int | None = None) -> frozenset[str]:
+        """One breadth-first walk from all `nodes`; the `nodes` themselves are not in the result."""
+        return _walk(self.parents, nodes, depth)
+
+    def descendants_of(self, nodes: Iterable[str], depth: int | None = None) -> frozenset[str]:
+        return _walk(self.children, nodes, depth)
 
 
 def inlined_ancestors(graph: Graph, node: str, ephemeral: frozenset[str]) -> frozenset[str]:
@@ -56,10 +63,13 @@ def inlined_ancestors(graph: Graph, node: str, ephemeral: frozenset[str]) -> fro
     return frozenset(found)
 
 
-def _walk(edges: Mapping[str, tuple[str, ...]], start: str, depth: int | None) -> frozenset[str]:
-    """Nodes reachable in at most `depth` steps (unlimited when None), excluding `start`."""
-    seen = {start}
-    frontier = [start]
+def _walk(
+    edges: Mapping[str, tuple[str, ...]], starts: Iterable[str], depth: int | None
+) -> frozenset[str]:
+    """Nodes reachable in at most `depth` steps (unlimited when None), excluding `starts`."""
+    frontier = list(dict.fromkeys(starts))
+    seen = set(frontier)
+    begin = frozenset(frontier)
     level = 0
     while frontier and (depth is None or level < depth):
         step: list[str] = []
@@ -70,8 +80,7 @@ def _walk(edges: Mapping[str, tuple[str, ...]], start: str, depth: int | None) -
                     step.append(nxt)
         frontier = step
         level += 1
-    seen.discard(start)
-    return frozenset(seen)
+    return frozenset(seen - begin)
 
 
 def _sccs(nodes: list[str], succ: Mapping[str, list[str]]) -> list[list[str]]:

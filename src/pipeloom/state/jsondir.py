@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 import time
 import uuid
 from collections.abc import Callable, Iterator
@@ -22,14 +21,14 @@ from contextlib import AbstractContextManager, contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any
 from urllib.parse import quote
 
 from pydantic import Field
 
 from pipeloom.config.types import ProjectPath
 from pipeloom.engine.types import StateStoreCapabilities
-from pipeloom.platform import Clock, SystemClock
+from pipeloom.platform import Clock, SystemClock, retry_permission, write_atomic
 from pipeloom.plugins import API_VERSION, OptionsModel, PluginSpec
 from pipeloom.state import codec
 from pipeloom.state.lease import Heartbeat, expired, held, new_lock_info
@@ -48,22 +47,6 @@ from pipeloom.state.types import (
 
 SCHEMA = "pipeloom.state/1"
 MUTEX_LEASE_SECONDS = 30
-REPLACE_RETRIES = 10
-REPLACE_BACKOFF = 0.05
-
-T = TypeVar("T")
-
-
-def _retry(fn: Callable[[], T]) -> T:
-    """Windows refuses to replace or open a file another process has open; try again."""
-    for attempt in range(REPLACE_RETRIES):
-        try:
-            return fn()
-        except PermissionError:
-            if sys.platform != "win32" or attempt == REPLACE_RETRIES - 1:
-                raise
-            time.sleep(REPLACE_BACKOFF)
-    raise AssertionError("unreachable")
 
 
 def _seg(text: str) -> str:
@@ -75,20 +58,14 @@ def _seg(text: str) -> str:
 
 
 def _write_json(path: Path, obj: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
-    tmp.write_bytes((json.dumps(obj, sort_keys=True, indent=2, ensure_ascii=True) + "\n").encode())
-    try:
-        _retry(lambda: os.replace(tmp, path))
-    except BaseException:
-        with suppress(OSError):
-            tmp.unlink()
-        raise
+    write_atomic(
+        path, (json.dumps(obj, sort_keys=True, indent=2, ensure_ascii=True) + "\n").encode()
+    )
 
 
 def _read_json(path: Path) -> Any | None:
     try:
-        return json.loads(_retry(path.read_bytes).decode("utf-8"))
+        return json.loads(retry_permission(path.read_bytes).decode("utf-8"))
     except FileNotFoundError:
         return None
 
@@ -222,7 +199,7 @@ class JsonDirStore:
             try:
                 # Windows answers PermissionError, not FileExistsError, while a releasing
                 # contender's unlink is still pending.
-                fd = _retry(partial(os.open, path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                fd = retry_permission(partial(os.open, path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
             except FileExistsError:
                 pass
             else:
@@ -236,7 +213,7 @@ class JsonDirStore:
                 raise LockHeld(existing)
             stale = path.with_name(f"{path.name}.stale-{uuid.uuid4().hex}")
             try:
-                _retry(partial(os.rename, path, stale))
+                retry_permission(partial(os.rename, path, stale))
             except FileNotFoundError:
                 continue  # another contender took it over first
             moved = _read_lock(stale)
@@ -287,7 +264,7 @@ class JsonDirStore:
             current = _read_lock(path)
             if current is not None and current.owner == info.owner:
                 with suppress(FileNotFoundError):
-                    _retry(path.unlink)
+                    retry_permission(path.unlink)
 
         return release
 

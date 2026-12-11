@@ -585,3 +585,32 @@ def test_a_known_cause_is_carried_down_to_the_grandchild(deep: Path) -> None:
     got = rows(deep)
     assert got["after_bad"]["failed_upstream"] == "bad"
     assert got["last"]["failed_upstream"] == "bad"
+
+
+def test_artifact_written_hashes_this_runs_files_not_a_replaced_root_copy(
+    root: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import hashlib
+
+    from pipeloom.runtime import finalize_run
+
+    real = finalize_run.finalize
+
+    def racing(*args: Any, **kwargs: Any) -> Any:
+        done = real(*args, **kwargs)
+        for name in ("manifest.json", "run_results.json"):  # another run replaces the copies
+            (root / "target" / name).write_bytes(b"{}")
+        return done
+
+    monkeypatch.setattr(finalize_run, "finalize", racing)
+    ran_a(root)
+    result = finalize(root)
+    assert result.exit_code in (0, 1), result.stderr
+    own = results(root)
+    sha = hashlib.sha256((root / "target" / "runs" / "r1" / "run_results.json").read_bytes())
+    shas = {
+        e.data["sha256"]
+        for e in events(result)
+        if e.type == "artifact.written" and e.data["kind"] == "run_results"
+    }
+    assert own and shas == {sha.hexdigest()}

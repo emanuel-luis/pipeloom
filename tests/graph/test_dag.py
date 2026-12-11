@@ -96,3 +96,17 @@ def test_topo_order_is_exact_min_heap_order(dag: Dag) -> None:
 def test_topo_order_example() -> None:
     g = make_graph(3, {(0, 1)})
     assert g.topo_order() == ("n00", "n01", "n02")
+
+
+@settings(deadline=None)
+@given(dags(), st.data(), st.sampled_from([None, 1, 2, 3]))
+def test_multi_source_walk_equals_the_union_of_single_walks(
+    dag: Dag, data: st.DataObject, depth: int | None
+) -> None:
+    g = make_graph(*dag)
+    starts = data.draw(st.sets(st.sampled_from(sorted(g.kinds)), min_size=1))
+    for walk, one in ((g.ancestors_of, g.ancestors), (g.descendants_of, g.descendants)):
+        expected = set(starts)
+        for s in starts:
+            expected |= one(s, depth)
+        assert set(starts) | walk(starts, depth) == expected

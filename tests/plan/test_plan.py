@@ -211,3 +211,14 @@ def test_effective_strategy_is_stored_in_the_plan() -> None:
     assert nodes["model.shop.fct_orders"].config.write.strategy == "append"
     assert nodes["model.shop.stg_orders"].config.write.strategy == "overwrite"
     assert nodes["model.shop.orders_enriched"].config.write.strategy is None
+
+
+def test_write_manifest_replaces_atomically_with_identical_bytes(tmp_path: Path) -> None:
+    from pipeloom.plan.manifest import manifest_bytes, write_manifest
+
+    plan = compile_shop()
+    target = tmp_path / "run" / "manifest.json"
+    first = write_manifest(plan, target)
+    assert write_manifest(plan, target) == first == manifest_bytes(plan)
+    assert target.read_bytes() == first
+    assert [p.name for p in target.parent.iterdir()] == ["manifest.json"]

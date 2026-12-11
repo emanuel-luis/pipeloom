@@ -136,3 +136,31 @@ def test_lineage_command_traces_upstream(tmp_path: Path) -> None:
     assert bad.exit_code == 2 and "columns:" in bad.output
     bad = CliRunner().invoke(main, ["lineage", "--project-dir", str(root), "--column", "fct"])
     assert bad.exit_code == 2
+
+
+def test_lineage_cache_drops_entries_a_compile_no_longer_uses(tmp_path: Path) -> None:
+    from pipeloom.plan.lineage import LineageCache
+
+    path = tmp_path / "lineage.json"
+    first = LineageCache(path)
+    first.get("select 1 as a", None, {})
+    first.get("select 2 as b", None, {})
+    first.save()
+    assert len(json.loads(path.read_text(encoding="utf-8"))["entries"]) == 2
+    second = LineageCache(path)
+    second.get("select 1 as a", None, {})
+    second.save()  # nothing new was computed, but one entry went unused
+    assert len(json.loads(path.read_text(encoding="utf-8"))["entries"]) == 1
+
+
+def test_invalid_selector_leaves_the_lineage_cache_alone(tmp_path: Path) -> None:
+    root = project(tmp_path)
+    opts = ProjectOptions(project_dir=root, env={})
+    assert Project(opts).compile(lineage=True).value is not None
+    cache = root / CACHE_FILE
+    before = cache.read_bytes()
+    from pipeloom.graph.selectors import Selection
+
+    bad = Project(opts).compile(selection=Selection(select=("unit:nope",)), lineage=True)
+    assert bad.value is None
+    assert cache.read_bytes() == before

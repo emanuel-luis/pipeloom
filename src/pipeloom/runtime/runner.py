@@ -351,6 +351,10 @@ class ModelRunner:
         if token is not None:
             token.check()
 
+    def _stopped(self) -> bool:
+        token: CancelToken | None = getattr(self._tls, "token", None)
+        return token is not None and token.is_set()
+
     def run_unit(self, handle: UnitHandle, queued_at: float, token: CancelToken) -> UnitCompletion:
         self._tls.token = token
         unit_id = handle.unit_id
@@ -1598,7 +1602,9 @@ class ModelRunner:
                 return self._compute(upstream, unit_id, attempt, started, local, None)
 
             local[uid] = (
-                compute() if self._memo is None else self._memo.get(uid, compute, unit_id=unit_id)
+                compute()
+                if self._memo is None
+                else self._memo.get(uid, compute, unit_id=unit_id, interrupted=self._stopped)
             )
         return local[uid]
 

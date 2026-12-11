@@ -6,11 +6,43 @@ import getpass
 import os
 import re
 import socket
+import sys
 import time
-from collections.abc import Mapping
+import uuid
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Protocol
+from pathlib import Path
+from typing import Protocol, TypeVar
+
+T = TypeVar("T")
+REPLACE_RETRIES = 10
+REPLACE_BACKOFF = 0.05
+
+
+def retry_permission(fn: Callable[[], T]) -> T:
+    """Windows refuses to replace or open a file another process has open; try again."""
+    for attempt in range(REPLACE_RETRIES):
+        try:
+            return fn()
+        except PermissionError:
+            if sys.platform != "win32" or attempt == REPLACE_RETRIES - 1:
+                raise
+            time.sleep(REPLACE_BACKOFF)
+    raise AssertionError("unreachable")
+
+
+def write_atomic(path: Path, content: bytes) -> None:
+    """Write `content` to a unique temp file next to `path`, then replace it: readers see the
+    old or the new file, never a partial one, and concurrent writers never share a temp name."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+    tmp.write_bytes(content)
+    try:
+        retry_permission(lambda: os.replace(tmp, path))
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 class Clock(Protocol):

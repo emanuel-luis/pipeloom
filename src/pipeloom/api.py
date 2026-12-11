@@ -276,8 +276,8 @@ class Project:
                     report=report,
                     lineage=cache,
                 )
-                if cache is not None:
-                    cache.save()
+                if cache is not None and plan is not None:
+                    cache.save()  # an invalid selector returns no plan and used nothing
                 self._plans[key] = Outcome(plan, report.sorted())
         return self._plans[key]
 

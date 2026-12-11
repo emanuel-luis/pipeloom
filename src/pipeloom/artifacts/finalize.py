@@ -20,6 +20,7 @@ from pipeloom.artifacts.results import (
     result_row,
     status_of,
 )
+from pipeloom.platform import write_atomic
 from pipeloom.secrets.redaction import Redactor
 
 
@@ -198,8 +199,6 @@ def finalize(
     if paths.manifest.is_file():
         for src in (paths.manifest, paths.run_results):
             dest = paths.root / src.name
-            tmp = dest.with_name(f"{dest.name}.copy.tmp")
-            shutil.copyfile(src, tmp)
-            tmp.replace(dest)
+            write_atomic(dest, src.read_bytes())
             written.append(dest)
     return Finalized(results, tuple(written))
