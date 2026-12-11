@@ -404,12 +404,17 @@ def _runs(
     keyed = keyed.with_row_index(_PIX)
     ordered = keyed.sort(by=[*order, _PIX], nulls_last=True)
     sizes = ordered.group_by(*order).agg(nw.len().alias(_PLEN)).sort(by=order, nulls_last=True)
+
+    def ident(raw: tuple[Any, ...]) -> tuple[Any, ...]:
+        # the key of a null row is meaningless (a numpy NaN is never equal to itself)
+        return (*(None if raw[n + i] else raw[i] for i in range(n)), *raw[n:])
+
     pos: dict[tuple[Any, ...], tuple[int, int]] = {}
     offset = 0
     for row in sizes.select(*keys, *flags, _PLEN).iter_rows():
-        pos[tuple(row[: 2 * n])] = (offset, int(row[2 * n]))
+        pos[ident(tuple(row[: 2 * n]))] = (offset, int(row[2 * n]))
         offset += int(row[2 * n])
-    return keyed, ordered, specs, [(r, *pos[r]) for r in raws]
+    return keyed, ordered, specs, [(r, *pos[ident(r)]) for r in raws]
 
 
 def partition_groups(

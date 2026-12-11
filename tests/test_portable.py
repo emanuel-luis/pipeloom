@@ -260,6 +260,19 @@ def counts_of(groups: list[Any], key: Any) -> int:
     return next(portable.count(f) for k, f in groups if k == key)
 
 
+@pytest.mark.parametrize("dtype", ["float64", "object"])
+def test_numpy_backed_pandas_nulls_form_one_partition(dtype: str) -> None:
+    """A numpy NaN is never equal to itself: the null rows must still land in one group."""
+    pd = pytest.importorskip("pandas")
+    p = [1.0, None, 2.0, None, 1.0]
+    frame = pd.DataFrame({"p": pd.Series(p, dtype=dtype), "v": [1, 2, 3, 4, 5]})
+    groups = [(k, list(f["v"])) for k, f in portable.partition_groups(frame, ("p",))]
+    one, two = (1.0, 2.0) if dtype == "float64" else ("1.0", "2.0")  # object columns key as text
+    assert groups == [((one,), [1, 5]), ((None,), [2, 4]), ((two,), [3])]
+    kept, removed = portable.drop_partitions(frame, {(None,)}, ("p",))
+    assert removed == 2 and list(kept["v"]) == [1, 3, 5]
+
+
 def test_ns_keys_keep_nanoseconds(kind: str) -> None:
     keys = portable.partition_keys(_typed(kind, "ns"), ("p",))
     assert keys == [("2026-01-01T00:00:00.000000001",), ("2026-01-01T00:00:00.000000002",)]
