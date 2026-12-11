@@ -46,9 +46,13 @@ def command(cmd: UnitCommand, run_id: str, partition_key: str | None) -> list[st
     return [sys.executable, "-m", "pipeloom", "run", *argv[2:], *extra]
 
 
-def latest_attempt(root: Path, run_id: str, unit_id: str) -> Mapping[str, Any] | None:
+def latest_attempt(
+    root: Path, run_id: str, unit_id: str, floor: int = 1
+) -> Mapping[str, Any] | None:
+    """The newest attempt row numbered `floor` or more: a retry reuses the run id, and a child that
+    died before writing must not report the previous attempt."""
     paths = RunPaths(root, run_id)
-    numbers = paths.attempt_numbers(unit_id)
+    numbers = [n for n in paths.attempt_numbers(unit_id) if n >= floor]
     if not numbers:
         return None
     doc = json.loads(paths.attempt(unit_id, numbers[-1]).read_text(encoding="utf-8"))
@@ -62,6 +66,7 @@ def run_unit(
     env: Mapping[str, str] | None = None,
     extra_args: Sequence[str] = (),
 ) -> UnitOutcome:
+    floor = RunPaths(cmd.artifacts_root, run_id).next_attempt(cmd.unit_id)
     # ponytail: subprocess.run kills the child on KeyboardInterrupt only; no SIGTERM grace.
     done = subprocess.run(
         [*command(cmd, run_id, partition_key), *extra_args],
@@ -72,5 +77,5 @@ def run_unit(
         env=None if env is None else dict(env),
         check=False,
     )
-    row = latest_attempt(cmd.artifacts_root, run_id, cmd.unit_id)
+    row = latest_attempt(cmd.artifacts_root, run_id, cmd.unit_id, floor)
     return UnitOutcome(done.returncode, row, (done.stdout + done.stderr)[-TAIL:])

@@ -19,6 +19,7 @@ from pipeloom.cli._options import (
     project_options,
     target_option,
 )
+from pipeloom.config.discover import PROJECT_FILE, find_model_files
 from pipeloom.diagnostics import Report, Severity
 from pipeloom.docs.render import render_site
 from pipeloom.docs.serve import make_server
@@ -132,12 +133,32 @@ def _refresher(opts: ProjectOptions, folder: Path) -> Callable[[], None] | None:
     discovery = project.discovery if project.resolve().value is not None else None
     if discovery is None:
         return None
+    loaded = project.load().value
+    assert loaded is not None  # resolve() succeeded
     lock = threading.Lock()
-    last = [discovery.refresh()]
+
+    def watched() -> tuple[tuple[str, int, int] | str, ...]:
+        """mtime and size of pipeloom.yml and the properties files: discovery only sees .py."""
+        doc = loaded.project_file.doc
+        names = (
+            PROJECT_FILE,
+            *find_model_files(project_dir, loaded.config.model_paths, doc, Report()),
+        )
+        out: list[tuple[str, int, int] | str] = []
+        for name in names:
+            try:
+                st = (project_dir / name).stat()
+            except OSError:
+                out.append(name)
+                continue
+            out.append((name, st.st_mtime_ns, st.st_size))
+        return tuple(out)
+
+    last = [(discovery.refresh(), watched())]
 
     def refresh() -> None:
         with lock:
-            now = discovery.refresh()
+            now = (discovery.refresh(), watched())
             if now == last[0]:
                 return
             last[0] = now

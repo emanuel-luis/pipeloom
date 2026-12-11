@@ -64,13 +64,32 @@ def comparable_values(
     limit: int,
 ) -> list[float]:
     """The values check `name` recorded for `unit_id` in earlier runs, newest first, at most
-    `limit`. Retry runs (those with a parent), runs the unit did not succeed in, and entries
-    marked `baseline: false` (backfill and full refresh) are skipped. The walk stops at the first
-    entry with another config hash: a changed config resets the baseline."""
-    out: list[float] = []
+    `limit`. See `comparable_many`."""
+    return comparable_many(
+        store, project, target, unit_id, config_hash, {name: limit}, current_run=current_run
+    )[name]
+
+
+def comparable_many(
+    store: object,
+    project: str,
+    target: str,
+    unit_id: str,
+    config_hash: str,
+    limits: Mapping[str, int],
+    *,
+    current_run: str,
+) -> dict[str, list[float]]:
+    """For each check name in `limits`, the values it recorded for `unit_id` in earlier runs,
+    newest first, at most its limit. Retry runs (those with a parent), runs the unit did not
+    succeed in, and entries marked `baseline: false` (backfill and full refresh) are skipped. The
+    walk of a check stops at the first entry with another config hash: a changed config resets the
+    baseline. The runs are walked once and the units of each are read once for all checks."""
+    out: dict[str, list[float]] = {name: [] for name in limits}
+    open_names = {name for name, limit in limits.items() if limit > 0}
     before: str | None = None
     scanned = 0
-    while len(out) < limit and scanned < MAX_RUNS_SCANNED:
+    while open_names and scanned < MAX_RUNS_SCANNED:
         try:
             page = list_runs(store, project, target, 50, before)
         except ListRunsUnsupported:
@@ -82,26 +101,34 @@ def comparable_values(
             before = run.run_id
             if run.run_id == current_run or run.parent_run_id is not None:
                 continue
-            entry = _entry(store, run.run_id, unit_id, name)
-            if entry is None or entry.get("baseline") is False:
-                continue
-            if entry.get("config_hash") != config_hash:
-                return out
-            value = entry.get("value")
-            if isinstance(value, int | float) and not isinstance(value, bool):
-                out.append(float(value))
-                if len(out) == limit:
-                    break
+            units = _row_counts(store, run.run_id, unit_id)
+            for name in sorted(open_names):
+                entry = units.get(name)
+                if entry is None or entry.get("baseline") is False:
+                    continue
+                if entry.get("config_hash") != config_hash:
+                    open_names.discard(name)
+                    continue
+                value = entry.get("value")
+                if isinstance(value, int | float) and not isinstance(value, bool):
+                    out[name].append(float(value))
+                    if len(out[name]) == limits[name]:
+                        open_names.discard(name)
+            if not open_names:
+                break
         if len(page) < 50:
             break
     return out
 
 
-def _entry(store: Any, run_id: str, unit_id: str, name: str) -> dict[str, Any] | None:
+def _row_counts(store: Any, run_id: str, unit_id: str) -> dict[str, dict[str, Any]]:
+    """The row_count entries of the unit's last attempt in the run, by name; empty unless it
+    succeeded."""
     units = [u for u in store.list_units(run_id) if u.unit_id == unit_id]
     if not units or units[-1].status != "succeeded":
-        return None
+        return {}
+    found: dict[str, dict[str, Any]] = {}
     for item in units[-1].data.get("expectations") or ():
-        if isinstance(item, dict) and item.get("name") == name and item.get("kind") == "row_count":
-            return item
-    return None
+        if isinstance(item, dict) and item.get("kind") == "row_count" and "name" in item:
+            found.setdefault(item["name"], item)
+    return found

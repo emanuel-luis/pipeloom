@@ -215,7 +215,8 @@ def test_results_show_statuses_and_stale_plan_note(project: Path, tmp_path: Path
     assert_balanced(page)
 
     make_project(
-        project, {"pipeloom.yml": YML, "models/m.yml": MODELS + "  - {name: extra, sql: select 3 as y}\n"}
+        project,
+        {"pipeloom.yml": YML, "models/m.yml": MODELS + "  - {name: extra, sql: select 3 as y}\n"},
     )
     assert cli("docs", "generate", "--project-dir", str(project), "--out", str(out)).exit_code == 0
     stale = page_of(out)
@@ -387,6 +388,26 @@ def test_serve_regenerates_the_page_when_models_change(project: Path) -> None:
     )
     refresh()
     assert b"added_by_serve" in page.read_bytes()
+
+
+def test_serve_regenerates_the_page_when_pipeloom_yml_or_a_properties_file_changes(
+    project: Path,
+) -> None:
+    assert cli("docs", "generate", "--project-dir", str(project)).exit_code == 0
+    page = project / "target" / "docs" / "index.html"
+    refresh = sys.modules["pipeloom.cli.docs"]._refresher(opts_of(project), page.parent)
+    assert refresh is not None
+    (project / "models" / "props.yml").write_text(
+        "models:\n  - name: a\n    config: {tags: [zebra_tag]}\n", encoding="utf-8"
+    )
+    refresh()
+    assert b"zebra_tag" in page.read_bytes()
+    yml = project / "pipeloom.yml"
+    yml.write_text(
+        yml.read_text(encoding="utf-8").replace("name: p\n", "name: pp\n"), encoding="utf-8"
+    )
+    refresh()
+    assert b"<title>pp docs</title>" in page.read_bytes()
 
 
 def test_serve_reimports_dynamic_modules_and_their_helpers(project: Path) -> None:
