@@ -109,10 +109,19 @@ OPERATOR_ARGS_RESERVED: Final = (
     "unit_id",
     "command",
     "group_id",
+    "select",
+    "exclude",
+    "task_units",
 )
 RUN_ARGS_RESERVED: Final = ("venv_dir", "env", "retry_on", "cancel_grace_s", "partitioned")
 """Constructor arguments of the LOCAL, VIRTUALENV and WATCHER operators that pipeloom sets itself."""
-WATCHER_ARGS_RESERVED: Final = ("producer_task_id", "run_root", "poll_interval", "watch_timeout_s")
+WATCHER_ARGS_RESERVED: Final = (
+    "producer_task_id",
+    "run_root",
+    "poll_interval",
+    "watch_timeout_s",
+    "workers",
+)
 DATABRICKS_ARGS_RESERVED: Final = (
     "timeout",  # databricks_timeout
     "poll",
@@ -139,6 +148,37 @@ POD_KWARGS_RESERVED: Final = (
     "do_xcom_push",
     *OPERATOR_ARGS_RESERVED,
 )
+
+
+def pod_keys(execution: ExecutionConfig) -> set[str]:
+    """The keyword arguments dag.py's `_pod_kwargs` gives every pod operator: pipeloom's image,
+    termination grace, namespace and env, and the user's `pod_kwargs`."""
+    k8s = execution.kubernetes
+    assert k8s is not None
+    keys = {"image", "termination_grace_period", *k8s.pod_kwargs}
+    if k8s.namespace is not None:
+        keys.add("namespace")
+    if execution.env or "env_vars" in k8s.pod_kwargs:
+        keys.add("env_vars")
+    return keys
+
+
+def reserved_operator_args(execution: ExecutionConfig) -> set[str]:
+    """The operator keyword arguments pipeloom sets in this mode: `operator_args` may not name
+    them. `tests/airflow/test_reserved_args.py` checks the set against what dag.py passes. The
+    keys of `pod_kwargs` are left out: they are reported as present in both."""
+    reserved = set(OPERATOR_ARGS_RESERVED)
+    if execution.mode is ExecutionMode.DATABRICKS:
+        reserved |= set(DATABRICKS_ARGS_RESERVED)
+    elif execution.mode is ExecutionMode.KUBERNETES:
+        reserved.add("python")
+        if execution.kubernetes is not None:
+            reserved |= pod_keys(execution) - set(execution.kubernetes.pod_kwargs)
+    else:
+        reserved |= set(RUN_ARGS_RESERVED)
+        if execution.mode is ExecutionMode.WATCHER:
+            reserved |= set(WATCHER_ARGS_RESERVED)
+    return reserved
 
 
 def _absolute(path: str) -> bool:
@@ -221,16 +261,7 @@ def validate_configs(
             both = set(execution.kubernetes.pod_kwargs) & set(operator_args)
             for key in sorted(both - set(POD_KWARGS_RESERVED)):
                 bad(f"'{key}' is in both pod_kwargs and operator_args", "keep it in one of them")
-    reserved = set(OPERATOR_ARGS_RESERVED)
-    if execution.mode is ExecutionMode.DATABRICKS:
-        reserved |= set(DATABRICKS_ARGS_RESERVED)
-    elif execution.mode is ExecutionMode.KUBERNETES:
-        reserved.add("python")
-    else:
-        reserved |= set(RUN_ARGS_RESERVED)
-        if execution.mode is ExecutionMode.WATCHER:
-            reserved |= set(WATCHER_ARGS_RESERVED)
-    for key in sorted(set(operator_args) & reserved):
+    for key in sorted(set(operator_args) & reserved_operator_args(execution)):
         bad(f"operator_args.{key} is set by pipeloom", "remove it from operator_args")
     try:
         fields = {f for _, f, _, _ in string.Formatter().parse(render.asset_uri) if f is not None}
