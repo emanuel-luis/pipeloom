@@ -552,7 +552,10 @@ class DuckDBSession:
             if replay is not None:
                 return replace(replay, skipped=True)
             stage = ident(self._name("stage"))
-            scratch = ident(self._name("scratch"))
+            # A scratch table lives in an in-memory database, so a killed process leaves nothing
+            # in the catalog file and a later run never meets its name.
+            _q(con, "ATTACH IF NOT EXISTS ':memory:' AS __pipeloom_scratch")
+            scratch = f"__pipeloom_scratch.{ident(self._name('scratch'))}"
             _q(con, f"CREATE TEMP TABLE {stage} AS SELECT * FROM {self._view(rel)}")
             part = None
             try:
@@ -765,6 +768,8 @@ class _Write:
             if not cfg.unique_key:
                 raise WriteKeyError("merge needs a unique_key")
             self._has(cfg.unique_key, "unique_key")
+            if cfg.deletes is not None:
+                self._has((cfg.deletes.column,), "deletes")
             if self._repeats(cfg.unique_key):
                 raise WriteKeyError("the batch repeats a unique_key value")
         elif cfg.strategy == "replace_partitions":

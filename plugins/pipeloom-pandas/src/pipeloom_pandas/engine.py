@@ -1,4 +1,4 @@
-"""The pandas engine: eager DataFrames, tables on the filesystem catalog. No SQL in 0.2."""
+"""The pandas engine: eager DataFrames, tables on the filesystem catalog. `ctx.sql` runs through DuckDB (ADR-0068)."""
 
 from __future__ import annotations
 

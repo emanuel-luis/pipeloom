@@ -15,7 +15,6 @@ import pytest
 
 from pipeloom.builtins.filesystem import FilesystemCatalog
 from pipeloom.builtins.fs_table import FsCommit
-from pipeloom.engine import portable
 from pipeloom.engine.errors import CommitConflict, TransientError, WriteKeyError
 from pipeloom.engine.protocols import EngineSession
 from pipeloom.engine.types import Column, DeleteSpec, Schema, TargetRef, WriteConfig, WriteResult
@@ -188,15 +187,8 @@ def test_partition_values_round_trip(env: Env) -> None:
     with env.session() as s:
         env.put(s, rows, WriteConfig("overwrite", partition_by=("d", "t", "n")), "t1", schema)
         c = env.commit()
-        got = {
-            tuple(
-                portable.decode_partition_value(col.dtype, v)
-                for col, v in zip(schema[:3], key, strict=True)
-            )
-            for key in (c.info(f).partition for f in c.files)
-            if key is not None
-        }
-        assert got == {(d, t, n), (None, None, None)}
+        got = {tuple(key) for key in (c.info(f).partition for f in c.files) if key is not None}
+        assert got == {("2026-01-02", "2026-01-02T03:04:05.000000000+00:00", "1.5"), (None,) * 3}
         batch = [{"d": d, "t": t, "n": n, "v": 9}, {"d": None, "t": None, "n": None, "v": 8}]
         cfg = WriteConfig("replace_partitions", partition_by=("d", "t", "n"))
         result = env.put(s, batch, cfg, "t2", schema)

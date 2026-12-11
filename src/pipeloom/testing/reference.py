@@ -208,6 +208,8 @@ def merge_rows(
         raise WriteKeyError("merge needs a unique_key")
     if batch:
         _check_columns(batch, key, "unique_key")
+        if cfg.deletes is not None:
+            _check_columns(batch, (cfg.deletes.column,), "deletes")
     if current:
         _check_columns(current, key, "unique_key")
     seen: set[tuple[Any, ...]] = set()
@@ -321,6 +323,8 @@ def scd2_rows(
     if not key:
         raise WriteKeyError("scd2 needs a unique_key")
     _check_columns(batch, (*key, *tracked), "unique_key or tracked")
+    if cfg.deletes is not None:
+        _check_columns(batch, (cfg.deletes.column,), "deletes")
     seen: set[tuple[Any, ...]] = set()
     for row in batch:
         if any(c in row for c in system):
